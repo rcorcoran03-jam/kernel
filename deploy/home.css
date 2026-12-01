@@ -168,7 +168,7 @@
 @media(prefers-reduced-motion:no-preference){
 .typed > g path{animation:letter-in .01s var(--delay) step-end backwards}
 @keyframes letter-in{from{opacity:0}to{opacity:1}}
-.caret{animation:blink .6s steps(1,end) 3, travel 1.35s 1.8s steps(1,end) forwards}
+.caret{animation:blink .5s steps(1,end) .8s 3, travel 1.35s 2.32s steps(1,end) forwards}
 @keyframes blink{0%{opacity:1}50%,100%{opacity:0}}
 @keyframes travel{0%{transform:translateX(0)}0.8%{opacity:1;transform:translateX(190px)}12%{transform:translateX(345px)}23%{transform:translateX(481px)}35%{transform:translateX(670px)}46%{transform:translateX(819px)}57%,99%{opacity:1;transform:translateX(938px)}100%{opacity:0;transform:translateX(938px)}}
 }
@@ -184,7 +184,7 @@
 .hh-inner{padding-top:224px}.hh-copy{max-width:100%}.hh-title{font-size:44px}
 }
 @media(prefers-reduced-motion:no-preference){
-.hh-copy{animation:hero-copy-in .8s 2.55s cubic-bezier(.22,.7,.25,1) backwards}
+.hh-copy{animation:hero-copy-in .8s 3.15s cubic-bezier(.22,.7,.25,1) backwards}
 .hh-copy:focus-within{animation:none}
 @keyframes hero-copy-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 }
@@ -199,27 +199,45 @@
    timing. After that, the contours drift very slowly, and sections below the
    hero rise in gently as they scroll into view. Everything here is off for
    visitors who ask their device for reduced motion. */
+.hh-wave{display:none}
 @property --hh-r{syntax:'<number>';inherits:false;initial-value:1}
 @media(prefers-reduced-motion:no-preference){
   .hh-terrain{
     -webkit-mask-image:radial-gradient(closest-side at 52.08% 35.33%, rgba(0,0,0,0.55) 0%, #000 calc(8% * var(--hh-r)), #000 calc(34% * var(--hh-r)), rgba(0,0,0,0) calc(62% * var(--hh-r)));
             mask-image:radial-gradient(closest-side at 52.08% 35.33%, rgba(0,0,0,0.55) 0%, #000 calc(8% * var(--hh-r)), #000 calc(34% * var(--hh-r)), rgba(0,0,0,0) calc(62% * var(--hh-r)));
-    animation:hh-radiate 1.9s .15s cubic-bezier(.2,.65,.25,1) both, hh-drift 38s 2.1s ease-in-out infinite alternate}
+    animation:hh-radiate 1.9s .56s cubic-bezier(.2,.65,.25,1) both, hh-drift 38s 2.5s ease-in-out infinite alternate}
   @keyframes hh-radiate{from{--hh-r:.04;opacity:0}18%{opacity:.55}to{--hh-r:1}}
-  @keyframes hh-drift{from{rotate:0deg;scale:1}to{rotate:2.2deg;scale:1.015}}
+  @keyframes hh-drift{from{transform:translate(-52.08%,-35.33%) rotate(-4deg)}to{transform:translate(-52.08%,-35.33%) rotate(-1.8deg) scale(1.015)}}
 
-  .hh-emblem img{animation:hh-press 1.05s .1s cubic-bezier(.3,.7,.2,1) backwards}
-  @keyframes hh-press{
-    from{opacity:0;transform:translateY(-7px) scale(1.16);filter:drop-shadow(0 10px 14px rgba(110,28,34,0.10))}
-    60%{opacity:.9;transform:translateY(1px) scale(.985)}
-    to{opacity:.9;transform:none}}
+  /* the pomegranate drops in from above, lands with a small give, and settles
+     into its imprint; the landing (about .56s) sets off the ripple and contours */
+  .hh-emblem img{transform-origin:50% 92%;animation:hh-drop .95s .06s both}
+  @keyframes hh-drop{
+    0%{opacity:0;transform:translateY(-150px);animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+    12%{opacity:.9}
+    52%{opacity:.9;transform:translateY(0) scale(1.06,.92);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+    68%{transform:translateY(-7px) scale(.98,1.03);animation-timing-function:cubic-bezier(.5,0,.6,1)}
+    84%{transform:translateY(0) scale(1.012,.99)}
+    100%{opacity:.9;transform:none}}
+
+  /* follow-on ripples: copies of the contour map grow out from the pomegranate
+     and settle exactly onto the final rings, so the ripples become the terrain */
+  .hh-wave{display:block;opacity:0;animation:hh-wave 1.5s cubic-bezier(.16,.62,.3,1) both}
+  .hh-wave-1{animation-delay:.58s}
+  .hh-wave-2{animation-delay:.8s;animation-duration:1.45s}
+  .hh-wave-3{animation-delay:1.04s;animation-duration:1.4s}
+  @keyframes hh-wave{
+    0%{opacity:0;transform:translate(-52.08%,-35.33%) rotate(-4deg) scale(.22)}
+    14%{opacity:.48}
+    72%{opacity:.26}
+    100%{opacity:0;transform:translate(-52.08%,-35.33%) rotate(-4deg) scale(1)}}
 
   .hh-emblem::after{content:"";position:absolute;left:50%;top:58%;width:210px;height:116px;margin:-58px 0 0 -105px;z-index:-1;
     border:1px solid rgba(155,44,44,0.5);border-radius:50%;pointer-events:none;opacity:0;
-    transform:rotate(-4deg) scale(.3);animation:hh-ripple 2.2s .55s cubic-bezier(.15,.6,.3,1) forwards}
-  @keyframes hh-ripple{0%{opacity:0;transform:rotate(-4deg) scale(.3)}12%{opacity:.75}100%{opacity:0;transform:rotate(-4deg) scale(3.4)}}
+    transform:rotate(-4deg) scale(.3);animation:hh-ripple 2.2s .54s cubic-bezier(.15,.6,.3,1) forwards}
+  @keyframes hh-ripple{0%{opacity:0;transform:rotate(-4deg) scale(.3)}6%{opacity:.85}100%{opacity:0;transform:rotate(-4deg) scale(3.4)}}
 
-  .hh-lab{animation:hh-lab-in 1.6s .9s ease-out backwards}
+  .hh-lab{animation:hh-lab-in 1.6s 1.5s ease-out backwards}
   @keyframes hh-lab-in{from{opacity:0;translate:0 -10px}}
   .hh-lab-bl{animation-name:hh-lab-in-bl}
   @keyframes hh-lab-in-bl{from{opacity:0;translate:0 10px}}
