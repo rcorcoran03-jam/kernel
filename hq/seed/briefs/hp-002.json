@@ -1,0 +1,37 @@
+{
+  "createdAt": "2026-11-26T09:00:00Z",
+  "input": {
+    "name": "Owen Brandt", "email": "owen@halden.example", "website": "https://halden.example",
+    "room": "Smoother operations", "stuck": "Tenant paperwork arrives by email and gets re-typed twice.",
+    "admire": "The way a good property manager never loses a document", "tools": "Email, spreadsheets, a filing cabinet",
+    "team": "Three of us", "location": "Edina, MN", "describe": "Small residential property group."
+  },
+  "brief": {
+    "business": "Halden Property Group",
+    "summary": "Three places where the paperwork could stop being re-typed.",
+    "notes": "Demo brief. Invented business, synthetic findings.",
+    "opportunities": [
+      { "title": "One intake form behind every tenant enquiry", "category": "Admin & Operations",
+        "prompted": [["told", "Paperwork arrives by email and gets re-typed twice."]],
+        "why": "The second typing is where the errors and the lost hours live.",
+        "build": "A single form that writes straight into the tenant record, with the email as a receipt rather than the source.",
+        "experiment": "Run one building through it for a month and count the re-types.",
+        "effort": ["Low", "One form and one table."], "value": ["High", "Touches every new tenant."],
+        "validate": ["Count re-typed documents for two weeks first."], "sources": ["https://halden.example"], "top": true },
+      { "title": "A document shelf that knows what is missing", "category": "Programs & Workflows",
+        "prompted": [["site", "Listings mention required documents in prose."]],
+        "why": "Chasing a missing document is the slowest part of a move-in.",
+        "build": "A checklist per tenancy that shows what has arrived and what has not.",
+        "experiment": "Shadow one move-in and list every chase message.",
+        "effort": ["Low to medium", "Needs a decision on what counts as complete."],
+        "value": ["Medium to high", "Shortens move-in by days."], "validate": [], "sources": [], "top": true },
+      { "title": "Renewal reminders that write themselves", "category": "Admin & Operations",
+        "prompted": [["hyp", "Not discussed; inferred from the lease cycle."]],
+        "why": "Renewals are predictable, so remembering them should not be a person's job.",
+        "build": "Dates from the tenancy record, reminders on a schedule, a draft message ready to edit.",
+        "experiment": "Put next quarter's renewals on one page and see what was already late.",
+        "effort": ["Low", "Dates you already hold."], "value": ["Medium", "Saves a monthly scramble."],
+        "validate": ["Confirm who currently owns renewals."], "sources": [], "top": false }
+    ]
+  }
+}

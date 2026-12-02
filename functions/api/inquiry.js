@@ -1,7 +1,10 @@
 // POST /api/inquiry  The site's "Start a conversation" forms. Saves a lead to
 // Kernel HQ and emails hello@ a copy. Accepts form data or JSON.
-import { newLead, putLead, findOpenLead } from "../../scan/lib/hq.js";
 import { json } from "../../scan/lib/jobs.js";
+import { d1Adapter } from "../../hq/lib/db.js";
+import { create } from "../../hq/lib/leads.js";
+import { addNote } from "../../hq/lib/events.js";
+import { attributeLead, visitorFromCookie } from "../../hq/lib/track.js";
 
 // Which form on the site sent it. Lab = Lab page (scans are their own source), Suite = Suite page, contact = homepage.
 const FORMS = { "lab-inquiry": "Lab inquiry", "core-inquiry": "Suite inquiry", contact: "General inquiry" };
@@ -29,19 +32,28 @@ export async function onRequestPost({ request, env }) {
   const message = [interest ? "Interested in the community class." : "", String(d.message || ""), carried ? "From the Opportunity Scan:\n" + carried : "", extra].filter(Boolean).join("\n\n");
 
   let saved = false;
-  if (env.SCAN_KV) {
-    const found = await findOpenLead(env, email);
-    const lead = found || newLead({ source: form, name, email, business, website: d.website, phone: d.phone, message });
-    if (interest) lead.tags = Array.from(new Set((lead.tags || []).concat(interest)));
-    if (found) {
-      if (!lead.business && business) lead.business = business;
-      if (!lead.phone && d.phone) lead.phone = d.phone;
-      if (lead.source !== form) lead.tags = Array.from(new Set((lead.tags || []).concat(FORMS[form])));
-      lead.notes.push({ at: new Date().toISOString(), kind: "note", by: name, text: `${FORMS[form]} from ${PAGES[form]}:\n${message || "(no message)"}` });
-    } else {
-      lead.notes.push({ at: new Date().toISOString(), kind: "system", text: `${FORMS[form]} from ${PAGES[form]}.` });
+  if (env.DB) {
+    // One person filling in two forms is one lead. An open lead on the same
+    // address gets the message as a note rather than a second card.
+    try {
+      const db = d1Adapter(env.DB);
+      const open = await db.get(
+        `SELECT id FROM leads WHERE lower(email) = lower(?)
+           AND stage NOT IN ('alumni','nofit','paused') ORDER BY created_at DESC LIMIT 1`, [email]);
+      const id = open
+        ? open.id
+        : (await create(db, { name, business, email, website: d.website, phone: d.phone,
+            source: form, message }, name || "web")).id;
+      await addNote(db, { lead_id: id, kind: open ? "note" : "system",
+        text: `${FORMS[form]} from ${PAGES[form]}:\n${message || "(no message)"}`, by: name || "web" });
+      const visitor = visitorFromCookie(request.headers.get("cookie") || "");
+      if (visitor) await attributeLead(db, id, visitor).catch(() => {});
+      saved = true;
+    } catch (err) {
+      // The person filling in the form is not the one who should hear about
+      // this: the email below still reaches hello@.
+      console.error("inquiry lead failed", err.message);
     }
-    await putLead(env, lead); saved = true;
   }
   let emailed = false;
   if (env.RESEND_API_KEY && env.FROM_EMAIL && env.NOTIFY_EMAIL) {

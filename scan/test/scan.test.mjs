@@ -10,9 +10,7 @@ import { onRequestPost as stepPost } from "../../functions/api/scan-step.js";
 import { onRequestGet as briefGet } from "../../functions/api/brief.js";
 import { onRequestGet as approveGet, onRequestPost as approvePost } from "../../functions/api/brief-approve.js";
 import { briefEmailHtml } from "../lib/notify.js";
-import { onRequestGet as hqGet, onRequestPost as hqPost } from "../../functions/api/hq.js";
 import { onRequestPost as inquiryPost } from "../../functions/api/inquiry.js";
-import { scoreTarget, proposalTotals, cleanProposal } from "../lib/hq.js";
 
 const SITE = {
   business_name: "Test Studio", summary: "A pottery studio offering classes.", tools_seen: [{ name: "Squarespace", role: "site", url: "https://teststudio.com/" }],
@@ -230,59 +228,8 @@ function memKV() {
   };
 }
 
-test("HQ refuses without Access, works with it, and scans become leads", async () => {
-  const kv = memKV();
-  const { fetchImpl } = mockClaude([{ json: SITE }, { json: PEERS }, { json: DRAFT }, { json: DRAFT }, { content: [{ type: "text", text: "Subject: Hi\n\nHello" }] }]);
-  const sent = []; const realFetch = globalThis.fetch;
-  globalThis.fetch = async (url, init) => { if (String(url).includes("resend.com")) { sent.push(JSON.parse(init.body)); return new Response("{}", { status: 200 }); } return fetchImpl(url, init); };
-  const base = { SCAN_ENABLED: "true", SCAN_KV: kv, ANTHROPIC_API_KEY: "k", RESEND_API_KEY: "r", FROM_EMAIL: "K <s@x.com>", NOTIFY_EMAIL: "hello@x.com" };
-  const post = (url, body) => new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  try {
-    let r = await hqGet({ request: new Request("https://k.com/api/hq"), env: base });
-    assert.equal(r.status, 401, "no Access token, no data");
-    let d = await (await onRequestPost({ request: post("https://k.com/api/scan", validRaw), env: base })).json();
-    for (let i = 0; i < 4; i++) await stepPost({ request: post("https://k.com/api/scan-step", { id: d.id, key: d.key }), env: base });
-    const env = { ...base, HQ_DEV_ALLOW: "true", HQ_DEV_USER: "ryan@x.com" };
-    let list = await (await hqGet({ request: new Request("https://k.com/api/hq"), env })).json();
-    assert.equal(list.leads.length, 1); assert.equal(list.leads[0].src, "scan"); assert.equal(list.leads[0].bs, "pending");
-    const id = list.leads[0].id;
-    let one = await (await hqGet({ request: new Request("https://k.com/api/hq?id=" + id), env })).json();
-    assert.ok(one.brief && one.brief.approveToken, "lead opens its brief");
-    let u = await (await hqPost({ request: post("https://k.com/api/hq", { action: "update", id, fields: { stage: "call", nextStep: { text: "Call Tue", due: "2026-11-10" } } }), env })).json();
-    assert.equal(u.lead.stage, "call"); assert.ok(u.lead.notes.some((n) => n.kind === "stage"));
-    u = await (await hqPost({ request: post("https://k.com/api/hq", { action: "update", id, fields: { stage: "nofit" } }), env })).json();
-    assert.equal(u.lead.furthest, "call", "an exit keeps the furthest stage reached");
-    u = await (await hqPost({ request: post("https://k.com/api/hq", { action: "update", id, fields: { stage: "call" } }), env })).json();
-    u = await (await hqPost({ request: post("https://k.com/api/hq", { action: "send-brief", id }), env })).json();
-    assert.equal(u.lead.briefStatus, "sent"); assert.ok(sent.some((m) => m.to[0] === "a@b.co"));
-    u = await (await hqPost({ request: post("https://k.com/api/hq", { action: "ai", id, task: "followup" }), env })).json();
-    assert.equal(u.status, "ok"); assert.ok(u.lead.notes.some((n) => n.kind === "ai"));
-    const f = new FormData(); f.append("form", "lab-inquiry"); f.append("name", "Sam"); f.append("email", "sam@x.co"); f.append("message", "Hello");
-    r = await inquiryPost({ request: new Request("https://k.com/api/inquiry", { method: "POST", body: f }), env: base });
-    assert.equal(r.status, 200);
-    list = await (await hqGet({ request: new Request("https://k.com/api/hq"), env })).json();
-    assert.equal(list.leads.length, 2); assert.ok(list.leads.some((l) => l.src === "lab-inquiry"));
-    // Suite form: company becomes the business; a repeat email joins the existing lead
-    const g = new FormData(); g.append("form", "core-inquiry"); g.append("name", "Ana"); g.append("email", "ana@x.co"); g.append("company", "Ana Studio"); g.append("message", "Suite please");
-    await inquiryPost({ request: new Request("https://k.com/api/inquiry", { method: "POST", body: g }), env: base });
-    const h = new FormData(); h.append("form", "contact"); h.append("name", "Ana"); h.append("email", "ANA@x.co"); h.append("message", "Also hi");
-    await inquiryPost({ request: new Request("https://k.com/api/inquiry", { method: "POST", body: h }), env: base });
-    list = await (await hqGet({ request: new Request("https://k.com/api/hq"), env })).json();
-    const ana = list.leads.filter((l) => l.e && l.e.toLowerCase() === "ana@x.co");
-    assert.equal(ana.length, 1, "repeat email reuses the lead"); assert.equal(ana[0].src, "core-inquiry"); assert.equal(ana[0].b, "Ana Studio");
-  } finally { globalThis.fetch = realFetch; }
-});
-
-test("teach one bonus: full at target, half at halfway, both directions", () => {
-  const t = (o) => cleanProposal({ targets: [{ amount: 750, ...o }] }).targets[0];
-  assert.equal(scoreTarget(t({ baseline: 3, target: 1, actual: 1 })).pay, 750, "lower is better, met");
-  assert.equal(scoreTarget(t({ baseline: 3, target: 1, actual: 1.5 })).pay, 375, "lower is better, past halfway (2)");
-  assert.equal(scoreTarget(t({ baseline: 3, target: 1, actual: 2.5 })).pay, 0, "short of halfway");
-  assert.equal(scoreTarget(t({ baseline: 0, target: 80, actual: 60 })).pay, 375, "higher is better, past halfway (40)");
-  assert.equal(scoreTarget(t({ kind: "done", done: true })).pay, 750);
-  assert.equal(scoreTarget(t({ baseline: 0, target: 80 })).level, "open", "no actual yet");
-  assert.equal(scoreTarget(t({ baseline: 6, target: 3, months: [5, 4, 3] })).pay, 750, "month 3 is the review reading");
-  assert.equal(scoreTarget(t({ baseline: 6, target: 3, months: [5, 4] })).level, "open", "not scored before month 3");
-  const p = cleanProposal({ discovery: 1000, credit: false, lab: 5000, targets: [{ amount: 750, baseline: 3, target: 1, actual: 1 }, { amount: 750, kind: "done" }] });
-  assert.deepEqual(proposalTotals(p), { fixed: 6000, maxBonus: 1500, earned: 750, min: 6000, max: 7500, total: 6750 });
-});
+// The HQ gate, scan-to-lead intake and the Teach one scoring moved to the
+// D1 back office when leads left KV. They are covered there, with more:
+//   hq/test/api.mjs        the Access gate, including not_configured
+//   hq/test/intake.mjs     a finished scan becoming a lead, idempotently
+//   hq/test/scorecard.mjs  the bonus rule, both directions and halfway

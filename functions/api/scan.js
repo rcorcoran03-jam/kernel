@@ -7,6 +7,7 @@ import { runScan, STAGES } from "../../scan/lib/pipeline.js";
 import { verifyTurnstile, checkLimits } from "../../scan/lib/guard.js";
 import { storeBrief, notifyKernel, token } from "../../scan/lib/notify.js";
 import { createJob, json, errorBody } from "../../scan/lib/jobs.js";
+import { visitorFromCookie } from "../../hq/lib/track.js";
 
 export async function onRequestPost({ request, env }) {
   if (env.SCAN_ENABLED !== "true") return json({ status: "off", message: "The live scan isn't switched on yet." }, 503);
@@ -28,7 +29,9 @@ export async function onRequestPost({ request, env }) {
     await verifyTurnstile(env, raw.turnstileToken, ip);
     await checkLimits(env, ip);
     if (env.SCAN_KV) {
-      const job = await createJob(env, input);
+      const job = await createJob(env, input, {
+        visitor: visitorFromCookie(request.headers.get("cookie") || ""),
+      });
       return json({ status: "started", id: job.id, key: job.secret, next: job.next, stages: STAGES });
     }
     // Local fallback without KV: run everything in one request.
