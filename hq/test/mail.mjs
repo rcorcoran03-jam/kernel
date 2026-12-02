@@ -1,0 +1,354 @@
+// The hello@ sync, against a fake Google. No network, no credentials.
+//   node hq/test/mail.mjs
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import { nodeAdapter } from '../lib/db.js';
+import { respond } from '../lib/router.js';
+import { generateKey, encryptSecret, decryptSecret } from '../lib/secrets.js';
+import { startConnect, finishConnect, syncMailbox, syncIfStale, ingest, mailStatus,
+         unassignedThreads, assignThread } from '../lib/mail-sync.js';
+import { isAutomated } from '../lib/mail-guards.js';
+import { normalize } from '../lib/mail-transport.js';
+
+let pass = 0, fail = 0;
+const ok = (c, label) => { if (c) { pass++; console.log(`  ok   ${label}`); } else { fail++; console.log(`  FAIL ${label}`); } };
+const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label}  (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+const section = (s) => console.log(`\n${s}`);
+const threw = async (fn, match, label) => {
+  try { await fn(); ok(false, `${label} (nothing was thrown)`); }
+  catch (e) { ok(match.test(e.message), `${label}  (${e.message})`); }
+};
+
+const MIG = fileURLToPath(new URL('../migrations/', import.meta.url));
+function fresh() {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec('PRAGMA foreign_keys = ON');
+  for (const f of readdirSync(MIG).sort()) sqlite.exec(readFileSync(join(MIG, f), 'utf8'));
+  return { sqlite, db: nodeAdapter(sqlite) };
+}
+
+const KEY = generateKey();
+const HELLO = 'hello@kernel-collective.com';
+const USER = 'ryan@kernel-collective.example';
+const ENV = { HQ_ALLOW_UNGUARDED: 'true', HQ_DEV_USER: USER, MAIL_SECRET_KEY: KEY, HQ_SYNC_LABEL: 'Kernel/HQ' };
+const days = (n) => new Date(Date.now() - n * 864e5).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const jsonRes = (data, status = 200) => new Response(JSON.stringify(data), { status });
+
+const message = ({ id, threadId, from, to = [HELLO], subject = 'Hello', date, headers = {}, snippet = '' }) => ({
+  id, threadId, snippet, internalDate: String(Date.parse(date)),
+  labelIds: ['Label_7'],
+  payload: { headers: [
+    { name: 'From', value: from }, { name: 'To', value: to.join(', ') },
+    { name: 'Subject', value: subject }, { name: 'Date', value: date },
+    { name: 'Message-ID', value: `<${id}@mail.example>` },
+    ...Object.entries(headers).map(([name, value]) => ({ name, value })),
+  ] },
+});
+
+function fakeGoogle({ pages = [], store = {}, historyId = '9100', email = HELLO,
+                      labels = [{ id: 'Label_7', name: 'Kernel/HQ' }], tokenError = null, historyStatus = 200 } = {}) {
+  const calls = [];
+  const queue = [...pages];
+  const fetcher = async (url, init = {}) => {
+    calls.push(String(url));
+    if (String(url).startsWith('https://oauth2.googleapis.com/token')) {
+      if (tokenError) return jsonRes({ error: 'invalid_grant', error_description: tokenError }, 400);
+      const form = new URLSearchParams(init.body);
+      return form.get('grant_type') === 'authorization_code'
+        ? jsonRes({ refresh_token: 'refresh-abc', access_token: 'access-1', expires_in: 3599, scope: 'gmail.readonly' })
+        : jsonRes({ access_token: 'access-2', expires_in: 3599 });
+    }
+    if (String(url).includes('/labels')) return jsonRes({ labels });
+    if (String(url).includes('/profile')) return jsonRes({ emailAddress: email, historyId });
+    if (String(url).includes('/history?')) {
+      if (historyStatus !== 200) return jsonRes({ error: 'gone' }, historyStatus);
+      return jsonRes(queue.shift() ?? { historyId });
+    }
+    const hit = String(url).match(/\/messages\/([^?]+)/);
+    if (hit && store[decodeURIComponent(hit[1])]) return jsonRes(store[decodeURIComponent(hit[1])]);
+    return jsonRes({ error: 'not found' }, 404);
+  };
+  return { fetcher, calls };
+}
+
+const connect = async (db, google, env = ENV) => {
+  const { state } = await startConnect(db, env, {
+    address: HELLO, clientId: 'client-1.apps.googleusercontent.com', clientSecret: 'shh-client-secret',
+    redirectUri: 'https://kernel-collective.com/api/hq/oauth',
+  });
+  return finishConnect(db, env, { code: 'auth-code', state, redirectUri: 'https://kernel-collective.com/api/hq/oauth' }, google.fetcher);
+};
+
+// ------------------------------------------------------------------ secrets
+section('Credentials · nothing is stored in the clear');
+{
+  const { db } = fresh();
+  await threw(() => startConnect(db, { ...ENV, MAIL_SECRET_KEY: '' }, {
+    address: HELLO, clientId: 'c', clientSecret: 'shh', redirectUri: 'https://x/api/hq/oauth' }),
+    /MAIL_SECRET_KEY/, 'with no key, connecting is refused');
+  eq((await db.get('SELECT count(*) c FROM mailboxes')).c, 0, 'and no mailbox row is written at all');
+
+  const sealed = await encryptSecret(ENV, 'shh-client-secret');
+  ok(!sealed.includes('shh-client-secret'), 'an encrypted value does not contain its plaintext');
+  eq(await decryptSecret(ENV, sealed), 'shh-client-secret', 'and it round-trips');
+  await threw(() => decryptSecret({ MAIL_SECRET_KEY: generateKey() }, sealed),
+    /could not be read/, 'another key cannot read it');
+  await threw(() => decryptSecret(ENV, sealed.slice(0, -4) + 'AAAA'),
+    /could not be read/, 'a tampered envelope fails rather than decrypting to something else');
+}
+
+section('Connecting the mailbox');
+{
+  const { db } = fresh();
+  const google = fakeGoogle();
+  const { url } = await startConnect(db, ENV, {
+    address: HELLO, clientId: 'client-1', clientSecret: 'shh-client-secret',
+    redirectUri: 'https://kernel-collective.com/api/hq/oauth' });
+  const q = new URL(url).searchParams;
+  eq([q.get('access_type'), q.get('prompt')], ['offline', 'consent'],
+     'consent is asked for afresh, or Google may return no refresh token');
+  eq(q.get('redirect_uri'), 'https://kernel-collective.com/api/hq/oauth', 'the redirect is exact');
+  eq(q.get('login_hint'), HELLO, 'the mailbox is suggested');
+  ok(q.get('scope').includes('gmail.readonly'), 'read-only is requested');
+  ok(q.get('scope').includes('gmail.send'), 'and send, for replying on thread from the outbox');
+  ok(!q.get('scope').includes('gmail.modify'), 'but not modify: labelling is not worth a restricted scope');
+  ok(!q.get('scope').includes('mail.google.com'), 'and not full access, the largest review surface there is');
+
+  const row = await db.get('SELECT * FROM mailboxes');
+  ok(!JSON.stringify(row).includes('shh-client-secret'), 'the client secret is stored encrypted');
+  eq(row.status, 'new', 'the mailbox is not connected until the round trip finishes');
+
+  const status = await finishConnect(db, ENV,
+    { code: 'auth-code', state: q.get('state'), redirectUri: 'https://kernel-collective.com/api/hq/oauth' }, google.fetcher);
+  eq([status.connected, status.status, status.address], [true, 'connected', HELLO], 'the round trip connects it');
+  const done = await db.get('SELECT * FROM mailboxes');
+  ok(!JSON.stringify(done).includes('refresh-abc'), 'the refresh token is stored encrypted too');
+  eq(await decryptSecret(ENV, done.refresh_token), 'refresh-abc', 'and can be read back with the key');
+  eq([done.label_id, done.cursor], ['Label_7', '9100'], 'the label is resolved and the cursor starts at now');
+  ok(!done.connect_state, 'the one-use state is cleared');
+  ok(!(await mailStatus(db, ENV)).refresh_token, 'status never returns the credential itself');
+}
+
+section('Connecting · the ways it goes wrong');
+{
+  const { db } = fresh();
+  const google = fakeGoogle();
+  await startConnect(db, ENV, { address: HELLO, clientId: 'c', clientSecret: 's', redirectUri: 'https://x/api/hq/oauth' });
+  await threw(() => finishConnect(db, ENV, { code: 'c', state: 'not-the-state', redirectUri: 'https://x/api/hq/oauth' }, google.fetcher),
+    /does not match/, 'a state that was never issued is refused');
+
+  await db.run("UPDATE mailboxes SET connect_state_at = ?", [days(1)]);
+  const stale = await db.get('SELECT connect_state s FROM mailboxes');
+  await threw(() => finishConnect(db, ENV, { code: 'c', state: stale.s, redirectUri: 'https://x/api/hq/oauth' }, google.fetcher),
+    /took too long/, 'a stale state is refused');
+  ok(!(await db.get('SELECT connect_state s FROM mailboxes')).s, 'and it is cleared so it cannot be retried');
+
+  const { db: db2 } = fresh();
+  const noLabel = fakeGoogle({ labels: [{ id: 'Label_1', name: 'Something else' }] });
+  await threw(() => connect(db2, noLabel), /No Gmail label/,
+    'a missing label is named rather than quietly syncing the whole inbox');
+  eq((await db2.get('SELECT status FROM mailboxes')).status, 'error', 'and the mailbox is left in error');
+
+  const { db: db3 } = fresh();
+  const noRefresh = fakeGoogle();
+  noRefresh.fetcher = async (url, init) => {
+    if (String(url).includes('oauth2.googleapis.com') && new URLSearchParams(init.body).get('grant_type') === 'authorization_code') {
+      return jsonRes({ access_token: 'a', expires_in: 3599 });
+    }
+    return fakeGoogle().fetcher(url, init);
+  };
+  await threw(() => connect(db3, noRefresh), /no refresh token/,
+    'a reissued grant with no refresh token is called out, not reported as connected');
+}
+
+// --------------------------------------------------------------------- sync
+async function connected(seed = []) {
+  const { db, sqlite } = fresh();
+  sqlite.exec(`INSERT INTO leads (id, name, business, email, source, stage, created_at)
+               VALUES ('lead_kettle','Tess Avery','Brass Kettle Roasting','tess@brasskettle.example','scan','call','${days(20)}')`);
+  sqlite.exec(`INSERT INTO orgs (id, name, kind, email_domain) VALUES ('org_rivet','Rivet & Flax','client','rivetflax.example')`);
+  sqlite.exec(`INSERT INTO leads (id, org_id, name, business, email, source, stage, created_at)
+               VALUES ('lead_rivet','org_rivet','Sofie','Rivet & Flax','sofie@rivetflax.example','referral','negotiation','${days(30)}')`);
+  const google = fakeGoogle(seed);
+  await connect(db, google);
+  return { db, google };
+}
+
+section('Sync · a first pull just sets the cursor');
+{
+  const { db } = fresh();
+  const google = fakeGoogle();
+  await connect(db, google);
+  await db.run("UPDATE mailboxes SET cursor = NULL");
+  const out = await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  eq([out.initialised, out.messages], ['9100', 0], 'the cursor starts at now, nothing is back-filled');
+}
+
+section('Sync · mail lands on the right lead');
+{
+  const store = {
+    m1: message({ id: 'm1', threadId: 't1', from: 'Tess Avery <tess@brasskettle.example>',
+                  subject: 'Re: the pilot', date: days(1) }),
+    m2: message({ id: 'm2', threadId: 't2', from: HELLO, to: ['sofie@rivetflax.example'],
+                  subject: 'Revised proposal', date: days(2) }),
+  };
+  const { db, google } = await connected({ store, pages: [
+    { historyId: '9200', history: [{ messagesAdded: [{ message: { id: 'm1' } }, { message: { id: 'm2' } }] }] },
+  ] });
+
+  const out = await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  eq([out.messages, out.events, out.threads, out.unassigned], [2, 2, 2, 0], 'both messages are taken in');
+  eq(out.cursor, '9200', 'and the cursor moves');
+  ok(google.calls.some((c) => c.includes('labelId=Label_7')), 'the sync is scoped to the label');
+
+  eq((await db.get("SELECT lead_id FROM threads WHERE id='t1'")).lead_id, 'lead_kettle',
+     'an inbound thread matches the lead by its own address');
+  eq((await db.get("SELECT lead_id FROM threads WHERE id='t2'")).lead_id, 'lead_rivet',
+     'an outbound thread matches by the company domain');
+  eq((await db.get("SELECT direction FROM messages WHERE id='m2'")).direction, 'out',
+     'mail from hello@ reads as outbound');
+
+  const kettle = await db.get("SELECT * FROM v_lead_state WHERE id='lead_kettle'");
+  eq([kettle.days_quiet, kettle.awaiting_reply], [1, 0], 'their reply resets the quiet clock');
+  const timeline = await db.all("SELECT kind, text, at FROM notes WHERE lead_id='lead_kettle' ORDER BY at");
+  eq(timeline.length, 1, 'their reply lands in the drawer timeline');
+  ok(timeline[0].kind === 'mail' && timeline[0].text === 'Reply from tess@brasskettle.example: "Re: the pilot"',
+     'as a mail note naming the sender and the subject');
+  eq(timeline[0].at, days(1), 'dated when it was sent, not when it was imported');
+  const rivet = await db.get("SELECT * FROM v_lead_state WHERE id='lead_rivet'");
+  eq([rivet.awaiting_reply, rivet.days_since_out], [1, 2], 'our unanswered mail shows as awaiting a reply');
+
+  const replay = await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  eq([replay.messages, replay.skipped], [0, 0], 'a second sync with nothing new does nothing');
+  const again = await ingest(db, [normalize(store.m1)], { selfAddresses: [HELLO] });
+  eq([again.messages, again.skipped], [0, 1], 'and re-ingesting the same message writes nothing');
+  eq((await db.get("SELECT count(*) c FROM events WHERE source='gmail'")).c, 2, 'one event per message, still');
+}
+
+section('Sync · a machine is not a reply');
+{
+  const store = {
+    a1: message({ id: 'a1', threadId: 't9', from: 'tess@brasskettle.example', subject: 'Out of office',
+                  date: days(1), headers: { 'Auto-Submitted': 'auto-replied' } }),
+  };
+  const { db, google } = await connected({ store, pages: [
+    { historyId: '9300', history: [{ messagesAdded: [{ message: { id: 'a1' } }] }] } ] });
+  const out = await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  eq([out.messages, out.automated], [1, 1], 'the auto-reply is stored');
+  eq((await db.get("SELECT automated FROM messages WHERE id='a1'")).automated, 'auto-submitted',
+     'with the reason it was judged automatic');
+  const lead = await db.get("SELECT * FROM v_lead_state WHERE id='lead_kettle'");
+  eq(lead.last_in_at, null, 'it does not count as them being in touch');
+  eq(lead.days_quiet, 20, 'so the lead stays as quiet as it was');
+  ok(lead.last_in_any_at !== null, 'while still being visible as something that arrived');
+  eq((await db.get("SELECT count(*) c FROM notes WHERE lead_id='lead_kettle'")).c, 0,
+     'and it is kept out of the timeline entirely');
+
+  eq(isAutomated({ 'list-unsubscribe': '<mailto:x>' }), 'mailing list', 'newsletters are caught');
+  eq(isAutomated({ from: 'no-reply@stripe.example' }), 'no-reply sender', 'no-reply senders are caught');
+  eq(isAutomated({ from: 'tess@brasskettle.example', subject: 'Re: hello' }), null,
+     'an ordinary reply is not');
+}
+
+section('Sync · mail that matches nobody goes to triage');
+{
+  const store = {
+    u1: message({ id: 'u1', threadId: 'tu', from: 'ari@unknown.example', subject: 'Partnership idea', date: days(1) }),
+  };
+  const { db, google } = await connected({ store, pages: [
+    { historyId: '9400', history: [{ messagesAdded: [{ message: { id: 'u1' } }] }] } ] });
+  const out = await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  eq(out.unassigned, 1, 'an unknown sender is not guessed onto a lead');
+  eq((await unassignedThreads(db)).length, 1, 'it waits in triage');
+  const attention = await db.all("SELECT reason FROM v_attention WHERE reason='unassigned_mail'");
+  eq(attention.length, 1, 'and it shows as something to deal with');
+
+  const before = await db.get("SELECT count(*) c FROM events");
+  await assignThread(db, 'tu', 'lead_kettle');
+  eq((await db.get("SELECT count(*) c FROM events")).c, before.c,
+     'assigning it rewrites no events — they hang off the thread');
+  const lead = await db.get("SELECT * FROM v_lead_state WHERE id='lead_kettle'");
+  eq(lead.days_quiet, 1, 'and the lead picks up the whole history at once');
+  await threw(() => assignThread(db, 'tu', 'nope'), /no longer here/, 'assigning to a lead that is gone is refused');
+}
+
+section('Sync · when Google says no');
+{
+  const { db, google } = await connected({ historyStatus: 404 });
+  const out = await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  eq(out.cursorReset, true, 'a cursor older than Gmail keeps is reset rather than throwing');
+  const box = await db.get('SELECT * FROM mailboxes');
+  eq(box.status, 'connected', 'the mailbox stays usable');
+  ok(/expired/.test(box.last_error), 'and the gap is reported rather than papered over');
+
+  const { db: db2 } = await connected();
+  const revoked = fakeGoogle({ tokenError: 'Token has been expired or revoked.' });
+  await threw(() => syncMailbox(db2, ENV, { fetcher: revoked.fetcher }), /refused the token/,
+    'a revoked refresh token fails loudly');
+  eq((await db2.get('SELECT status FROM mailboxes')).status, 'needs_auth',
+     'and the mailbox is marked as needing re-authorising');
+}
+
+section('Sync · pagination and caps');
+{
+  const store = {};
+  for (let i = 1; i <= 4; i++) {
+    store[`p${i}`] = message({ id: `p${i}`, threadId: `tp${i}`, from: `p${i}@unknown.example`,
+                               subject: `Note ${i}`, date: days(i) });
+  }
+  const { db, google } = await connected({ store, pages: [
+    { historyId: '9500', nextPageToken: 'page-2', history: [{ messagesAdded: [{ message: { id: 'p1' } }, { message: { id: 'p2' } }] }] },
+    { historyId: '9600', history: [{ messagesAdded: [{ message: { id: 'p3' } }, { message: { id: 'p4' } }] }] },
+  ] });
+  const out = await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  eq(out.messages, 4, 'a paged history is followed to the end');
+  eq(out.cursor, '9600', 'and the cursor lands on the last page');
+  ok(google.calls.some((c) => c.includes('pageToken=page-2')), 'using the page token Google gave');
+}
+
+section('Sync · staleness, and never taking the board down');
+{
+  const { db, google } = await connected();
+  // A freshly connected mailbox has never synced, so the first board load pulls.
+  const first = await syncIfStale(db, ENV, { fetcher: google.fetcher, minutes: 10 });
+  eq(first.ran, true, 'a mailbox that has never synced pulls on the first board load');
+  const soonAfter = await syncIfStale(db, ENV, { fetcher: google.fetcher, minutes: 10 });
+  eq([soonAfter.ran, soonAfter.reason], [false, 'recent'], 'and is then left alone until it goes stale');
+  await db.run("UPDATE mailboxes SET last_sync_at = ?", [days(1)]);
+  eq((await syncIfStale(db, ENV, { fetcher: google.fetcher, minutes: 10 })).ran, true, 'a stale one runs');
+  const broken = { fetcher: async () => { throw new Error('network down'); } };
+  const out = await syncIfStale(db, { ...ENV }, { fetcher: broken.fetcher, minutes: 0 });
+  eq([out.ran, out.reason], [false, 'error'], 'a mailbox that cannot be reached reports an error');
+  ok(true, 'and does not throw, so the board still loads');
+
+  const { db: nobox } = fresh();
+  eq((await syncIfStale(nobox, ENV, { fetcher: google.fetcher })).reason, 'not connected',
+     'with no mailbox at all it does nothing');
+}
+
+section('Through the API');
+{
+  const { db, google } = await connected();
+  const status = (await respond({ method: 'POST', body: { action: 'mail-status' }, db, env: ENV })).body;
+  eq([status.status, status.mail.connected, status.mail.label], ['ok', true, 'Kernel/HQ'], 'status comes back');
+  ok(!JSON.stringify(status).includes('refresh-abc'), 'and never carries the credential');
+
+  const sync = (await respond({ method: 'POST', body: { action: 'mail-sync' }, db, env: ENV, fetchImpl: google.fetcher })).body;
+  eq(sync.status, 'ok', 'a manual sync runs through the router');
+
+  const start = (await respond({ method: 'POST', db, env: ENV,
+    body: { action: 'mail-connect', address: HELLO, clientId: 'c', clientSecret: 's' },
+    request: new Request('https://kernel-collective.com/api/hq') })).body;
+  ok(start.authorizeUrl.includes('redirect_uri=https%3A%2F%2Fkernel-collective.com%2Fapi%2Fhq%2Foauth'),
+     'the redirect is built from the origin serving HQ');
+
+  const threads = (await respond({ method: 'POST', body: { action: 'threads' }, db, env: ENV })).body;
+  eq(threads.status, 'ok', 'triage is listable');
+  const bad = await respond({ method: 'POST', body: { action: 'assign-thread', thread_id: 'x' }, db, env: ENV });
+  eq(bad.status, 400, 'assigning with no lead is refused');
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

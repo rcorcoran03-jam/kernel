@@ -12,9 +12,9 @@ MAX_SCANS_PER_IP_PER_DAY = "3"
 MAX_SCANS_PER_DAY = "25"
 ALLOWED_ORIGIN = "https://kernel-collective.com,https://www.kernel-collective.com,https://kernel.ryan-corcoran.com"   # comma-separated
 # Kernel HQ (/hq). Fill these in after setting up Cloudflare Access; HQ stays locked until then.
-ACCESS_TEAM_DOMAIN = "tight-bush-d14b.cloudflareaccess.com"        # e.g. "kernel.cloudflareaccess.com"
+ACCESS_TEAM_DOMAIN = "tight-bush-d14b.cloudflareaccess.com"        # no https://
 ACCESS_AUD = "86359b47058203d3c878300238294d53eed6fd8b30d4bdd5d887e9c3b2aa7d0a"                # the Access application's Audience (AUD) tag
-HQ_EMAILS = "hello@kernel-collective.com,ryan@kernel-collective.com,rcorcoran03@gmail.com"   # who may use HQ, comma-separated
+ACCESS_EMAILS = "hello@kernel-collective.com,ryan@kernel-collective.com,rcorcoran03@gmail.com"   # who may use HQ, comma-separated
 SITE_URL = "https://kernel-collective.com"   # used for links in emails
 NOTIFY_EMAIL = "hello@kernel-collective.com"
 FROM_EMAIL = "Kernel Scan <scan@notify.kernel-collective.com>"   # must match the domain verified in Resend
@@ -29,3 +29,36 @@ id = "ae453b60a438495e95feeabfbda265d7"
 #   npx wrangler pages secret put ANTHROPIC_API_KEY
 #   npx wrangler pages secret put TURNSTILE_SECRET
 #   npx wrangler pages secret put RESEND_API_KEY
+
+# ---------------------------------------------------------------- Kernel HQ
+# The back office behind /hq. Create the database once, then paste the id:
+#   npx wrangler d1 create kernel-hq
+#   npx wrangler d1 migrations apply DB --remote --migrations-dir hq/migrations
+[[d1_databases]]
+binding = "DB"
+database_name = "kernel-hq"
+database_id = "paste-the-id-from-wrangler-d1-create"
+migrations_dir = "hq/migrations"
+
+# Leads, proposals, scorecards, mail and visits all live in D1 now. SCAN_KV
+# still holds the briefs themselves and the scan's job state.
+#
+# Secrets, each with `npx wrangler pages secret put NAME`:
+#   MAIL_SECRET_KEY   encrypts the stored OAuth client secret and refresh
+#                     token. With no key, connecting a mailbox is refused
+#                     rather than storing a credential in the clear.
+#                     Generate: openssl rand -base64 32
+#   CF_API_TOKEN      optional, Demo Watch. Account · Access: Audit Logs ·
+#                     Read, and nothing else.
+#   HQ_SYNC_TOKEN     optional. Lets an outside pinger POST /api/hq/sync.
+#
+# Optional vars:
+#   HQ_SYNC_LABEL     the Gmail label the sync is scoped to (default Kernel/HQ)
+#   HQ_ACCOUNT        the real mailbox address, if hello@ is an alias of it
+#   HQ_SYNC_MINUTES   how stale the mailbox may get before a board load pulls it
+#   HQ_LOGS_MINUTES   the same, for the Access log pull
+#   HQ_SEND_AS        the From address for outbound mail, if not the mailbox
+#   CF_ACCOUNT_ID     your Cloudflare account id, for Demo Watch
+#
+# There is no [triggers] block on purpose: Pages has no scheduled handler, so
+# HQ keeps itself current from the board load and accepts an outside push.

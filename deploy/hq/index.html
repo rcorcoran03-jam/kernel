@@ -270,9 +270,17 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   </form>
 </dialog>
 
+<dialog id="dlg-setup" aria-labelledby="setup-t">
+  <div class="setup">
+    <div class="setup-h"><h2 id="setup-t">Set up the back office</h2>
+      <button class="btn q sm" type="button" id="setup-close">Close</button></div>
+    <div id="setup-body"></div>
+  </div>
+</dialog>
+
 <script>
 (function () {
-  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "" };
+  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "", sk: false, compose: false, reconnect: false, extra: {} };
   var MAIN = ["new", "sent", "call", "negotiation", "signed", "discovery", "lab1", "lab2", "handoff", "alumni"], SIDE = ["nofit", "paused"];
   var SRC = { scan: "Lab scan", "lab-inquiry": "Lab inquiry", "core-inquiry": "Suite inquiry", contact: "General inquiry", referral: "Referral", manual: "Added by hand" };
   // Which part of Kernel a source belongs to: Lab (scans + Lab page), Suite (Suite page), or general.
@@ -295,8 +303,39 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       S.leads = d.leads; S.stages = d.stages; S.user = d.user; $("#who-e").textContent = "Signed in as " + d.user; $("#who").hidden = false;
       setControls(true);
       render();
-    }).catch(function () { gate({ message: "Couldn't reach Kernel HQ." }); });
+      loadExtras();
+    }).catch(function (e) {
+      // A render bug used to arrive here looking like a network failure, which
+      // sent whoever was debugging it to the wrong half of the system.
+      console.error("hq load:", e);
+      gate({ message: e && e.message && !/fetch|network/i.test(e.message)
+        ? "HQ loaded but could not draw the board: " + e.message
+        : "Couldn't reach Kernel HQ." });
+    });
   }
+  // Everything the back office can answer that the board did not used to ask
+  // for. One render when they have all settled, rather than five.
+  // The OAuth callback sends the browser back here with the outcome on the
+  // query string. Say what happened, then take it out of the address bar so a
+  // refresh does not repeat it.
+  (function flash() {
+    var q = new URLSearchParams(location.search), m = q.get("mail");
+    if (!m) return;
+    S.flash = m === "connected"
+      ? { kind: "ok", text: "Mailbox connected. The sync runs on the next board load, or press Sync now in setup." }
+      : { kind: "warn", text: q.get("why") || "The mailbox did not connect." };
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  })();
+
+  function loadExtras() {
+    var names = ["demo-watch", "funnel", "mail-status", "readings-due", "threads", "outbox"];
+    Promise.all(names.map(function (a) {
+      return api("POST", { action: a }).then(
+        function (d) { S.extra[a] = d; },
+        function () { S.extra[a] = { status: "error", message: "Couldn't load." }; });
+    })).then(function () { if (S.leads.length || S.user) render(); });
+  }
+
   var WHY = {
     not_configured: "Sign-in is working, but HQ isn't connected to Cloudflare Access yet. The team domain and AUD tag still need to go into the site settings.",
     no_signin: "You need to sign in with an approved Kernel email. If you just signed in, refresh this page.",
@@ -635,6 +674,698 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   }
   function setFocus(f) { S.focus = f; render(); if (f) { var h = $(".list-h"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); } }
 
+  /* ---------- leads at a glance ---------- */
+  function quiet(l) { var d = Math.floor((Date.now() - new Date(l.u || Date.now())) / 864e5); return d < 1 ? "today" : d + "d"; }
+
+  function miniRow(l) {
+    var t = today(), r = el("button", "gl-row"); r.type = "button";
+    var left = el("span", "gl-l");
+    left.appendChild(el("b", null, l.b || l.n || "Untitled"));
+    left.appendChild(el("small", null, [l.n, label(l.s)].filter(Boolean).join(" · ")));
+    r.appendChild(left);
+    var right = el("span", "gl-r");
+    if (l.bs === "pending") right.appendChild(el("span", "pill", "brief to review"));
+    else if (l.d && l.d < t) right.appendChild(el("span", "pill late", "overdue " + l.d.slice(5)));
+    else if (l.d && l.d === t) right.appendChild(el("span", "pill", "due today"));
+    else right.appendChild(el("span", "gl-q", quiet(l)));
+    var dot = el("i", "cdot"), gi = gIndex(l.s);
+    dot.style.background = gi >= 0 ? GROUPS[gi].c : "#9C8A7D";
+    right.appendChild(dot);
+    r.appendChild(right);
+    r.addEventListener("click", function () { openLead(l.id); });
+    return r;
+  }
+
+  function glanceCol(title, list, empty) {
+    var c = el("div", "gl-col card"), h = el("div", "gl-h");
+    h.appendChild(el("h3", null, title));
+    h.appendChild(el("span", "gl-n", list.length > 5 ? "top 5 of " + list.length : String(list.length)));
+    c.appendChild(h);
+    if (!list.length) { c.appendChild(el("p", "gl-empty", empty)); return c; }
+    list.slice(0, 5).forEach(function (l) { c.appendChild(miniRow(l)); });
+    return c;
+  }
+
+  // Above the fold, but small: the five that are waiting on you and the five
+  // that just arrived. The full board is still the place to work.
+  function glance() {
+    var t = today(), open = S.leads.filter(isOpen);
+    function rank(l) {
+      var s = 0;
+      if (l.d && l.d < t) s -= 400; else if (l.d && l.d <= t) s -= 300;
+      if (l.bs === "pending") s -= 200;
+      return s + new Date(l.u || 0).getTime() / 864e5;
+    }
+    var active = open.filter(function (l) { return l.s !== "new"; }).sort(function (a, b) { return rank(a) - rank(b); });
+    var fresh = S.leads.filter(function (l) { return l.s === "new"; })
+      .sort(function (a, b) { return String(b.c || b.u || "").localeCompare(String(a.c || a.u || "")); });
+
+    var g = el("section", "glance"), head = el("div", "glance-h");
+    head.appendChild(el("h2", null, "Leads at a glance"));
+    var all = el("button", "linky", "See all " + plural(S.leads.length, "lead") + " →"); all.type = "button";
+    all.addEventListener("click", function () { var h = $(".list-h"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    head.appendChild(all); g.appendChild(head);
+    var cols = el("div", "gl-cols");
+    cols.appendChild(glanceCol("Active · what's waiting on you", active, "Nothing active right now."));
+    cols.appendChild(glanceCol("New", fresh, "No new leads waiting."));
+    g.appendChild(cols);
+    return g;
+  }
+
+  /* ---------- the three back-office readings ---------- */
+  function notYet(c, line, how) {
+    var v = $(".v", c); v.textContent = "–"; v.classList.add("dim");
+    c.appendChild(el("div", "s", line));
+    if (how) c.appendChild(el("p", "gl-empty", how));
+    return c;
+  }
+  function miniList(rows) {
+    var l = el("div", "mini-list");
+    rows.forEach(function (r) {
+      var row = el("div", "mini-row");
+      row.appendChild(el("span", null, r[0]));
+      row.appendChild(el("b", r[2] ? "warn" : null, r[1]));
+      l.appendChild(row);
+    });
+    return l;
+  }
+
+  function setupLink(which, text) {
+    var b = el("button", "linky", text); b.type = "button";
+    b.addEventListener("click", function () { openSetup(which); });
+    return b;
+  }
+
+  function demoCard() {
+    var d = S.extra["demo-watch"], c = card4("Demo Watch", "", null);
+    if (!d) return notYet(c, "loading…");
+    if (d.status !== "ok") return notYet(c, d.message || "Not available.");
+    var rows = d.demos || [];
+    if (!rows.length) { notYet(c, "no demo opens recorded", "Needs CF_ACCOUNT_ID and an Access audit-log token, then register each demo app by name."); c.appendChild(setupLink("demos", "Set up Demo Watch")); return c; }
+    var unfollowed = rows.filter(function (r) { return r.unfollowed === 1; });
+    $(".v", c).textContent = String(rows.length);
+    c.appendChild(el("div", "s", plural(rows.length, "lead") + " opened a demo" + (unfollowed.length ? " · " + unfollowed.length + " with no reply since" : "")));
+    c.appendChild(miniList(rows.slice(0, 3).map(function (r) {
+      return [r.business || r.email, plural(r.days, "day") + (r.unfollowed === 1 ? " · no reply" : ""), r.unfollowed === 1];
+    })));
+    return c;
+  }
+
+  function funnelCard() {
+    var f = S.extra.funnel, c = card4("Funnel", "", null);
+    if (!f) return notYet(c, "loading…");
+    if (f.status !== "ok") return notYet(c, f.message || "Not available.");
+    var by = (f.funnel || {}).bySource || [];
+    var sum = function (k) { return by.reduce(function (n, r) { return n + (r[k] || 0); }, 0); };
+    var visitors = sum("visitors");
+    if (!visitors) { notYet(c, "no visits recorded yet", "Add the one script tag to a build page and visits start counting through to signed."); c.appendChild(setupLink("tracking", "Set up tracking")); return c; }
+    var steps = [["Visitors", visitors], ["Saw a build", sum("saw_a_build")], ["Became a lead", sum("leads")],
+                 ["Brief sent", sum("briefs_sent")], ["Opened a demo", sum("opened_a_demo")], ["Signed", sum("signed")]];
+    $(".v", c).textContent = String(visitors);
+    c.appendChild(el("div", "s", "visitors · 90 days"));
+    var ch = el("div", "chain");
+    steps.forEach(function (st) {
+      var row = el("div", "chain-row");
+      row.appendChild(el("span", "chain-l", st[0]));
+      var track = el("span", "chain-t"), fill = el("i");
+      fill.style.width = Math.max(2, Math.round(st[1] / visitors * 100)) + "%";
+      track.appendChild(fill); row.appendChild(track);
+      row.appendChild(el("b", null, String(st[1])));
+      ch.appendChild(row);
+    });
+    c.appendChild(ch);
+    return c;
+  }
+
+  function mailCard() {
+    var m = S.extra["mail-status"], c = card4("Mailbox", "", null);
+    if (!m) return notYet(c, "loading…");
+    if (m.status !== "ok") return notYet(c, m.message || "Not available.");
+    var box = m.mail || {};
+    if (!box.connected) {
+      var why = box.status === "needs_auth" ? "The mailbox needs signing in again." : (box.message || "No mailbox is connected yet.");
+      var cc = notYet(c, box.status === "needs_auth" ? "sign-in expired" : "not connected", why);
+      if (box.status === "needs_auth") $(".s", cc).classList.add("warn");
+      cc.appendChild(setupLink("mail", "Connect the mailbox"));
+      return cc;
+    }
+    var triage = ((S.extra.threads || {}).threads || []).length;
+    $(".v", c).textContent = triage ? String(triage) : "✓";
+    c.appendChild(el("div", "s", triage ? plural(triage, "thread") + " matching nobody" : "every thread is filed"));
+    c.appendChild(miniList([
+      [box.address || "mailbox", box.label || "", false],
+      ["Last sync", box.lastSyncAt ? ago(box.lastSyncAt) : "not yet", !box.lastSyncAt]
+    ]));
+    c.appendChild(setupLink("mail", "Mailbox settings"));
+    return c;
+  }
+
+  /* ---------- setup: the three things that are POST-only ---------- */
+  // Everything here exists as an endpoint and had no way in but curl. The
+  // secrets themselves are never shown back: mail-status returns the mailbox
+  // state and no credential, and the client secret leaves this form once.
+  function sfield(label, name, type, value, hint) {
+    var l = el("label", "f"); l.appendChild(document.createTextNode(label));
+    var i = el("input"); i.name = name; i.type = type || "text"; if (value) i.value = value;
+    if (type === "password") i.autocomplete = "off";
+    l.appendChild(i);
+    if (hint) l.appendChild(el("small", "fh", hint));
+    return l;
+  }
+  function code(text) { var p = el("pre", "code"); p.appendChild(el("code", null, text)); return p; }
+  function note(kind, text) { return el("p", "snote " + kind, text); }
+
+  function setupMail(box, wrap) {
+    var sec = el("section", "sset");
+    sec.appendChild(el("h3", null, "The hello@ mailbox"));
+    var redirect = location.origin + "/api/hq/oauth";
+
+    if (box && box.connected && !S.reconnect) {
+      sec.appendChild(note("ok", "Connected as " + box.address + ", reading the " + (box.label || "Kernel/HQ") + " label only."));
+      sec.appendChild(el("p", "muted sm", "Last sync " + (box.lastSyncAt ? ago(box.lastSyncAt) : "not yet") + "."));
+      var sync = el("button", "btn q sm", "Sync now"); sync.type = "button";
+      var out = el("span", "muted sm");
+      sync.addEventListener("click", function () {
+        sync.disabled = true; out.textContent = "syncing…";
+        api("POST", { action: "mail-sync" }).then(function (d) {
+          sync.disabled = false;
+          if (d.status !== "ok") { out.textContent = d.message || "That didn't run."; return; }
+          var r = d.sync || {};
+          out.textContent = "pulled " + plural(r.messages || 0, "message") + ", " + plural(r.unassigned || 0, "thread") + " to triage";
+          loadExtras();
+        });
+      });
+      var r = el("div", "row"); r.appendChild(sync); r.appendChild(out); sec.appendChild(r);
+      // Google grants what was consented to, so widening the scopes, or a
+      // mailbox that has started refusing, both need the whole consent again.
+      var redo = el("button", "linky", "Reconnect this mailbox"); redo.type = "button";
+      redo.addEventListener("click", function () { S.reconnect = true; openSetup("mail"); });
+      sec.appendChild(redo);
+      return sec;
+    }
+
+    if (S.reconnect && box && box.connected) {
+      sec.appendChild(note("ok", "Already connected as " + box.address
+        + ". Connecting again replaces the stored credential, which is what adds a new scope."));
+    }
+    if (box && box.status === "needs_auth") sec.appendChild(note("warn", "The mailbox needs signing in again. Connecting below replaces the stored credential."));
+    if (box && !box.secretsReady) {
+      sec.appendChild(note("warn", "MAIL_SECRET_KEY is not set, so connecting is refused rather than storing a refresh token in the clear. Set it first, from your own terminal:"));
+      sec.appendChild(code("openssl rand -base64 32\nnpx wrangler pages secret put MAIL_SECRET_KEY"));
+    }
+
+    sec.appendChild(el("p", "muted sm", "In Google Cloud, create an OAuth client (Web application) and give it this exact redirect URI:"));
+    sec.appendChild(code(redirect));
+    sec.appendChild(el("p", "muted sm", "Scopes: gmail.readonly, openid, email. Not gmail.send: HQ never writes mail."));
+
+    var form = el("div", "grid2");
+    form.appendChild(sfield("Mailbox address", "address", "email", "hello@kernel-collective.com"));
+    form.appendChild(sfield("Gmail label", "label", "text", "Kernel/HQ", "The sync reads this label only"));
+    form.appendChild(sfield("OAuth client id", "clientId", "text", ""));
+    form.appendChild(sfield("OAuth client secret", "clientSecret", "password", "", "Encrypted before it is stored"));
+    sec.appendChild(form);
+
+    var go = el("button", "btn sm", "Get the Google link"); go.type = "button";
+    if (box && !box.secretsReady) go.disabled = true;
+    var result = el("div", "sresult");
+    go.addEventListener("click", function () {
+      var v = {};
+      ["address", "label", "clientId", "clientSecret"].forEach(function (n) { v[n] = (form.querySelector('[name="' + n + '"]').value || "").trim(); });
+      if (!v.address || !v.clientId || !v.clientSecret) { result.replaceChildren(note("warn", "Address, client id and client secret are all needed.")); return; }
+      go.disabled = true; result.replaceChildren(el("p", "muted sm", "asking Google for a link…"));
+      api("POST", { action: "mail-connect", address: v.address, clientId: v.clientId, clientSecret: v.clientSecret, label: v.label }).then(function (d) {
+        go.disabled = false;
+        if (d.status !== "ok") { result.replaceChildren(note("warn", d.message || "That didn't work.")); return; }
+        form.querySelector('[name="clientSecret"]').value = "";
+        result.replaceChildren();
+        result.appendChild(note("ok", "Link ready. Approving it in Google sends you back to HQ and stores the token encrypted."));
+        var a = el("a", "btn sm", "Approve in Google"); a.href = d.authorizeUrl; a.target = "_blank"; a.rel = "noopener";
+        result.appendChild(a);
+      }).catch(function () { go.disabled = false; result.replaceChildren(note("warn", "That didn't work.")); });
+    });
+    sec.appendChild(el("div", "row")).appendChild(go);
+    sec.appendChild(result);
+    return sec;
+  }
+
+  function setupDemos(wrap) {
+    var sec = el("section", "sset");
+    sec.appendChild(el("h3", null, "Demo Watch"));
+    sec.appendChild(el("p", "muted sm", "Reads who authenticated to which demo from Cloudflare Access. Needs CF_ACCOUNT_ID and a CF_API_TOKEN whose only permission is Account · Access: Audit Logs · Read."));
+    var form = el("div", "grid2");
+    form.appendChild(sfield("Application id", "appUid", "text", "", "The uuid Cloudflare gives the Access app"));
+    form.appendChild(sfield("Call it", "name", "text", "", "Shown on the board, e.g. Roast Desk"));
+    form.appendChild(sfield("Build slug", "buildSlug", "text", "", "Optional, ties it to a Lab build"));
+    var intl = el("label", "f chk");
+    var cb = el("input"); cb.type = "checkbox"; cb.name = "internal";
+    intl.appendChild(cb); intl.appendChild(document.createTextNode("Ours, never counted as interest"));
+    form.appendChild(intl);
+    sec.appendChild(form);
+    var out = el("div", "sresult");
+    var reg = el("button", "btn sm", "Register"); reg.type = "button";
+    reg.addEventListener("click", function () {
+      var v = {};
+      ["appUid", "name", "buildSlug"].forEach(function (n) { v[n] = (form.querySelector('[name="' + n + '"]').value || "").trim(); });
+      if (!v.appUid || !v.name) { out.replaceChildren(note("warn", "An application id and a name are both needed.")); return; }
+      reg.disabled = true;
+      api("POST", { action: "register-app", appUid: v.appUid, name: v.name, buildSlug: v.buildSlug || null, internal: cb.checked }).then(function (d) {
+        reg.disabled = false;
+        out.replaceChildren(d.status === "ok" ? note("ok", "Registered as " + v.name + ".") : note("warn", d.message || "That didn't register."));
+        if (d.status === "ok") loadExtras();
+      });
+    });
+    var pull = el("button", "btn q sm", "Pull logs now"); pull.type = "button";
+    pull.addEventListener("click", function () {
+      pull.disabled = true; out.replaceChildren(el("p", "muted sm", "pulling…"));
+      api("POST", { action: "demo-pull" }).then(function (d) {
+        pull.disabled = false;
+        if (d.status !== "ok") { out.replaceChildren(note("warn", d.message || "That didn't run.")); return; }
+        var r = d.pull || {};
+        out.replaceChildren(note("ok", "Read " + plural(r.seen || 0, "row") + ", matched " + (r.matched || 0) + " to leads."));
+        loadExtras();
+      });
+    });
+    var row = el("div", "row"); row.appendChild(reg); row.appendChild(pull); sec.appendChild(row);
+    sec.appendChild(out);
+    return sec;
+  }
+
+  function setupTracking() {
+    var sec = el("section", "sset");
+    sec.appendChild(el("h3", null, "Visit tracking"));
+    var f = (S.extra.funnel || {}).funnel || {};
+    var seen = (f.bySource || []).reduce(function (n, r) { return n + (r.visitors || 0); }, 0);
+    sec.appendChild(seen
+      ? note("ok", plural(seen, "visitor") + " recorded in the last 90 days.")
+      : el("p", "muted sm", "No visits recorded yet. Add this one line to any page you want measured:"));
+    sec.appendChild(code('<script src="/assets/track.js" defer><\/script>'));
+    sec.appendChild(el("p", "muted sm", "One first-party row per visit: path, referrer, campaign tags, country. No IP, no fingerprint, no third-party script."));
+    return sec;
+  }
+
+  function openSetup(which) {
+    var body = $("#setup-body"); body.replaceChildren();
+    var box = (S.extra["mail-status"] || {}).mail || null;
+    body.appendChild(setupMail(box, body));
+    body.appendChild(setupDemos(body));
+    body.appendChild(setupTracking());
+    var dlg = $("#dlg-setup");
+    if (!dlg.open) dlg.showModal();
+    if (which) { var secs = body.querySelectorAll(".sset"); var i = { mail: 0, demos: 1, tracking: 2 }[which] || 0; secs[i].scrollIntoView({ block: "start" }); }
+  }
+
+  /* ---------- mail that matches nobody ---------- */
+  // The sync refuses to guess which lead a thread belongs to, so this is where
+  // a person says. Assigning moves the thread; its messages and events follow.
+  function assign(threadId, leadId, button) {
+    button.disabled = true;
+    api("POST", { action: "assign-thread", thread_id: threadId, id: leadId }).then(function (d) {
+      if (d.status !== "ok") { button.disabled = false; toast(d.message || "That didn't file."); return; }
+      var lead = S.leads.find(function (l) { return l.id === leadId; });
+      var box = S.extra.threads || {};
+      box.threads = (box.threads || []).filter(function (t) { return t.id !== threadId; });
+      toast("Filed under " + ((lead && (lead.b || lead.n)) || "the lead"));
+      render();
+      loadExtras();
+    }).catch(function () { button.disabled = false; toast("That didn't file."); });
+  }
+
+  function triagePanel(threads) {
+    var p = el("div", "panel triage");
+    var h = el("div", "triage-h");
+    h.appendChild(el("h3", null, "Mail to triage"));
+    h.appendChild(el("span", "muted cap", plural(threads.length, "thread") + " the sync could not match to a lead"));
+    p.appendChild(h);
+    var options = S.leads.slice().sort(function (a, b) { return (b.u || "").localeCompare(a.u || ""); });
+    threads.forEach(function (t) {
+      var row = el("div", "tr-row");
+      var left = el("div", "tr-l");
+      left.appendChild(el("b", null, t.subject || "(no subject)"));
+      var from = [t.from_email, t.last_message_at ? ago(t.last_message_at) : null,
+                  t.messages > 1 ? plural(t.messages, "message") : null].filter(Boolean).join(" · ");
+      left.appendChild(el("small", null, from));
+      row.appendChild(left);
+
+      var pick = el("select", "pick");
+      pick.setAttribute("aria-label", "Assign " + (t.subject || "this thread") + " to a lead");
+      var first = el("option", null, "Assign to…"); first.value = ""; pick.appendChild(first);
+      options.forEach(function (l) {
+        var o = el("option", null, (l.b || l.n || l.e) + (l.b && l.n ? " · " + l.n : ""));
+        o.value = l.id; pick.appendChild(o);
+      });
+      var go = el("button", "btn q sm", "File"); go.type = "button"; go.disabled = true;
+      pick.addEventListener("change", function () { go.disabled = !pick.value; });
+      go.addEventListener("click", function () { if (pick.value) assign(t.id, pick.value, go); });
+      var right = el("div", "tr-r"); right.appendChild(pick); right.appendChild(go);
+      row.appendChild(right);
+      p.appendChild(row);
+    });
+    return p;
+  }
+
+  /* ---------- the instruments ---------- */
+  // Drawn from the same numbers the cards used. Every one carries its reading
+  // as text in an aria-label, because a needle says nothing to a screen reader.
+  var IDEFS = '<defs>'
+    + '<linearGradient id="i-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d8b4"/><stop offset=".38" stop-color="#c99b6d"/><stop offset=".66" stop-color="#7d5937"/><stop offset="1" stop-color="#e6c096"/></linearGradient>'
+    + '<linearGradient id="i-brass2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e8c8a1"/><stop offset=".5" stop-color="#9a714b"/><stop offset="1" stop-color="#f0d4ae"/></linearGradient>'
+    + '<radialGradient id="i-face" cx=".5" cy=".42" r=".72"><stop offset="0" stop-color="#27343b"/><stop offset=".7" stop-color="#18242b"/><stop offset="1" stop-color="#101920"/></radialGradient>'
+    + '<radialGradient id="i-lamp" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#f0a85a" stop-opacity=".4"/><stop offset=".55" stop-color="#d98b43" stop-opacity=".12"/><stop offset="1" stop-color="#d98b43" stop-opacity="0"/></radialGradient>'
+    + '<linearGradient id="i-sheen" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset=".6" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    + '<linearGradient id="i-odo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1418"/><stop offset=".5" stop-color="#16222a"/><stop offset="1" stop-color="#0d1418"/></linearGradient>'
+    + '<filter id="i-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+    + '</defs>';
+
+  function pol(cx, cy, r, a) { var t = a * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; }
+  function arcD(cx, cy, r, a0, a1) {
+    var p0 = pol(cx, cy, r, a0), p1 = pol(cx, cy, r, a1);
+    return "M" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + " A" + r + " " + r + " 0 " + (Math.abs(a1 - a0) > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1);
+  }
+  function bezelD(cx, cy, r) {
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 7) + '" fill="url(#i-brass)"/>'
+      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 7) + '" fill="none" stroke="#2a1d14" stroke-opacity=".55"/>'
+      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 2.5) + '" fill="none" stroke="#120d09" stroke-opacity=".6" stroke-width="2.5"/>'
+      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#i-face)"/>'
+      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 1) + '" fill="url(#i-lamp)"/>'
+      + '<ellipse cx="' + (cx - r * .22).toFixed(1) + '" cy="' + (cy - r * .34).toFixed(1) + '" rx="' + (r * .72).toFixed(1) + '" ry="' + (r * .48).toFixed(1) + '" fill="url(#i-sheen)"/>';
+  }
+  function needleD(cx, cy, len, a, w) {
+    var n = pol(cx, cy, len, a), t = pol(cx, cy, -12, a);
+    return '<g filter="url(#i-glow)"><line class="needle" x1="' + t[0].toFixed(1) + '" y1="' + t[1].toFixed(1) + '" x2="' + n[0].toFixed(1) + '" y2="' + n[1].toFixed(1) + '" stroke-width="' + (w || 3) + '"/></g>'
+      + '<circle class="hub" cx="' + cx + '" cy="' + cy + '" r="6"/><circle cx="' + cx + '" cy="' + cy + '" r="2.3" fill="#2a1d14"/>';
+  }
+  function plateD(x, y, text, w) {
+    w = w || 140;
+    return '<rect x="' + (x - w / 2) + '" y="' + (y - 11) + '" width="' + w + '" height="18" rx="3" fill="#151f25" stroke="url(#i-brass2)" stroke-width="1.1"/>'
+      + '<text class="plate" x="' + x + '" y="' + (y + 1.5) + '">' + text + '</text>';
+  }
+  function ticksD(cx, cy, r, a0, a1, n, every) {
+    var out = "";
+    for (var i = 0; i <= n; i++) {
+      var a = a0 + (a1 - a0) * i / n, maj = i % every === 0;
+      var p1 = pol(cx, cy, r, a), p2 = pol(cx, cy, r - (maj ? 11 : 7), a);
+      out += '<line class="tk' + (maj ? " maj" : "") + '" x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '"/>';
+    }
+    return out;
+  }
+  function money(n) { return "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function instrument(viewBox, inner, label) {
+    var wrap = el("div", "inst-wrap");
+    wrap.innerHTML = '<svg viewBox="' + viewBox + '" class="inst" role="img" aria-label="' + String(label).replace(/"/g, "&quot;") + '">' + IDEFS + inner + '</svg>';
+    return wrap;
+  }
+
+  // 1. The pipeline. Zones are the stage groups, sized equally and shaded by
+  //    count; the needle reads where the weight of the pipeline sits.
+  function instPipeline() {
+    var L = S.leads, open = L.filter(isOpen);
+    var zones = GROUPS.slice(0, 4).map(function (g, i) {
+      return { g: g, n: L.filter(function (l) { return !isExit(l) && gIndex(l.s) === i; }).length };
+    });
+    var total = zones.reduce(function (a, z) { return a + z.n; }, 0) || 1;
+    var weight = zones.reduce(function (a, z, i) { return a + (i + .5) * z.n; }, 0) / total;
+    var W = 344, cx = W / 2, cy = 118, r = 92, a0 = 150, a1 = 390, span = (a1 - a0) / zones.length;
+    var g = "", labels = ["ACTIVE", "NEGOT", "SIGNED", "IN PROG"];
+    zones.forEach(function (z, i) {
+      var za = a0 + i * span, zb = za + span, mid = (za + zb) / 2;
+      // Arc, count badge and label are one target: the badge sits on the arc,
+      // so anything less means clicking the number does nothing.
+      g += '<g class="zoneg" data-g="' + z.g.id + '">';
+      g += '<path class="zone" d="' + arcD(cx, cy, r - 12, za + 2.5, zb - 2.5) + '" stroke="' + z.g.c + '" stroke-width="15" fill="none" opacity="' + (z.n ? ".95" : ".28") + '"/>';
+      var m = pol(cx, cy, r - 12, mid);
+      if (z.n) {
+        g += '<circle cx="' + m[0].toFixed(1) + '" cy="' + m[1].toFixed(1) + '" r="10" fill="#121c21" stroke="' + z.g.c + '" stroke-width="1.8"/>'
+          + '<text class="zn" x="' + m[0].toFixed(1) + '" y="' + (m[1] + 3.8).toFixed(1) + '">' + z.n + '</text>';
+      }
+      var t = pol(cx, cy, r + 20, mid);
+      var anc = (mid > 240 && mid < 300) ? "middle" : (Math.cos(mid * Math.PI / 180) > 0 ? "start" : "end");
+      g += '<text class="zl ' + anc + '" x="' + t[0].toFixed(1) + '" y="' + (t[1] + 3).toFixed(1) + '">' + labels[i] + '</text>';
+      g += '</g>';
+    });
+    var fixed = L.filter(function (l) { return isOpen(l) && l.p; }).reduce(function (a, l) { return a + (l.p[0] || 0); }, 0);
+    var inner = bezelD(cx, cy, r) + g + ticksD(cx, cy, r - 23, a0, a1, 36, 6)
+      + needleD(cx, cy, r - 34, a0 + span * weight)
+      + '<text class="read big" x="' + cx + '" y="' + (cy + 48) + '">' + open.length + '</text>'
+      + plateD(cx, cy + 72, "LEADS IN PLAY", 112)
+      + '<rect x="' + (cx - 86) + '" y="' + (cy + r + 22) + '" width="172" height="24" rx="4" fill="url(#i-odo)" stroke="url(#i-brass2)" stroke-width="1.5"/>'
+      + '<text class="odo" x="' + cx + '" y="' + (cy + r + 38) + '">' + (fixed ? money(fixed) + " ON OPEN PROPOSALS" : "NOTHING PROPOSED YET") + '</text>';
+    var node = instrument("0 0 " + W + " 276", inner,
+      open.length + " leads in play. " + zones.map(function (z, i) { return labels[i].toLowerCase() + " " + z.n; }).join(", ") + (fixed ? ". " + money(fixed) + " on open proposals." : "."));
+    node.querySelectorAll(".zoneg").forEach(function (z) {
+      z.addEventListener("click", function () { setFocus(z.getAttribute("data-g")); });
+    });
+    return node;
+  }
+
+  // 2. Conversion, on a matching face.
+  function instConversion() {
+    var L = S.leads, signed = L.filter(function (l) { return gIndex(furthest(l)) >= 2; }).length;
+    var rate = L.length ? Math.round(signed / L.length * 100) : 0;
+    var W = 300, cx = W / 2, cy = 118, r = 92, a0 = 180, a1 = 360;
+    var bands = [[0, .35, "#b4604f"], [.35, .7, "#d6a62e"], [.7, 1, "#7fae86"]].map(function (b) {
+      return '<path d="' + arcD(cx, cy, r - 12, a0 + (a1 - a0) * b[0], a0 + (a1 - a0) * b[1]) + '" stroke="' + b[2] + '" stroke-width="8" fill="none"/>';
+    }).join("");
+    var scale = "";
+    for (var i = 0; i <= 10; i += 5) {
+      var p = pol(cx, cy, r - 40, a0 + (a1 - a0) * i / 10);
+      scale += '<text class="sc" x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '">' + (i * 10) + '</text>';
+    }
+    var inner = bezelD(cx, cy, r) + bands + ticksD(cx, cy, r - 22, a0, a1, 10, 5) + scale
+      + needleD(cx, cy, r - 30, a0 + (a1 - a0) * rate / 100)
+      + '<text class="read" x="' + cx + '" y="' + (cy + 38) + '">' + rate + '%</text>'
+      + plateD(cx, cy + r + 22, "LEAD TO CONTRACT", 150)
+      + '<text class="foot" x="' + cx + '" y="' + (cy + r + 46) + '">' + signed + " of " + plural(L.length, "lead") + ' signed</text>';
+    return instrument("0 0 " + W + " 276", inner, rate + "% of leads reach a contract, " + signed + " of " + L.length + ".");
+  }
+
+  // 3. Visitors to signed. Four stages: brief and demo opens are not steps
+  //    everyone passes through, so they sit underneath as a footnote.
+  function instFunnel() {
+    var f = S.extra.funnel, W = 320;
+    if (!f || f.status !== "ok") return instrument("0 0 " + W + " 276", plateD(W / 2, 140, "VISITORS TO SIGNED", 150), "Funnel not available.");
+    var by = (f.funnel || {}).bySource || [];
+    var sum = function (k) { return by.reduce(function (a, r) { return a + (r[k] || 0); }, 0); };
+    var v = sum("visitors");
+    if (!v) {
+      var empty = plateD(W / 2, 120, "VISITORS TO SIGNED", 150)
+        + '<text class="foot" x="' + (W / 2) + '" y="150">no visits recorded yet</text>'
+        + '<text class="foot" x="' + (W / 2) + '" y="168">one script tag starts it counting</text>';
+      var node = instrument("0 0 " + W + " 276", empty, "No visits recorded yet.");
+      var w = el("div", "inst-wrap col"); w.appendChild(node); w.appendChild(setupLink("tracking", "Set up tracking"));
+      return w;
+    }
+    var steps = [["Visitors", v], ["Saw a build", sum("saw_a_build")], ["Became a lead", sum("leads")], ["Signed", sum("signed")]];
+    var cx = W / 2, top = 40, wide = 232, narrow = 74, bh = 26, gap = 5, g = "";
+    steps.forEach(function (st, i) {
+      var f0 = i / steps.length, f1 = (i + 1) / steps.length;
+      var w0 = wide - (wide - narrow) * f0, w1 = wide - (wide - narrow) * f1, y = top + i * (bh + gap);
+      g += '<path d="M' + (cx - w0 / 2) + ' ' + y + ' L' + (cx + w0 / 2) + ' ' + y + ' L' + (cx + w1 / 2) + ' ' + (y + bh) + ' L' + (cx - w1 / 2) + ' ' + (y + bh) + ' Z" fill="#92cbca" opacity="' + (.4 - i * .07).toFixed(2) + '" stroke="#bcd9df55"/>'
+        + '<text class="fstep" x="' + (cx - w0 / 2 + 12) + '" y="' + (y + 17) + '">' + st[0] + '</text>'
+        + '<text class="fnum" x="' + (cx + w0 / 2 - 12) + '" y="' + (y + 17) + '">' + st[1] + '</text>';
+    });
+    var sy = top + steps.length * (bh + gap);
+    var pct = Math.round(sum("leads") / v * 100);
+    var inner = g + '<path d="M' + (cx - 9) + ' ' + sy + ' L' + (cx + 9) + ' ' + sy + ' L' + (cx + 9) + ' ' + (sy + 16) + ' L' + (cx - 9) + ' ' + (sy + 16) + ' Z" fill="#92cbca" opacity=".5" stroke="#bcd9df55"/>'
+      + '<circle cx="' + cx + '" cy="' + (sy + 26) + '" r="4" fill="#92cbca" opacity=".8"/>'
+      + plateD(cx, sy + 56, "VISITORS TO SIGNED", 150)
+      + '<text class="foot" x="' + cx + '" y="' + (sy + 78) + '">' + pct + '% of visitors became leads</text>'
+      + '<text class="foot" x="' + cx + '" y="' + (sy + 92) + '">' + plural(sum("briefs_sent"), "brief") + " sent · " + sum("opened_a_demo") + ' demo opens along the way</text>';
+    return instrument("0 0 " + W + " 276", inner, steps.map(function (st) { return st[0] + " " + st[1]; }).join(", ") + ".");
+  }
+
+  // 4. Arrivals, in the vials.
+  function instVials() {
+    var weeks = leadWeeks(12).slice(-6).map(function (w) { return w.n; }), W = 330;
+    var labels = ["-5w", "-4w", "-3w", "-2w", "-1w", "Now"];
+    var mx = Math.max.apply(null, weeks.concat([1]));
+    var bw = 30, gap = 20, th = 104, top = 56;
+    var x0 = W / 2 - (weeks.length * bw + (weeks.length - 1) * gap) / 2, g = "";
+    weeks.forEach(function (n, i) {
+      var x = x0 + i * (bw + gap);
+      g += '<rect x="' + x + '" y="' + top + '" width="' + bw + '" height="' + th + '" rx="' + (bw / 2) + '" fill="#2c3b42" opacity=".55" stroke="#9fb7bb3d"/>';
+      for (var k = 1; k < 5; k++) g += '<line x1="' + (x + 4) + '" y1="' + (top + th * k / 5) + '" x2="' + (x + bw - 4) + '" y2="' + (top + th * k / 5) + '" stroke="#cfe2de" stroke-opacity=".17"/>';
+      if (n) {
+        var h = Math.max(26, (th - 8) * (n / mx)), y = top + th - 4 - h;
+        var c = i === weeks.length - 1 ? "#dbad83" : "#8fc3c2", c2 = i === weeks.length - 1 ? "#f0cda8" : "#b9e0dd";
+        g += '<rect x="' + (x + 4) + '" y="' + y.toFixed(1) + '" width="' + (bw - 8) + '" height="' + h.toFixed(1) + '" rx="' + ((bw - 8) / 2) + '" fill="' + c + '" opacity=".9"/>'
+          + '<rect x="' + (x + 4) + '" y="' + y.toFixed(1) + '" width="' + (bw - 8) + '" height="' + ((bw - 8) / 1.6).toFixed(1) + '" rx="' + ((bw - 8) / 2) + '" fill="' + c2 + '" opacity=".55"/>';
+      }
+      g += '<text class="num" x="' + (x + bw / 2) + '" y="' + (top - 10) + '">' + n + '</text>'
+        + '<text class="vlbl" x="' + (x + bw / 2) + '" y="' + (top + th + 17) + '">' + labels[i] + '</text>';
+    });
+    var L = S.leads;
+    var sent = L.filter(function (l) { return l.bs && l.bs !== "pending"; }).length;
+    var pending = L.filter(function (l) { return l.bs === "pending"; }).length;
+    var month = L.filter(function (l) { return dayKey(l.c || l.u) >= daysAgo(30); }).length;
+    var inner = g + plateD(W / 2, top + th + 48, "NEW LEADS PER WEEK", 150)
+      + '<text class="foot" x="' + (W / 2) + '" y="' + (top + th + 70) + '">' + month + ' in the last 30 days</text>'
+      + '<rect x="' + (W / 2 - 86) + '" y="' + (top + th + 80) + '" width="172" height="24" rx="4" fill="url(#i-odo)" stroke="url(#i-brass2)" stroke-width="1.5"/>'
+      + '<text class="odo" x="' + (W / 2) + '" y="' + (top + th + 96) + '">' + sent + " SENT · " + pending + ' TO REVIEW</text>';
+    return instrument("0 0 " + W + " 276", inner, "New leads per week: " + weeks.join(", ") + ". " + month + " in the last 30 days.");
+  }
+
+  // Needs you, on clean lines, with the detail that makes it worth reading.
+  function needsCard() {
+    var L = S.leads, t = today(), open = L.filter(isOpen);
+    // One lead can owe several months, so group by business rather than
+    // printing its name once per period.
+    function byBusiness(due) {
+      var seen = [], by = {};
+      due.forEach(function (d) {
+        var k = d.business || d.name || d.lead_id;
+        if (!by[k]) { by[k] = []; seen.push(k); }
+        by[k].push(d.period);
+      });
+      return seen.slice(0, 2).map(function (k) {
+        return k + " \u00b7 " + (by[k].length > 1 ? "months " + by[k].join(" and ") : "month " + by[k][0]);
+      }).join("; ") + (seen.length > 2 ? " and " + (seen.length - 2) + " more" : "");
+    }
+    function names(list) {
+      return list.slice(0, 2).map(function (l) { return l.b || l.n; }).join(", ") + (list.length > 2 ? " and " + (list.length - 2) + " more" : "");
+    }
+    var due = open.filter(function (l) { return l.d && l.d <= t; });
+    var late = due.filter(function (l) { return l.d < t; });
+    var review = L.filter(function (l) { return l.bs === "pending"; });
+    var quietL = open.filter(function (l) { return dayKey(l.u) < daysAgo(14); });
+    var readings = ((S.extra["readings-due"] || {}).due) || [];
+    var triage = ((S.extra.threads || {}).threads) || [];
+    var drafts = (((S.extra.outbox || {}).outbox) || []).filter(function (m) { return m.status === "draft"; });
+    var rows = [
+      ["due", "Follow-ups due", due.length, due.length ? names(due) + (late.length ? " · " + late.length + " overdue" : "") : "Nothing due", late.length],
+      ["review", "Briefs to review", review.length, review.length ? names(review) : "Nothing waiting", 0],
+      ["quiet", "Going quiet", quietL.length, quietL.length ? names(quietL) + " · 14 days or more" : "Everyone heard from recently", quietL.length],
+      ["", "Scorecard readings due", readings.length, readings.length ? byBusiness(readings) : "Nothing due", 0],
+      ["", "Drafts to approve", drafts.length,
+        drafts.length ? drafts.slice(0, 2).map(function (m) { return m.business || m.to_email; }).join(", ") : "Nothing waiting", 0],
+      ["", "Mail to triage", triage.length, triage.length ? "Oldest arrived " + ago(triage[triage.length - 1].last_message_at) : "Every thread is filed", 0]
+    ];
+    var total = rows.reduce(function (a, r) { return a + r[2]; }, 0);
+    var c = el("div", "kpi notes");
+    var h = el("div", "kt"); h.appendChild(el("span", "kl", "Needs you"));
+    h.appendChild(el("span", "kn", total ? plural(total, "thing") : "all clear")); c.appendChild(h);
+    rows.forEach(function (r) {
+      var row = el("div", "nrow" + (r[0] && r[2] ? " act" : ""));
+      var lab = el("span", "nlab", r[1]);
+      if (r[0] && r[2]) {
+        lab = el("button", "nlab link", r[1]); lab.type = "button";
+        lab.addEventListener("click", function () { setFocus(S.focus === r[0] ? "" : r[0]); });
+      }
+      row.appendChild(lab);
+      row.appendChild(el("span", "nnum" + (r[4] ? " late" : ""), String(r[2])));
+      row.appendChild(el("span", "ndet", r[3]));
+      c.appendChild(row);
+    });
+    return c;
+  }
+
+  /* ---------- the outbox ---------- */
+  // Nothing leaves HQ without a person reading the words. A draft sits here
+  // until it is approved; approving is what queues and sends it.
+  function obRow(m) {
+    var row = el("div", "ob-row " + m.status);
+    var head = el("div", "ob-head");
+    var who = el("span", "ob-to");
+    who.appendChild(el("b", null, m.business || m.contact || m.to_email));
+    who.appendChild(el("small", null, m.to_email + (m.kind === "reply" ? " · on thread" : "")));
+    head.appendChild(who);
+    var tag = el("span", "pill" + (m.status === "failed" ? " late" : ""), m.status === "sent"
+      ? "sent " + ago(m.sent_at) : m.status);
+    head.appendChild(tag);
+    row.appendChild(head);
+    row.appendChild(el("div", "ob-subject", m.subject || "(no subject)"));
+
+    if (m.status === "draft" || m.status === "queued") {
+      var body = el("div", "ob-body"); body.textContent = m.body_text; row.appendChild(body);
+      var acts = el("div", "row");
+      if (m.status === "draft") {
+        var go = el("button", "btn sm", "Approve and send"); go.type = "button";
+        go.addEventListener("click", function () {
+          go.disabled = true;
+          api("POST", { action: "approve-message", message_id: m.id }).then(function (d) {
+            if (d.status !== "ok") { go.disabled = false; toast(d.message || "That didn't send."); return; }
+            var out = d.sent || {};
+            toast(out.sent ? "Sent to " + m.to_email
+              : out.reason === "no mailbox connected" ? "Approved. It sends when the mailbox is connected."
+                : "Approved. It is queued.");
+            loadExtras();
+          }).catch(function () { go.disabled = false; toast("That didn't send."); });
+        });
+        acts.appendChild(go);
+      }
+      var no = el("button", "btn q sm", "Cancel"); no.type = "button";
+      no.addEventListener("click", function () {
+        api("POST", { action: "cancel-message", message_id: m.id }).then(function (d) {
+          if (d.status !== "ok") { toast(d.message || "That didn't cancel."); return; }
+          toast("Cancelled."); loadExtras();
+        });
+      });
+      acts.appendChild(no);
+      if (m.last_error) acts.appendChild(el("span", "muted sm", m.last_error));
+      row.appendChild(acts);
+    } else if (m.last_error) {
+      row.appendChild(el("div", "muted sm", m.last_error));
+    }
+    return row;
+  }
+
+  function composeForm(wrap) {
+    var f = el("div", "ob-compose");
+    var pick = el("select", "pick");
+    pick.setAttribute("aria-label", "Which lead is this to");
+    var first = el("option", null, "Who is it to?"); first.value = ""; pick.appendChild(first);
+    S.leads.filter(function (l) { return l.e; }).forEach(function (l) {
+      var o = el("option", null, (l.b || l.n) + " · " + l.e); o.value = l.id; pick.appendChild(o);
+    });
+    var subject = el("input", "ob-input"); subject.placeholder = "Subject"; subject.setAttribute("aria-label", "Subject");
+    var text = el("textarea", "ob-input ob-text"); text.rows = 5;
+    text.placeholder = "Write it as you would in your own mail.";
+    text.setAttribute("aria-label", "Message");
+    var save = el("button", "btn sm", "Save as draft"); save.type = "button";
+    save.addEventListener("click", function () {
+      var lead = S.leads.find(function (l) { return l.id === pick.value; });
+      if (!lead) { toast("Pick who it is to."); return; }
+      if (!text.value.trim()) { toast("An empty message is not worth sending."); return; }
+      save.disabled = true;
+      api("POST", { action: "draft", lead_id: lead.id, to: lead.e, kind: "follow_up",
+        subject: subject.value || "", text: text.value }).then(function (d) {
+        save.disabled = false;
+        if (d.status !== "ok") { toast(d.message || "That didn't save."); return; }
+        S.compose = false; toast("Draft saved. Read it, then approve it."); loadExtras();
+      }).catch(function () { save.disabled = false; toast("That didn't save."); });
+    });
+    f.appendChild(pick); f.appendChild(subject); f.appendChild(text);
+    var r = el("div", "row"); r.appendChild(save);
+    var close = el("button", "btn q sm", "Close"); close.type = "button";
+    close.addEventListener("click", function () { S.compose = false; render(); });
+    r.appendChild(close); f.appendChild(r);
+    return f;
+  }
+
+  function outboxPanel(rows) {
+    var drafts = rows.filter(function (m) { return m.status === "draft"; });
+    var queued = rows.filter(function (m) { return m.status === "queued"; });
+    var done = rows.filter(function (m) { return m.status === "sent" || m.status === "failed"; });
+    var p = el("div", "panel outbox");
+    var h = el("div", "triage-h");
+    h.appendChild(el("h3", null, "Outbox"));
+    h.appendChild(el("span", "muted cap", drafts.length
+      ? plural(drafts.length, "draft") + " waiting for you to read"
+      : queued.length ? plural(queued.length, "message") + " queued" : "nothing waiting"));
+    var write = el("button", "linky", S.compose ? "Close" : "Write a message"); write.type = "button";
+    write.addEventListener("click", function () { S.compose = !S.compose; render(); });
+    h.appendChild(write);
+    p.appendChild(h);
+    if (S.compose) p.appendChild(composeForm(p));
+    drafts.concat(queued).forEach(function (m) { p.appendChild(obRow(m)); });
+    if (done.length) {
+      var seen = el("details", "ob-sent");
+      seen.appendChild(el("summary", null, plural(done.length, "message") + " already handled"));
+      done.slice(0, 10).forEach(function (m) { seen.appendChild(obRow(m)); });
+      p.appendChild(seen);
+    }
+    return p;
+  }
+
   function dashboard() {
     var wrap = el("section", "dash"); wrap.setAttribute("aria-label", "Pipeline dashboard");
     var hd = el("div", "dash-h"); hd.appendChild(el("h2", null, "Instrument panel"));
@@ -644,57 +1375,56 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     hd.appendChild(tg); wrap.appendChild(hd);
     if (!S.dash) return wrap;
 
-    var L = S.leads, open = L.filter(isOpen), t = today(), weeks = leadWeeks(12);
-    var n30 = L.filter(function (l) { return dayKey(l.c || l.u) >= daysAgo(30); }).length;
-    var p30 = L.filter(function (l) { var d = dayKey(l.c || l.u); return d >= daysAgo(60) && d < daysAgo(30); }).length;
-    var signed = L.filter(function (l) { return gIndex(furthest(l)) >= 2; }).length;
-    var decided = L.filter(function (l) { return gIndex(furthest(l)) >= 2 || isExit(l); }).length;
-    var dueN = open.filter(function (l) { return l.d && l.d <= t; }).length, late = open.filter(function (l) { return l.d && l.d < t; }).length;
-    var review = L.filter(function (l) { return l.bs === "pending"; }).length;
-    var quiet = open.filter(function (l) { return dayKey(l.u) < daysAgo(14); }).length;
+    var band = el("div", "band");
+    band.appendChild(instPipeline());
+    band.appendChild(instConversion());
+    band.appendChild(instFunnel());
+    band.appendChild(instVials());
+    var tray = el("div", "instrument-tray"); tray.appendChild(band); wrap.appendChild(tray);
 
-    var k = el("div", "kpis");
-    // 1. Open pipeline, split by stage in the same colors as the chart
-    var c1 = card4("Open pipeline", String(open.length), "leads in play");
-    var split = GROUPS.slice(0, 4).map(function (g, i) { return { g: g, n: L.filter(function (l) { return !isExit(l) && gIndex(l.s) === i; }).length }; });
-    var bar = el("div", "stack"); split.forEach(function (x) { if (!x.n) return; var seg = el("span"); seg.style.flex = x.n; seg.style.background = x.g.c; seg.dataset.tip = x.g.label + ": " + x.n; seg.addEventListener("click", function () { setFocus(x.g.id); }); bar.appendChild(seg); });
-    c1.appendChild(bar);
-    var lg = el("div", "lg"); split.forEach(function (x) { var it = el("button", "lgi"); it.type = "button"; var dot = el("i"); dot.style.background = x.g.c; it.appendChild(dot); it.appendChild(document.createTextNode(x.g.label.replace("Work in progress", "In progress").replace("Active leads", "Active").replace("Contract signed", "Signed").replace("In negotiation", "Negotiating") + " " + x.n)); it.addEventListener("click", function () { setFocus(x.g.id); }); lg.appendChild(it); });
-    c1.appendChild(lg); k.appendChild(c1);
-    // 2. New leads and six weekly readings
-    var delta = p30 ? Math.round((n30 - p30) / p30 * 100) : null;
-    var c2 = card4("New leads · 30 days", String(n30), null, delta === null ? (n30 ? { t: "first month", k: "flat" } : null) : { t: (delta > 0 ? "+" : "") + delta + "%", k: delta > 0 ? "up" : delta < 0 ? "down" : "flat" });
-    c2.appendChild(el("div", "s", "vs " + p30 + " the 30 days before"));
-    c2.appendChild(leadTubes(weeks.slice(-6))); k.appendChild(c2);
-    // 3. Lead to contract
-    var rate = L.length ? Math.round(signed / L.length * 100) : 0;
-    var c3 = card4("Lead to contract", L.length ? rate + "%" : "–", signed + " of " + plural(L.length, "lead") + " signed");
-    c3.classList.add("dial-card");
-    c3.appendChild(contractDial(rate, L.length > 0));
-    if (decided) c3.appendChild(el("div", "s", Math.round(signed / decided * 100) + "% of leads that reached a decision"));
-    k.appendChild(c3);
-    // 4. Needs you
-    var need = L.filter(function (l) {
-      return l.bs === "pending" || (isOpen(l) && ((l.d && l.d <= t) || dayKey(l.u) < daysAgo(14)));
-    }).length;
-    var c4 = card4("Needs you", String(need), need ? (need === 1 ? "lead needs attention" : "leads need attention") : "All clear");
-    var nl = el("div", "need");
-    [["due", "Follow-ups due", dueN, late ? late + " overdue" : ""], ["review", "Briefs to review", review, ""], ["quiet", "Going quiet (14+ days)", quiet, ""]].forEach(function (r) {
-      var b = el("button", "nr" + (r[2] ? " has" : "") + (S.focus === r[0] ? " on" : "")); b.type = "button"; b.disabled = !r[2];
-      b.appendChild(el("span", null, r[1])); b.appendChild(el("b", null, String(r[2]) + (r[3] ? " · " + r[3] : "")));
-      b.addEventListener("click", function () { setFocus(S.focus === r[0] ? "" : r[0]); }); nl.appendChild(b);
-    });
-    c4.appendChild(nl); k.appendChild(c4);
-    var instruments = el("div", "instrument-tray"); instruments.appendChild(k); wrap.appendChild(instruments);
+    var skb = el("button", "linky band-link", (S.sk ? "Hide" : "Show") + " where deals stop"); skb.type = "button";
+    skb.setAttribute("aria-expanded", String(S.sk));
+    skb.addEventListener("click", function () { S.sk = !S.sk; render(); });
+    wrap.appendChild(skb);
+    if (S.sk) {
+      var sk = el("div", "panel"); sk.appendChild(el("h3", null, "Where deals stop"));
+      sk.appendChild(el("p", "muted cap", "The number is who's in that stage now. Each bar is everyone who got that far, and grey ribbons are leads that stopped. Click a stage to filter the list."));
+      var sc = el("div", "sk-scroll"); sc.appendChild(sankey()); sk.appendChild(sc); wrap.appendChild(sk);
+    }
 
-    var sk = el("div", "panel"); sk.appendChild(el("h3", null, "Where deals stop"));
-    sk.appendChild(el("p", "muted cap", "The number is who's in that stage now. Each bar is everyone who got that far, and grey ribbons are leads that stopped (not a fit or paused). Click a stage to filter the list."));
-    var sc = el("div", "sk-scroll"); sc.appendChild(sankey()); sk.appendChild(sc); wrap.appendChild(sk);
+    // What is waiting on you, then who it is waiting on.
+    var t = today(), open = S.leads.filter(isOpen);
+    function rank(l) {
+      var n = 0;
+      if (l.d && l.d < t) n -= 400; else if (l.d && l.d <= t) n -= 300;
+      if (l.bs === "pending") n -= 200;
+      return n + new Date(l.u || 0).getTime() / 864e5;
+    }
+    var active = open.filter(function (l) { return l.s !== "new"; }).sort(function (a, b) { return rank(a) - rank(b); });
+    var fresh = S.leads.filter(function (l) { return l.s === "new"; })
+      .sort(function (a, b) { return String(b.c || b.u || "").localeCompare(String(a.c || a.u || "")); });
+    var row2 = el("div", "cols3");
+    row2.appendChild(needsCard());
+    row2.appendChild(glanceCol("Active · what's waiting on you", active, "Nothing active right now."));
+    row2.appendChild(glanceCol("New", fresh, "No new leads waiting."));
+    wrap.appendChild(row2);
 
-    var two = el("div", "two");
-    var a = el("div", "panel"); a.appendChild(el("h3", null, "New leads per week")); a.appendChild(weekly(weeks)); two.appendChild(a);
-    var b = el("div", "panel"); b.appendChild(el("h3", null, "Where leads come from")); b.appendChild(sources()); two.appendChild(b);
-    wrap.appendChild(two);
+    var k2 = el("div", "kpis three"); k2.appendChild(demoCard()); k2.appendChild(mailCard());
+    var b2 = el("div", "kpi"); b2.appendChild(el("div", "kt")).appendChild(el("span", "kl", "Where leads come from"));
+    b2.appendChild(sources()); k2.appendChild(b2);
+    wrap.appendChild(k2);
+
+    var triage = ((S.extra.threads || {}).threads) || [];
+    if (triage.length) wrap.appendChild(triagePanel(triage));
+
+    var mail = ((S.extra.outbox || {}).outbox) || [];
+    if (mail.length || S.compose) wrap.appendChild(outboxPanel(mail));
+    else {
+      var start = el("button", "linky band-link", "Write a message");
+      start.type = "button";
+      start.addEventListener("click", function () { S.compose = true; render(); });
+      wrap.appendChild(start);
+    }
     return wrap;
   }
 
@@ -712,6 +1442,13 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   function render() {
     renderToday();
     var m = $("#main"); m.innerHTML = ""; var list = filtered();
+    if (S.flash) {
+      var fb = el("div", "flash " + S.flash.kind);
+      fb.appendChild(el("span", null, S.flash.text));
+      var x = el("button", "btn q sm", "Dismiss"); x.type = "button";
+      x.addEventListener("click", function () { S.flash = null; render(); });
+      fb.appendChild(x); m.appendChild(fb);
+    }
     m.appendChild(dashboard());
     var lh = el("div", "list-h"); lh.appendChild(el("h2", null, S.focus ? focusLabel() : (S.view === "board" ? "Leads" : "All leads")));
     if (S.focus) { var ch = el("button", "chip", "Showing " + plural(list.length, "lead") + " · Clear filter ×"); ch.type = "button"; var g0 = GROUPS.find(function (x) { return x.id === S.focus; }); if (g0) ch.style.borderColor = g0.c; ch.addEventListener("click", function () { setFocus(""); }); lh.appendChild(ch); }
@@ -1046,6 +1783,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   var dlg = $("#dlg-add");
   $("#add").addEventListener("click", function () { $("#add-form").reset(); dlg.showModal(); });
   $("#add-cancel").addEventListener("click", function () { dlg.close(); });
+  $("#setup-close").addEventListener("click", function () { S.reconnect = false; $("#dlg-setup").close(); });
   $("#add-form").addEventListener("submit", function (e) {
     e.preventDefault(); var f = new FormData(e.target), lead = {}; f.forEach(function (v, k) { lead[k] = v; });
     if (!lead.name) return;

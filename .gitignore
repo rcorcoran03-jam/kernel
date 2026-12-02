@@ -9,3 +9,6 @@ brand-assets/
 drafts/
 print/
 refresh-*/
+
+# HQ local development database
+hq/*.sqlite*

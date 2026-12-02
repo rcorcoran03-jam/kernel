@@ -3,7 +3,8 @@
 import { STAGES, runStage, finishScan } from "./pipeline.js";
 import { storeBrief, notifyKernel, token } from "./notify.js";
 import { ScanError } from "./claude.js";
-import { leadFromScan } from "./hq.js";
+import { d1Adapter } from "../../hq/lib/db.js";
+import { leadFromScan } from "../../hq/lib/intake.js";
 
 const KEY = (id) => `job:${id}`;
 const TTL = 60 * 60 * 6;
@@ -11,9 +12,11 @@ const LOCK_MS = 170 * 1000;
 
 export const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
-export async function createJob(env, input) {
+export async function createJob(env, input, { visitor = null } = {}) {
   const id = crypto.randomUUID();
-  const job = { id, secret: token(), input, next: STAGES[0], state: {}, createdAt: new Date().toISOString(), t0: Date.now() };
+  // The scan posts from the same browser that was tracked, so its cookie is
+  // the whole attribution story. It arrives here and is needed at the end.
+  const job = { id, secret: token(), input, visitor, next: STAGES[0], state: {}, createdAt: new Date().toISOString(), t0: Date.now() };
   await env.SCAN_KV.put(KEY(id), JSON.stringify(job), { expirationTtl: TTL });
   return job;
 }
@@ -60,7 +63,13 @@ async function finishJob(env, job, opts) {
     status: humanReview ? "pending" : "sent", approveToken: token(), viewToken: token(),
   };
   await storeBrief(env, job.id, record);
-  await leadFromScan(env, { briefId: job.id, input: job.input, brief, status: record.status }).catch((e) => console.error("lead save failed", e.message));
+  // The brief matters more than the card: a scan must never fail because HQ
+  // is unavailable, and a missed lead can be added by hand.
+  if (env.DB) {
+    await leadFromScan(d1Adapter(env.DB), {
+      id: job.id, input: job.input, brief, status: record.status, visitor: job.visitor || null,
+    }).catch((e) => console.error("lead save failed", e.message));
+  }
   if (humanReview) {
     await notifyKernel(env, { id: job.id, brief, input: job.input, problems, approveToken: record.approveToken }, opts.fetchImpl || fetch).catch(() => false);
     return { status: "queued", id: job.id, message: "Your scan is done. It's with Kernel for a quick human review, and we'll email your brief within one business day." };
