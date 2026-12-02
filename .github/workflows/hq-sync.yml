@@ -1,0 +1,79 @@
+# Pull the Kernel HQ mailbox on a schedule.
+#
+# HQ syncs itself after a board load, which is enough when someone is looking
+# at it. Nobody is, most days. Gmail keeps roughly a week of history, so a
+# fortnight without a board load means the cursor expires and the mail from
+# that gap is never imported — the thread stays in Gmail, but the lead's
+# history in HQ has a hole in it and 'awaiting reply' quietly goes wrong.
+#
+# So: an outside pinger, which /api/hq/sync exists for. Cloudflare Pages has
+# no cron trigger of its own, and this repo already runs Actions for free.
+#
+# Needs one repository secret, HQ_SYNC_TOKEN, matching the Pages secret of the
+# same name. Generate with: openssl rand -base64 32
+name: Sync the HQ mailbox
+
+on:
+  schedule:
+    # Every two hours, at 17 past rather than on the hour: scheduled jobs
+    # bunch up at :00 across all of GitHub and get delayed for it.
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+# A run that is still going when the next is due should not be joined by it.
+concurrency:
+  group: hq-sync
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask HQ to pull the mailbox
+        env:
+          TOKEN: ${{ secrets.HQ_SYNC_TOKEN }}
+          URL: https://kernel-collective.com/api/hq/sync
+        run: |
+          set -euo pipefail
+
+          if [ -z "${TOKEN}" ]; then
+            echo "::error::HQ_SYNC_TOKEN is not set on this repository, so there is nothing to authorise with."
+            exit 1
+          fi
+
+          # --fail-with-body so a 4xx still gives us HQ's own message to print,
+          # rather than curl's generic one. The token goes in a header from the
+          # environment and is never echoed.
+          code=0
+          body=$(curl -sS --fail-with-body --max-time 60 \
+                   -X POST "${URL}" \
+                   -H "Authorization: Bearer ${TOKEN}" \
+                   -H 'content-type: application/json') || code=$?
+
+          if [ "${code}" -ne 0 ]; then
+            echo "::error::HQ refused the sync: $(echo "${body}" | jq -r '.message // .' 2>/dev/null || echo "${body}")"
+            exit 1
+          fi
+
+          status=$(echo "${body}" | jq -r '.status // "?"')
+          if [ "${status}" != "ok" ]; then
+            echo "::error::HQ answered ${status}: $(echo "${body}" | jq -r '.message // "no reason given"')"
+            exit 1
+          fi
+
+          # Counts only. The response carries no subjects or addresses, which
+          # is what makes it safe to print in a public repository's logs.
+          echo "${body}" | jq -r '.sync | "messages \(.messages)  threads \(.threads)  events \(.events)  skipped \(.skipped)  automated \(.automated)  unassigned \(.unassigned)"'
+
+          # The one outcome worth a shout: the gap this job exists to prevent
+          # happened anyway, and that mail is not coming back.
+          if [ "$(echo "${body}" | jq -r '.sync.cursorReset // false')" = "true" ]; then
+            echo "::warning::The sync cursor had expired, so mail from the gap was not imported. Check Kernel HQ."
+          fi
+
+          if [ "$(echo "${body}" | jq -r '.sync.unassigned // 0')" -gt 0 ]; then
+            echo "::notice::New mail matched no lead and is waiting in triage."
+          fi

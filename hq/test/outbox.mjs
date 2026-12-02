@@ -12,6 +12,7 @@ import { buildMessage, replySubject, formatAddress, newMessageId } from '../lib/
 import { draft, replyDraft, approve, cancel, outbox, deliverQueued, deliverOutbox,
          replyKey, followUpKey, MAX_ATTEMPTS } from '../lib/mail-outbox.js';
 import { gmailSender, MailNotConnected } from '../lib/mail-transport.js';
+import { senderName } from '../lib/mail-sync.js';
 
 let pass = 0, fail = 0;
 const ok = (c, label) => { if (c) { pass++; console.log(`  ok   ${label}`); } else { fail++; console.log(`  FAIL ${label}`); } };
@@ -296,6 +297,36 @@ section('Through the router');
 
   const unknown = await post(db, { action: 'approve-message' }, google.fetcher);
   eq(unknown.status, 400, 'approving nothing in particular is refused');
+}
+
+section('Whose name is on it');
+{
+  const env = { HQ_SEND_NAME: 'Ryan Corcoran',
+                HQ_SEND_NAMES: 'ryan@kernel-collective.com=Ryan Corcoran,kate@kernel-collective.com=Kate Corcoran' };
+  eq(senderName(env, 'kate@kernel-collective.com'), 'Kate Corcoran',
+     "a second approver signs with her own name, not the deployment's");
+  eq(senderName(env, 'RYAN@Kernel-Collective.COM'), 'Ryan Corcoran', 'the address is matched case-blind');
+  eq(senderName(env, 'someone@else.example'), 'Ryan Corcoran', 'anyone unmapped falls back to HQ_SEND_NAME');
+  eq(senderName(env, ''), 'Ryan Corcoran', 'and so does no address at all');
+  eq(senderName({}, 'kate@kernel-collective.com'), 'Kernel Collective',
+     'with nothing configured it is the business');
+  eq(senderName({ HQ_SEND_NAMES: 'broken,=nameless,ryan@x=  ' }, 'ryan@x'), 'Kernel Collective',
+     'a malformed map is ignored rather than producing an empty name');
+
+  // End to end: the header carries the approver, not the var.
+  const { db } = fresh();
+  await db.run("INSERT INTO leads (id, name, email, source, stage) VALUES ('ld_k','Nora Pike','nora@example.com','referral','new')");
+  const row = await draft(db, { lead_id: 'ld_k', to: 'nora@example.com', kind: 'follow_up',
+                                subject: 'Picking this back up', text: 'Morning Nora —', by: 'kate@kernel-collective.com' });
+  await approve(db, row.id, 'kate@kernel-collective.com');
+  let seen = null;
+  await deliverQueued(db, {
+    from: 'hello@kernel-collective.com',
+    nameFor: (email) => senderName(env, email),
+    send: async ({ raw }) => { seen = Buffer.from(raw, 'base64url').toString('utf8'); return { id: 'g1', threadId: 't1' }; },
+  });
+  ok(seen && seen.startsWith('From: Kate Corcoran <hello@kernel-collective.com>'),
+     'the message Kate approved goes out over Kate\'s name');
 }
 
 console.log(`\n${pass} checks passed${fail ? `, ${fail} FAILED` : ''}`);

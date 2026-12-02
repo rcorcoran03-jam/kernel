@@ -331,8 +331,33 @@ export async function senderFor(db, env, fetcher = fetch) {
     send: gmailSender({ token, fetcher }).send,
     from: env.HQ_SEND_AS || box.address,
     fromName: env.HQ_SEND_NAME || 'Kernel Collective',
+    nameFor: (email) => senderName(env, email),
     mailboxId: box.id,
   };
+}
+
+// Whose name goes on the From header. HQ_SEND_NAME is one value for the whole
+// deployment, which is wrong the first time a second person approves a draft:
+// Kate's reply would go out over Ryan's name. The outbox already records who
+// approved each message, so the name can follow the person rather than the
+// deployment.
+//
+// HQ_SEND_NAMES maps addresses to names, as
+//   ryan@kernel-collective.com=Ryan Corcoran,kate@kernel-collective.com=Kate Corcoran
+// and anyone not in it falls back to HQ_SEND_NAME, then to the business.
+export function senderName(env, email) {
+  const fallback = env?.HQ_SEND_NAME || 'Kernel Collective';
+  const who = String(email || '').trim().toLowerCase();
+  if (!who) return fallback;
+  for (const pair of String(env?.HQ_SEND_NAMES || '').split(',')) {
+    const at = pair.indexOf('=');
+    if (at < 1) continue;
+    if (pair.slice(0, at).trim().toLowerCase() === who) {
+      const name = pair.slice(at + 1).trim();
+      if (name) return name;
+    }
+  }
+  return fallback;
 }
 
 export async function unassignedThreads(db) {

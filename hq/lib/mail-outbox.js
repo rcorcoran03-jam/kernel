@@ -135,15 +135,18 @@ export const claimQueued = (db, limit = 10) =>
 // `send` is injected, so the whole path is checkable against asserted request
 // shapes with no network. It is handed a finished RFC 5322 message and the
 // Gmail thread to keep it in.
-export async function deliverQueued(db, { send, from, fromName = '', limit = 10, random } = {}) {
+export async function deliverQueued(db, { send, from, fromName = '', nameFor, limit = 10, random } = {}) {
   const rows = await claimQueued(db, limit);
   const out = { attempted: 0, sent: 0, failed: 0, waiting: 0 };
   for (const row of rows) {
     out.attempted += 1;
     let message;
     try {
+      // The person who said yes is the person whose name is on it. Falling
+      // back to whoever wrote it, then to the deployment-wide name.
+      const signedBy = nameFor ? nameFor(row.approved_by || row.drafted_by) : fromName;
       message = buildMessage({
-        from, fromName, to: row.to_email, subject: row.subject, text: row.body_text,
+        from, fromName: signedBy, to: row.to_email, subject: row.subject, text: row.body_text,
         inReplyTo: row.in_reply_to || '', references: (row.refs || '').split(/\s+/).filter(Boolean), random,
       });
     } catch (e) {
@@ -183,5 +186,6 @@ export async function deliverOutbox(db, env, { fetcher = fetch, limit = 10 } = {
   if (!waiting.length) return { attempted: 0, sent: 0, failed: 0, waiting: 0 };
   const sender = await senderFor(db, env, fetcher);
   if (!sender) return { attempted: 0, sent: 0, failed: 0, waiting: waiting.length, reason: 'no mailbox connected' };
-  return deliverQueued(db, { send: sender.send, from: sender.from, fromName: sender.fromName, limit });
+  return deliverQueued(db, { send: sender.send, from: sender.from, fromName: sender.fromName,
+                             nameFor: sender.nameFor, limit });
 }
