@@ -18,6 +18,13 @@ ACCESS_EMAILS = "hello@kernel-collective.com,ryan@kernel-collective.com,rcorcora
 SITE_URL = "https://kernel-collective.com"   # used for links in emails
 NOTIFY_EMAIL = "hello@kernel-collective.com"
 FROM_EMAIL = "Kernel Scan <scan@notify.kernel-collective.com>"   # must match the domain verified in Resend
+# Who HQ's own mail comes from. hello@ is an alias of the connected mailbox
+# (ryan@), so Gmail accepts it as a send-as address and the reply still lands
+# on the thread. The name here wins for anything HQ sends: a From header built
+# by the composer overrides the name set on the alias in Gmail, which applies
+# only to mail written by hand in Gmail itself.
+HQ_SEND_AS = "hello@kernel-collective.com"
+HQ_SEND_NAME = "Ryan Corcoran"
 
 # Create once with:  npx wrangler kv namespace create SCAN_KV
 # then paste the id here.
@@ -58,6 +65,7 @@ migrations_dir = "hq/migrations"
 #   HQ_SYNC_MINUTES   how stale the mailbox may get before a board load pulls it
 #   HQ_LOGS_MINUTES   the same, for the Access log pull
 #   HQ_SEND_AS        the From address for outbound mail, if not the mailbox
+#   HQ_SEND_NAME      the display name on it (default "Kernel Collective")
 #   CF_ACCOUNT_ID     your Cloudflare account id, for Demo Watch
 #
 # There is no [triggers] block on purpose: Pages has no scheduled handler, so
