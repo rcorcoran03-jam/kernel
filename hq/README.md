@@ -87,7 +87,9 @@ Two invariants the database enforces rather than trusting the code:
 
 ```sh
 npx wrangler d1 create kernel-hq            # paste the id into wrangler.toml
-npx wrangler d1 migrations apply DB --remote --migrations-dir hq/migrations
+npx wrangler d1 migrations apply DB --remote
+# the directory comes from migrations_dir in wrangler.toml; wrangler 4
+# has no --migrations-dir flag and rejects it
 npx wrangler pages deploy                   # the site deploy already covers functions/
 ```
 

@@ -33,7 +33,7 @@ id = "ae453b60a438495e95feeabfbda265d7"
 # ---------------------------------------------------------------- Kernel HQ
 # The back office behind /hq. Create the database once, then paste the id:
 #   npx wrangler d1 create kernel-hq
-#   npx wrangler d1 migrations apply DB --remote --migrations-dir hq/migrations
+#   npx wrangler d1 migrations apply DB --remote
 [[d1_databases]]
 binding = "DB"
 database_name = "kernel-hq"
