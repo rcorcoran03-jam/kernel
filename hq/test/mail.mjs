@@ -8,7 +8,8 @@ import { nodeAdapter } from '../lib/db.js';
 import { respond } from '../lib/router.js';
 import { generateKey, encryptSecret, decryptSecret } from '../lib/secrets.js';
 import { startConnect, finishConnect, syncMailbox, syncIfStale, ingest, mailStatus, mailbox,
-         unassignedThreads, assignThread } from '../lib/mail-sync.js';
+         unassignedThreads, assignThread, dismissThread, restoreThread,
+         dismissedThreads } from '../lib/mail-sync.js';
 import { isAutomated } from '../lib/mail-guards.js';
 import { normalize } from '../lib/mail-transport.js';
 
@@ -378,6 +379,78 @@ section('Through the API');
   eq(threads.status, 'ok', 'triage is listable');
   const bad = await respond({ method: 'POST', body: { action: 'assign-thread', thread_id: 'x' }, db, env: ENV });
   eq(bad.status, 400, 'assigning with no lead is refused');
+
+  // The two triage answers that were missing: make a lead out of the thread,
+  // or say it was never one.
+  const id = threads.threads[0]?.id;
+  if (id) {
+    const made = await respond({ method: 'POST', db, env: ENV, body: {
+      action: 'lead-from-thread', thread_id: id, stage: 'nofit',
+      lead: { name: 'Curious Person', email: 'curious@example.com' } } });
+    eq(made.status, 200, 'a lead can be made from a thread');
+    eq(made.body.lead.stage, 'nofit', 'and declined in the same move');
+    const after = (await respond({ method: 'POST', body: { action: 'threads' }, db, env: ENV })).body;
+    eq(after.threads.length, threads.threads.length - 1, 'the thread leaves triage with it');
+  }
+  const nope = await respond({ method: 'POST', body: { action: 'dismiss-thread' }, db, env: ENV });
+  eq(nope.status, 400, 'dismissing nothing in particular is refused');
+}
+
+section('Triage has three answers, not one');
+{
+  const { db } = fresh();
+  await db.run("INSERT INTO threads (id, subject, last_message_at) VALUES ('th_v','Partnership opportunity!!','2026-12-02T09:00:00Z')");
+  await db.run(`INSERT INTO messages (id, thread_id, direction, from_email, subject, sent_at)
+                VALUES ('m_v','th_v','in','sales@vendor.example','Partnership opportunity!!','2026-12-02T09:00:00Z')`);
+
+  eq((await unassignedThreads(db)).length, 1, 'an unmatched thread starts in triage');
+  eq((await db.all("SELECT 1 FROM v_attention WHERE reason='unassigned_mail'")).length, 1,
+     'and asks to be dealt with');
+
+  await dismissThread(db, 'th_v', 'ryan@kernel-collective.com');
+  eq((await unassignedThreads(db)).length, 0, 'dismissing takes it out of triage');
+  eq((await db.all("SELECT 1 FROM v_attention WHERE reason='unassigned_mail'")).length, 0,
+     'and stops it asking again — the whole point');
+  const gone = await db.get("SELECT * FROM threads WHERE id = 'th_v'");
+  eq(gone.dismissed_by, 'ryan@kernel-collective.com', 'who decided is kept');
+  ok(gone.dismissed_at, 'and when');
+  eq((await dismissedThreads(db)).length, 1, 'it is still findable');
+  eq((await db.get("SELECT count(*) AS n FROM events WHERE kind='thread.dismissed'")).n, 1,
+     'the judgement is an event like everything else');
+
+  await dismissThread(db, 'th_v', 'ryan@kernel-collective.com');
+  eq((await dismissedThreads(db)).length, 1, 'dismissing twice is not two dismissals');
+
+  await restoreThread(db, 'th_v');
+  eq((await unassignedThreads(db)).length, 1, 'and a judgement can be revised');
+
+  // A thread on a lead is the lead's mail history. Dismissal is not a way to
+  // hide it.
+  await db.run("INSERT INTO leads (id, name, source, stage) VALUES ('ld_v','Vendor','manual','new')");
+  await assignThread(db, 'th_v', 'ld_v');
+  await threw(() => dismissThread(db, 'th_v'), /belongs to a lead/,
+              'a filed thread cannot be dismissed out from under its lead');
+}
+
+section('Replying to a thread that is nobody');
+{
+  const { db } = fresh();
+  await db.run("INSERT INTO threads (id, subject, last_message_at) VALUES ('th_n','Quick question','2026-12-02T09:00:00Z')");
+  await db.run(`INSERT INTO messages (id, thread_id, rfc822_id, direction, from_email, subject, sent_at)
+                VALUES ('m_n','th_n','<ask@mail>','in','curious@example.com','Quick question','2026-12-02T09:00:00Z')`);
+
+  const { replyDraft } = await import('../lib/mail-outbox.js');
+  const row = await replyDraft(db, { thread_id: 'th_n', text: 'Not a fit for us, but good luck.',
+                                     by: 'ryan@kernel-collective.com' });
+  eq(row.lead_id, null, 'a reply needs no lead');
+  eq([row.to_email, row.status], ['curious@example.com', 'draft'],
+     'it answers the sender, and still waits to be approved');
+  eq(row.in_reply_to, '<ask@mail>', 'and stays on the thread');
+
+  const { outbox } = await import('../lib/mail-outbox.js');
+  const listed = (await outbox(db))[0];
+  eq(listed.business, null, 'the outbox carries no business for it');
+  ok(listed.to_email, 'so the board falls back to the address');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

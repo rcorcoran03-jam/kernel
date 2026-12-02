@@ -344,7 +344,9 @@ export async function unassignedThreads(db) {
                      ORDER BY m.sent_at DESC LIMIT 1) AS from_email,
                    (SELECT m.snippet FROM messages m WHERE m.thread_id = t.id AND m.direction = 'in'
                      ORDER BY m.sent_at DESC LIMIT 1) AS snippet
-                 FROM threads t WHERE t.lead_id IS NULL ORDER BY t.last_message_at DESC`);
+                 FROM threads t
+                 WHERE t.lead_id IS NULL AND t.dismissed_at IS NULL
+                 ORDER BY t.last_message_at DESC`);
 }
 
 // Only the thread moves: its messages and events hang off it, so the lead's
@@ -357,6 +359,39 @@ export async function assignThread(db, threadId, leadId) {
   if (!thread) throw new Error('That thread is no longer here.');
   await db.run('UPDATE threads SET lead_id = ?, org_id = ? WHERE id = ?', [lead.id, lead.org_id, threadId]);
   return db.get('SELECT * FROM threads WHERE id = ?', [threadId]);
+}
+
+// Triage's third answer. Not for declining a prospect — that is a lead at
+// stage 'nofit', because the record of having said no is worth keeping. This
+// is for mail that was never business: the thread stays in Gmail, and HQ
+// stops asking about it.
+export async function dismissThread(db, threadId, by) {
+  const thread = await db.get('SELECT * FROM threads WHERE id = ?', [threadId]);
+  if (!thread) throw new Error('That thread is no longer here.');
+  if (thread.lead_id) throw new Error('That thread belongs to a lead. Move it off the lead first.');
+  if (thread.dismissed_at) return thread;
+  await db.run('UPDATE threads SET dismissed_at = ?, dismissed_by = ? WHERE id = ?',
+    [now(), by || null, threadId]);
+  await recordEvent(db, { kind: 'thread.dismissed', source: 'hq', source_key: `dismiss:${threadId}`,
+    payload: { by, subject: thread.subject } });
+  return db.get('SELECT * FROM threads WHERE id = ?', [threadId]);
+}
+
+// Dismissing is a judgement, and judgements get revised.
+export async function restoreThread(db, threadId) {
+  const thread = await db.get('SELECT * FROM threads WHERE id = ?', [threadId]);
+  if (!thread) throw new Error('That thread is no longer here.');
+  await db.run('UPDATE threads SET dismissed_at = NULL, dismissed_by = NULL WHERE id = ?', [threadId]);
+  return db.get('SELECT * FROM threads WHERE id = ?', [threadId]);
+}
+
+export async function dismissedThreads(db, { limit = 20 } = {}) {
+  return db.all(
+    `SELECT t.*,
+       (SELECT m.from_email FROM messages m WHERE m.thread_id = t.id AND m.direction = 'in'
+         ORDER BY m.sent_at DESC LIMIT 1) AS from_email
+     FROM threads t WHERE t.dismissed_at IS NOT NULL
+     ORDER BY t.dismissed_at DESC LIMIT ?`, [limit]);
 }
 
 export { MailNotConnected, SecretKeyMissing };

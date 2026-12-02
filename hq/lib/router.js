@@ -6,7 +6,8 @@ import { board, stages, detail, create, update } from './leads.js';
 import { readBrief, sendBrief, verifyLink, recordOpen } from './brief.js';
 import { assist } from './ai.js';
 import { addNote } from './events.js';
-import { mailStatus, startConnect, syncMailbox, unassignedThreads, assignThread } from './mail-sync.js';
+import { mailStatus, startConnect, syncMailbox, unassignedThreads, assignThread,
+         dismissThread, restoreThread, dismissedThreads } from './mail-sync.js';
 import { outbox, draft, replyDraft, approve, cancel, deliverOutbox } from './mail-outbox.js';
 import { patterns, patternsFor } from './patterns.js';
 import { scorecardFor, recordReading, setHandoff, invoiceReview, readingsDue } from './scorecard.js';
@@ -184,6 +185,34 @@ export async function respond({ method, search = '', body = {}, db, env = {}, re
       if (action === 'assign-thread') {
         if (!body.thread_id || !body.id) throw new Error('Which thread, and which lead?');
         return { status: 200, body: { status: 'ok', thread: await assignThread(db, body.thread_id, body.id) } };
+      }
+      // Triage's other two answers. A thread can become a lead it has no
+      // match for yet, or be judged not business at all.
+      if (action === 'lead-from-thread') {
+        if (!body.thread_id) throw new Error('Which thread?');
+        const thread = await db.get('SELECT * FROM threads WHERE id = ?', [body.thread_id]);
+        if (!thread) throw new Error('That thread is no longer here.');
+        const lead = await create(db, { ...(body.lead || {}), source: body.lead?.source || 'contact' },
+          who.email);
+        // 'nofit' is how a real prospect is declined: the lead exists, carries
+        // the thread, and stays out of what needs doing. Dismissal is for mail
+        // that was never a lead, which is a different action.
+        if (body.stage) await update(db, lead.id, { stage: body.stage }, who.email);
+        await assignThread(db, body.thread_id, lead.id);
+        return { status: 200, body: { status: 'ok', lead: await detail(db, lead.id) } };
+      }
+      if (action === 'dismiss-thread') {
+        if (!body.thread_id) throw new Error('Which thread?');
+        return { status: 200,
+                 body: { status: 'ok', thread: await dismissThread(db, body.thread_id, who.email) } };
+      }
+      if (action === 'restore-thread') {
+        if (!body.thread_id) throw new Error('Which thread?');
+        return { status: 200,
+                 body: { status: 'ok', thread: await restoreThread(db, body.thread_id) } };
+      }
+      if (action === 'dismissed-threads') {
+        return { status: 200, body: { status: 'ok', threads: await dismissedThreads(db) } };
       }
       // The outbox. Writing a draft and sending it are deliberately two
       // calls: nothing leaves HQ without a person reading the words first.

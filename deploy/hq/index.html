@@ -280,7 +280,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 
 <script>
 (function () {
-  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "", sk: false, compose: false, reconnect: false, extra: {} };
+  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "", sk: false, compose: false, reconnect: false, replying: null, addThread: null, extra: {} };
   var MAIN = ["new", "sent", "call", "negotiation", "signed", "discovery", "lab1", "lab2", "handoff", "alumni"], SIDE = ["nofit", "paused"];
   var SRC = { scan: "Lab scan", "lab-inquiry": "Lab inquiry", "core-inquiry": "Suite inquiry", contact: "General inquiry", referral: "Referral", manual: "Added by hand" };
   // Which part of Kernel a source belongs to: Lab (scans + Lab page), Suite (Suite page), or general.
@@ -985,6 +985,59 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   /* ---------- mail that matches nobody ---------- */
   // The sync refuses to guess which lead a thread belongs to, so this is where
   // a person says. Assigning moves the thread; its messages and events follow.
+  // Reply to a thread without filing it anywhere. The draft hangs off the
+  // thread with no lead on it, which the outbox already copes with — it falls
+  // back to the address when there is no business name. Still a draft, still
+  // approved by a person before anything leaves.
+  function replyForm(t) {
+    var f = el("div", "tr-reply");
+    f.appendChild(el("small", "muted", "Replying to " + (t.from_email || "this thread")
+      + ". It goes to the outbox as a draft for you to approve."));
+    var text = el("textarea", "ob-input ob-text"); text.rows = 4;
+    text.placeholder = "Write it as you would in your own mail.";
+    text.setAttribute("aria-label", "Reply to " + (t.subject || "this thread"));
+    var save = el("button", "btn sm", "Save as draft"); save.type = "button";
+    save.addEventListener("click", function () {
+      if (!text.value.trim()) { toast("An empty message is not worth sending."); return; }
+      save.disabled = true;
+      api("POST", { action: "reply-draft", thread_id: t.id, text: text.value }).then(function (d) {
+        save.disabled = false;
+        if (d.status !== "ok") { toast(d.message || "That didn't save."); return; }
+        S.replying = null; toast("Draft saved. Read it, then approve it."); loadExtras(); render();
+      }).catch(function () { save.disabled = false; toast("That didn't save."); });
+    });
+    var shut = el("button", "btn q sm", "Cancel"); shut.type = "button";
+    shut.addEventListener("click", function () { S.replying = null; render(); });
+    var r = el("div", "row"); r.appendChild(save); r.appendChild(shut);
+    f.appendChild(text); f.appendChild(r);
+    return f;
+  }
+
+  // A thread that matches nobody is often a lead HQ has not met yet. Prefill
+  // from what the mail already says rather than making someone retype an
+  // address that is on the screen.
+  function leadFromThread(t) {
+    var form = $("#add-form");
+    form.reset();
+    form.elements.email.value = t.from_email || "";
+    var guess = (t.from_email || "").split("@")[0].replace(/[._-]+/g, " ").trim();
+    form.elements.name.value = guess ? guess.replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : "";
+    form.elements.source.value = "contact";
+    S.addThread = t.id;
+    $("#dlg-add").showModal();
+  }
+
+  function dismiss(t, button) {
+    button.disabled = true;
+    api("POST", { action: "dismiss-thread", thread_id: t.id }).then(function (d) {
+      if (d.status !== "ok") { button.disabled = false; toast(d.message || "That didn't work."); return; }
+      var box = S.extra.threads || {};
+      box.threads = (box.threads || []).filter(function (x) { return x.id !== t.id; });
+      toast("Dismissed. Declining a real prospect is a lead at Not a fit instead.");
+      render(); loadExtras();
+    }).catch(function () { button.disabled = false; toast("That didn't work."); });
+  }
+
   function assign(threadId, leadId, button) {
     button.disabled = true;
     api("POST", { action: "assign-thread", thread_id: threadId, id: leadId }).then(function (d) {
@@ -1012,21 +1065,45 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       var from = [t.from_email, t.last_message_at ? ago(t.last_message_at) : null,
                   t.messages > 1 ? plural(t.messages, "message") : null].filter(Boolean).join(" · ");
       left.appendChild(el("small", null, from));
+      if (t.snippet) left.appendChild(el("small", "tr-snip", t.snippet));
       row.appendChild(left);
 
-      var pick = el("select", "pick");
-      pick.setAttribute("aria-label", "Assign " + (t.subject || "this thread") + " to a lead");
-      var first = el("option", null, "Assign to…"); first.value = ""; pick.appendChild(first);
-      options.forEach(function (l) {
-        var o = el("option", null, (l.b || l.n || l.e) + (l.b && l.n ? " · " + l.n : ""));
-        o.value = l.id; pick.appendChild(o);
+      var right = el("div", "tr-r");
+
+      // File under a lead HQ already knows. Hidden when there are none, since
+      // an empty dropdown next to a permanently disabled button is the thing
+      // that made this panel look broken.
+      if (options.length) {
+        var pick = el("select", "pick");
+        pick.setAttribute("aria-label", "Assign " + (t.subject || "this thread") + " to a lead");
+        var first = el("option", null, "Assign to…"); first.value = ""; pick.appendChild(first);
+        options.forEach(function (l) {
+          var o = el("option", null, (l.b || l.n || l.e) + (l.b && l.n ? " · " + l.n : ""));
+          o.value = l.id; pick.appendChild(o);
+        });
+        var go = el("button", "btn q sm", "File"); go.type = "button"; go.disabled = true;
+        pick.addEventListener("change", function () { go.disabled = !pick.value; });
+        go.addEventListener("click", function () { if (pick.value) assign(t.id, pick.value, go); });
+        right.appendChild(pick); right.appendChild(go);
+      }
+
+      var mk = el("button", "btn q sm", "New lead"); mk.type = "button";
+      mk.addEventListener("click", function () { leadFromThread(t); });
+      right.appendChild(mk);
+
+      var rep = el("button", "btn q sm", "Reply"); rep.type = "button";
+      rep.addEventListener("click", function () {
+        S.replying = S.replying === t.id ? null : t.id; render();
       });
-      var go = el("button", "btn q sm", "File"); go.type = "button"; go.disabled = true;
-      pick.addEventListener("change", function () { go.disabled = !pick.value; });
-      go.addEventListener("click", function () { if (pick.value) assign(t.id, pick.value, go); });
-      var right = el("div", "tr-r"); right.appendChild(pick); right.appendChild(go);
+      right.appendChild(rep);
+
+      var no = el("button", "btn q sm", "Not a lead"); no.type = "button";
+      no.addEventListener("click", function () { dismiss(t, no); });
+      right.appendChild(no);
+
       row.appendChild(right);
       p.appendChild(row);
+      if (S.replying === t.id) p.appendChild(replyForm(t));
     });
     return p;
   }
@@ -1789,13 +1866,27 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 
   /* ---------- add, export, search, view ---------- */
   var dlg = $("#dlg-add");
-  $("#add").addEventListener("click", function () { $("#add-form").reset(); dlg.showModal(); });
-  $("#add-cancel").addEventListener("click", function () { dlg.close(); });
+  $("#add").addEventListener("click", function () { S.addThread = null; $("#add-form").reset(); dlg.showModal(); });
+  $("#add-cancel").addEventListener("click", function () { S.addThread = null; dlg.close(); });
   $("#setup-close").addEventListener("click", function () { S.reconnect = false; $("#dlg-setup").close(); });
   $("#add-form").addEventListener("submit", function (e) {
     e.preventDefault(); var f = new FormData(e.target), lead = {}; f.forEach(function (v, k) { lead[k] = v; });
     if (!lead.name) return;
-    api("POST", { action: "create", lead: lead }).then(function (d) { if (d.status === "ok") { dlg.close(); toast("Lead added"); load().then(function () { openLead(d.lead.id); }); } else toast(d.message || "Not added."); });
+    // Opened from a thread in triage: one call makes the lead and carries the
+    // thread onto it, so a lead can never be left without the mail that
+    // prompted it.
+    var fromThread = S.addThread;
+    var req = fromThread
+      ? { action: "lead-from-thread", thread_id: fromThread, lead: lead }
+      : { action: "create", lead: lead };
+    api("POST", req).then(function (d) {
+      S.addThread = null;
+      if (d.status !== "ok") { toast(d.message || "Not added."); return; }
+      dlg.close();
+      toast(fromThread ? "Lead added, and the thread filed under it." : "Lead added");
+      loadExtras();
+      load().then(function () { openLead(d.lead.id); });
+    });
   });
   $("#csv").addEventListener("click", function () {
     var rows = [["Business", "Name", "Email", "Stage", "Source", "Next step", "Due", "Updated"]];
