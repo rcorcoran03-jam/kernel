@@ -803,8 +803,16 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     if (m.status !== "ok") return notYet(c, m.message || "Not available.");
     var box = m.mail || {};
     if (!box.connected) {
-      var why = box.status === "needs_auth" ? "The mailbox needs signing in again." : (box.message || "No mailbox is connected yet.");
-      var cc = notYet(c, box.status === "needs_auth" ? "sign-in expired" : "not connected", why);
+      // mailStatus only carries a message when there is no mailbox row at all,
+      // so an errored mailbox used to render as "no mailbox" and hide the one
+      // thing worth reading. lastError first, and name the address it is about.
+      var why = box.status === "needs_auth" ? "The mailbox needs signing in again."
+        : box.lastError ? box.lastError
+        : (box.message || "No mailbox is connected yet.");
+      var label = box.status === "needs_auth" ? "sign-in expired"
+        : box.status === "error" ? "connection failed"
+        : "not connected";
+      var cc = notYet(c, label, box.address ? box.address + " — " + why : why);
       if (box.status === "needs_auth") $(".s", cc).classList.add("warn");
       cc.appendChild(setupLink("mail", "Connect the mailbox"));
       return cc;

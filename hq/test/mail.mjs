@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { nodeAdapter } from '../lib/db.js';
 import { respond } from '../lib/router.js';
 import { generateKey, encryptSecret, decryptSecret } from '../lib/secrets.js';
-import { startConnect, finishConnect, syncMailbox, syncIfStale, ingest, mailStatus,
+import { startConnect, finishConnect, syncMailbox, syncIfStale, ingest, mailStatus, mailbox,
          unassignedThreads, assignThread } from '../lib/mail-sync.js';
 import { isAutomated } from '../lib/mail-guards.js';
 import { normalize } from '../lib/mail-transport.js';
@@ -129,6 +129,36 @@ section('Connecting the mailbox');
   eq([done.label_id, done.cursor], ['Label_7', '9100'], 'the label is resolved and the cursor starts at now');
   ok(!done.connect_state, 'the one-use state is cleared');
   ok(!(await mailStatus(db, ENV)).refresh_token, 'status never returns the credential itself');
+}
+
+section('A broken first attempt does not become the mailbox');
+{
+  // Connecting hello@ before the Gmail API was switched on left an errored row
+  // that the board kept reading as the mailbox, so a later clean connect still
+  // reported the old failure. The connected row wins.
+  const { db } = fresh();
+  await db.run(
+    `INSERT INTO mailboxes (id, address, transport, status, last_error, created_at)
+     VALUES (?,?,?,?,?,?)`,
+    ['mb_old', 'hello@kernel-collective.com', 'gmail', 'error',
+     'Google refused the stored credentials for this mailbox.', '2026-12-02T11:59:07Z']);
+  await db.run(
+    `INSERT INTO mailboxes (id, address, transport, status, created_at)
+     VALUES (?,?,?,?,?)`,
+    ['mb_new', 'ryan@kernel-collective.com', 'gmail', 'connected', '2026-12-02T12:21:16Z']);
+
+  const box = await mailbox(db);
+  eq(box.id, 'mb_new', 'the connected mailbox is chosen over the older broken one');
+  const status = await mailStatus(db, ENV);
+  eq([status.connected, status.address], [true, 'ryan@kernel-collective.com'],
+     'and that is what the board is told');
+
+  // With nothing connected the error still surfaces, rather than reading as
+  // "no mailbox" — the board shows lastError when there is one.
+  await db.run("UPDATE mailboxes SET status = 'error' WHERE id = 'mb_new'");
+  const broken = await mailStatus(db, ENV);
+  eq(broken.status, 'error', 'an errored mailbox reports as errored');
+  ok(broken.lastError, 'with a reason to show');
 }
 
 section('Connecting · the ways it goes wrong');

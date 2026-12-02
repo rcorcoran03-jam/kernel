@@ -16,8 +16,16 @@ import { recordEvent, addNote, newId, now } from './events.js';
 
 const STATE_MINUTES = 15;
 
+// A connected mailbox wins over an older broken one. Ordering by created_at
+// alone meant a first failed attempt — a bad address, a missing API — kept
+// being read as the mailbox forever, and the board reported its error no
+// matter how cleanly the next attempt connected.
 export async function mailbox(db) {
-  return (await db.get('SELECT * FROM mailboxes ORDER BY created_at LIMIT 1')) ?? null;
+  return (await db.get(
+    `SELECT * FROM mailboxes
+     ORDER BY CASE status WHEN 'connected' THEN 0 WHEN 'needs_auth' THEN 1 ELSE 2 END,
+              created_at
+     LIMIT 1`)) ?? null;
 }
 
 const touch = (db, id, fields) => {
