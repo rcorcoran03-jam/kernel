@@ -247,10 +247,26 @@ label.f input, label.f select, label.f textarea, .ta { background: #1a282e; }
 }
 .pick:disabled { opacity: .5; }
 .btn.sm { padding: 6px 12px; font-size: 12.5px; }
+
+/* The snippet is context, not content: enough of the mail to judge it by,
+   one line, so a row stays a row. */
+.tr-l .tr-snip {
+  color: var(--ink3, var(--ink2)); font-size: 11.5px; opacity: .78;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 54ch;
+}
+/* The reply sits under the row it answers rather than in a dialog, so the
+   mail it is replying to stays on screen while it is written. */
+.tr-reply {
+  display: grid; gap: 8px; padding: 10px 0 14px;
+  box-shadow: inset 0 1px var(--rule);
+}
+.tr-reply .row { display: flex; gap: 8px; }
+.tr-reply .muted { font-size: 11.5px; }
 @media (max-width: 700px) {
   .tr-row { flex-direction: column; align-items: stretch; }
-  .tr-r { justify-content: flex-end; }
+  .tr-r { justify-content: flex-end; flex-wrap: wrap; }
   .pick { max-width: none; flex: 1; }
+  .tr-l .tr-snip { max-width: none; }
 }
 
 /* The setup dialog: the endpoints that had no way in but curl. */

@@ -58,18 +58,29 @@ const exists = (name) =>
 
 // Apply whatever hasn't run yet, so a dev database left over from before a
 // new migration heals itself instead of failing at the first query against
-// the missing table. A database that predates this tracker is recognised by
-// probing for each file's first object rather than assuming: present means
-// that migration already ran, so record it and move on.
+// the missing table.
+//
+// The probe below is only for a database that predates this tracker, and that
+// is now decided once, here, rather than per migration. Asking "does this
+// file's first object already exist?" of every migration quietly skipped any
+// migration that recreates a view — 0010 begins by rebuilding v_attention,
+// which 0008 had already created, so it was recorded as applied without its
+// ALTERs ever running, and the board failed on a column that no migration had
+// added. A silently skipped migration is worse than a loud failure.
+const legacy = done.size === 0 && exists('leads');
 const pending = [];
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) {
   if (done.has(f)) continue;
   const sql = readFileSync(join(dir, f), 'utf8');
   const first = (sql.match(/CREATE\s+(?:TABLE|VIEW)\s+(?:IF NOT EXISTS\s+)?([a-z_]+)/i) || [])[1];
-  if (!(first && exists(first))) {
-    sqlite.exec(sql);
-    pending.push(f);
+  if (legacy && first && exists(first)) {
+    // Pre-tracker database that already has this migration's work in it.
+    sqlite.prepare('INSERT INTO _hq_migrations (name, applied_at) VALUES (?, ?)')
+      .run(f, new Date().toISOString());
+    continue;
   }
+  sqlite.exec(sql);
+  pending.push(f);
   sqlite.prepare('INSERT INTO _hq_migrations (name, applied_at) VALUES (?, ?)')
     .run(f, new Date().toISOString());
 }

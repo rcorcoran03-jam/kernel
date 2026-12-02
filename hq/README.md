@@ -30,7 +30,7 @@ hq/lib/db.js                     node:sqlite and D1 behind one interface
 hq/server.mjs                    local dev: API + the real board from ../deploy
 hq/test/api.mjs                  65 checks
 hq/test/intake.mjs               40 more, scan → lead → link → page
-hq/test/mail.mjs                 77 more, the hello@ sync against a fake Google
+hq/test/mail.mjs                 98 more, the hello@ sync against a fake Google, and triage
 hq/test/insight.mjs              60 more, registry, Demo Watch, funnel
 hq/test/scorecard.mjs            62 more, the agreement frozen, the readings outside it
 hq/test/outbox.mjs               66 more, composing, the approval gate, sending
@@ -215,7 +215,29 @@ that's been revoked marks the mailbox `needs_auth` and says so; a cursor older
 than Gmail's history window (roughly a week) is reset to now with the gap
 reported, not papered over; and a paged history is followed to the end.
 
-### The outbox
+### Triage
+
+The sync matches mail to a lead by address. What it cannot match goes to
+triage, which has three answers, because "file it under a lead" is only one of
+the things that is ever true of an unmatched thread:
+
+* **File** it under a lead HQ already knows.
+* **New lead** makes one out of the thread, prefilled from the mail, and
+  carries the thread onto it in a single call so the two cannot come apart.
+  Declining a real prospect happens here, at stage `nofit` — the lead exists,
+  holds the thread, and stays out of what needs doing, so the same person
+  writing again in March arrives with the history of having been told no.
+* **Not a lead** is for mail that was never business: a vendor pitch, a
+  newsletter, a wrong number. It sets `threads.dismissed_at`, which takes the
+  thread out of triage and out of `v_attention`. Kept rather than deleted,
+  with who and when, and reversible — the mail is still in Gmail either way.
+
+**Reply** is available whichever of those is true, including none of them. The
+draft hangs off the thread with no lead on it; the outbox falls back to the
+address when there is no business name. It is still a draft, and a person
+still approves it before anything is sent.
+
+## The outbox
 
 Replying to a lead from HQ, on their own thread. `gmail.send`, a composer that
 carries In-Reply-To and References so the client sees one conversation, and
