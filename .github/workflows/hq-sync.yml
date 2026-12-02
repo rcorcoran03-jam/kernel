@@ -44,17 +44,35 @@ jobs:
             exit 1
           fi
 
-          # --fail-with-body so a 4xx still gives us HQ's own message to print,
-          # rather than curl's generic one. The token goes in a header from the
-          # environment and is never echoed.
-          code=0
-          body=$(curl -sS --fail-with-body --max-time 60 \
+          # Keep the HTTP status and the body apart, and never assume the body
+          # is JSON. The first failure here was Cloudflare Access answering the
+          # request with a 302 to its login page, and all the log showed was a
+          # jq parse error — true, and useless. A redirect is not followed on
+          # purpose: it means something is in front of HQ that should not be.
+          http=$(curl -sS --max-time 60 -o /tmp/hq-body -w '%{http_code}' \
                    -X POST "${URL}" \
                    -H "Authorization: Bearer ${TOKEN}" \
-                   -H 'content-type: application/json') || code=$?
+                   -H 'content-type: application/json') || {
+                     echo "::error::Could not reach ${URL}."
+                     exit 1
+                   }
+          body=$(cat /tmp/hq-body)
 
-          if [ "${code}" -ne 0 ]; then
-            echo "::error::HQ refused the sync: $(echo "${body}" | jq -r '.message // .' 2>/dev/null || echo "${body}")"
+          echo "HTTP ${http}"
+
+          if [ "${http}" -ge 300 ] && [ "${http}" -lt 400 ]; then
+            echo "::error::HQ answered ${http}, a redirect — something is intercepting the request before the Function runs. If it points at cloudflareaccess.com, /api/hq/sync needs an Access application with a Bypass policy."
+            exit 1
+          fi
+
+          if ! echo "${body}" | jq -e . >/dev/null 2>&1; then
+            echo "::error::HQ answered ${http} with something that is not JSON. First 200 bytes follow."
+            echo "${body}" | head -c 200
+            exit 1
+          fi
+
+          if [ "${http}" -ge 400 ]; then
+            echo "::error::HQ refused the sync (${http}): $(echo "${body}" | jq -r '.message // "no reason given"')"
             exit 1
           fi
 
