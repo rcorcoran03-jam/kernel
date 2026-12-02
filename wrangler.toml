@@ -37,7 +37,7 @@ id = "ae453b60a438495e95feeabfbda265d7"
 [[d1_databases]]
 binding = "DB"
 database_name = "kernel-hq"
-database_id = "paste-the-id-from-wrangler-d1-create"
+database_id = "b2672e7d-c91d-4435-805b-14b393ccc77f"
 migrations_dir = "hq/migrations"
 
 # Leads, proposals, scorecards, mail and visits all live in D1 now. SCAN_KV
