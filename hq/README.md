@@ -33,7 +33,7 @@ hq/test/intake.mjs               40 more, scan → lead → link → page
 hq/test/mail.mjs                 98 more, the hello@ sync against a fake Google, and triage
 hq/test/insight.mjs              60 more, registry, Demo Watch, funnel
 hq/test/scorecard.mjs            62 more, the agreement frozen, the readings outside it
-hq/test/outbox.mjs               66 more, composing, the approval gate, sending
+hq/test/outbox.mjs               73 more, composing, the approval gate, sending
 functions/api/hq.js              the Pages entry point
 functions/api/brief.js           the public brief page's endpoint
 functions/api/hq/oauth.js        where Google's redirect lands
@@ -215,7 +215,24 @@ that's been revoked marks the mailbox `needs_auth` and says so; a cursor older
 than Gmail's history window (roughly a week) is reset to now with the gap
 reported, not papered over; and a paged history is followed to the end.
 
-### Triage
+### Keeping the mailbox current
+
+HQ syncs itself after a board load when the last sync is stale, which is
+enough while someone is looking at it. Nobody is, most days, and Gmail keeps
+only about a week of history: a fortnight without a board load and the cursor
+expires, so the mail from that gap is never imported. The thread stays in
+Gmail, but the lead's history in HQ has a hole in it and `awaiting_reply`
+goes quietly wrong.
+
+So there is a scheduled pinger, `.github/workflows/hq-sync.yml`, which POSTs
+`/api/hq/sync` every two hours. Cloudflare Pages has no cron trigger of its
+own, and Actions is free on a public repository. It needs `HQ_SYNC_TOKEN` as
+both a repository secret and a Pages secret, the same value in each. The job
+fails loudly when the mailbox needs re-authorising, which turns a silently
+disconnected mailbox into an email from GitHub, and warns when a cursor reset
+has cost you mail.
+
+## Triage
 
 The sync matches mail to a lead by address. What it cannot match goes to
 triage, which has three answers, because "file it under a lead" is only one of

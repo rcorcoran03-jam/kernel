@@ -66,6 +66,10 @@ migrations_dir = "hq/migrations"
 #   HQ_LOGS_MINUTES   the same, for the Access log pull
 #   HQ_SEND_AS        the From address for outbound mail, if not the mailbox
 #   HQ_SEND_NAME      the display name on it (default "Kernel Collective")
+#   HQ_SEND_NAMES     a name per approver, when more than one person approves:
+#                     ryan@kernel-collective.com=Ryan Corcoran,kate@...=Kate Corcoran
+#                     Anyone unlisted falls back to HQ_SEND_NAME. Unset is
+#                     correct while one person sends everything.
 #   CF_ACCOUNT_ID     your Cloudflare account id, for Demo Watch
 #
 # There is no [triggers] block on purpose: Pages has no scheduled handler, so
