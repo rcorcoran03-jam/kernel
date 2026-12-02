@@ -97,8 +97,17 @@ LEFT JOIN v_reading_latest l ON l.target_id = t.id AND l.period = p.period
 WHERE s.handoff_date IS NOT NULL AND s.closed_at IS NULL
 GROUP BY s.id, p.period;
 
-DROP VIEW v_attention;
-CREATE VIEW v_attention AS
+-- D1 sets SQLITE_LIMIT_COMPOUND_SELECT to 5, where stock SQLite allows 500.
+-- The five-branch version in 0004 was already at the ceiling, and adding
+-- reading_due makes six, which fails to apply with "too many terms in
+-- compound SELECT". So the lead-based reasons move into a view of their own
+-- and the top level unions three things instead of six. A view in a FROM
+-- clause is a subquery rather than a compound term, so each statement here
+-- stays well under the limit. Do not merge these back into one SELECT.
+
+DROP VIEW IF EXISTS v_attention;
+
+CREATE VIEW v_attention_leads AS
 SELECT 'due' AS reason, id AS lead_id, business, name, next_step AS detail,
        CAST(julianday('now') - julianday(due_date) AS INTEGER) AS age_days
 FROM v_lead_state
@@ -116,8 +125,12 @@ UNION ALL
 SELECT 'awaiting_reply', id, business, name, 'we spoke last on ' || substr(last_out_at, 1, 10),
        CAST(julianday('now') - julianday(last_out_at) AS INTEGER)
 FROM v_lead_state
-WHERE closed_at IS NULL AND awaiting_reply = 1
+WHERE closed_at IS NULL AND awaiting_reply = 1;
+
+CREATE VIEW v_attention AS
+SELECT reason, lead_id, business, name, detail, age_days FROM v_attention_leads
 UNION ALL
+-- Mail that matched nobody. Triage, rather than guessing it onto the wrong lead.
 SELECT 'unassigned_mail', NULL, NULL, NULL,
        'thread "' || COALESCE(t.subject, '(no subject)') || '" matches no lead',
        CAST(julianday('now') - julianday(t.last_message_at) AS INTEGER)
