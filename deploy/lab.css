@@ -870,35 +870,35 @@
 /* ============ Lab hero motion (Nov 2026) ============
    The labyrinth builds outward and turns, with two ghost copies counter-rotating
    around it. The pomegranate drops into place, the cursor blinks three times and
-   "kernel" types out, then LAB stamps down. On that impact all three labyrinth
-   layers lock into alignment, flash once, and settle to their resting glow.
+   "kernel" types out, then LAB fades in and settles. As it arrives, one slow,
+   soft ripple spreads out from the lockup and quietly dissolves the inner
+   labyrinth rings, which ease back to their resting glow.
+   (Dec 2026: replaced the LAB stamp/thud, the lock flash and the double ripple.)
    Off for visitors who prefer reduced motion. */
 .intro-mark .lk{display:block;width:100%;height:auto;overflow:visible}
 .lk-caret{opacity:0}
 .ir-ghost{display:none}
-.intro-wave,.intro-wave-2,.ir-wake{display:none}
-.intro{--wr-end:1.5}
+.intro-wave{display:none}
 .ir-ghost::after{display:none}
 @property --lr{syntax:'<number>';inherits:false;initial-value:1}
 @property --lh{syntax:'<number>';inherits:false;initial-value:1}
-@property --wr{syntax:'<number>';inherits:false;initial-value:0}
 @media (prefers-reduced-motion:no-preference){
   .intro{--ir-rest:0.15}
   .intro-rings{
     -webkit-mask-image:radial-gradient(closest-side,transparent 0 calc(24% * var(--lh)),rgba(0,0,0,0.18) calc(38% * var(--lr)),rgba(0,0,0,0.75) calc(56% * var(--lr)),#000 calc(70% * var(--lr)),transparent calc(96% * var(--lr)));
             mask-image:radial-gradient(closest-side,transparent 0 calc(24% * var(--lh)),rgba(0,0,0,0.18) calc(38% * var(--lr)),rgba(0,0,0,0.75) calc(56% * var(--lr)),#000 calc(70% * var(--lr)),transparent calc(96% * var(--lr)));
     }
-  /* lock at 4.3s (62.3%), the moment LAB lands */
+  /* the rings come to rest at 4.3s (62.3%) as LAB arrives, then fade gently
+     to their resting glow (no flash) */
   @keyframes ir-build{
     0%{--lr:.18;opacity:0;transform:translate(-50%,-50%) rotate(-38deg) scale(.9)}
     10%{opacity:calc(var(--ir-rest) * 4.6)}
     46%{--lr:1}
-    61.5%{opacity:calc(var(--ir-rest) * 4.6)}
-    62.3%{opacity:calc(var(--ir-rest) * 6.4);transform:translate(-50%,-50%) rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.3,.35,.4,1)}
+    62.3%{opacity:calc(var(--ir-rest) * 4.2);transform:translate(-50%,-50%) rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.4,0,.2,1)}
     100%{--lr:1;opacity:var(--ir-rest);transform:translate(-50%,-50%) rotate(0deg) scale(1)}}
-  /* the centre opens as the shockwave rolls through it */
-  @keyframes ir-clear{0%{--lh:.3}82%{--lh:1.1}100%{--lh:1}}
-  .intro-rings{animation:ir-build 6.9s cubic-bezier(.3,.1,.25,1) both, ir-clear 2.6s 4.3s cubic-bezier(.3,.35,.4,1) both}
+  /* the centre slowly opens as the ripple passes through it, then eases back */
+  @keyframes ir-clear{0%{--lh:.3}70%{--lh:1.08}100%{--lh:1}}
+  .intro-rings{animation:ir-build 6.9s cubic-bezier(.3,.1,.25,1) both, ir-clear 4.8s 4.2s cubic-bezier(.33,0,.2,1) both}
 
   .intro-rings::after,.intro-stage::before{animation:ir-dim-in 6.9s ease-in both}
   @keyframes ir-dim-in{0%{opacity:.15}62%{opacity:.35}100%{opacity:1}}
@@ -933,36 +933,20 @@
   .lk-caret{animation:blink .5s steps(1,end) 1.5s 3, lk-travel 1.05s 3s steps(1,end) forwards}
   @keyframes lk-travel{0%{transform:translateX(0)}1%{opacity:1;transform:translateX(190px)}14%{transform:translateX(345px)}29%{transform:translateX(481px)}43%{transform:translateX(670px)}57%{transform:translateX(819px)}71%,99%{opacity:1;transform:translateX(938px)}100%{opacity:0;transform:translateX(938px)}}
 
-  /* LAB stamps down; the lockup takes the hit */
-  .lk-lab{transform-box:fill-box;transform-origin:50% 50%;animation:lk-stamp .5s 4.05s both}
-  @keyframes lk-stamp{
-    0%{opacity:0;transform:scale(2.6);animation-timing-function:cubic-bezier(.6,0,.95,.5)}
-    50%{opacity:1;transform:scale(.9);animation-timing-function:cubic-bezier(.2,.8,.3,1)}
-    72%{transform:scale(1.05)}
-    100%{opacity:1;transform:scale(1)}}
-  .intro-mark{position:relative;animation:lk-thud .32s 4.3s both}
-  @keyframes lk-thud{0%{transform:none}30%{transform:translateY(3px)}60%{transform:translateY(-1px)}100%{transform:none}}
-  /* on impact, a shockwave rolls out from LAB: a soft brass wavefront with the
-     dark slate behind it, wiping the inner labyrinth rings as it passes. It sits
-     behind the text layer, so the copy is never dimmed. */
-  .intro-wave,.intro-wave-2{display:block;position:absolute;z-index:-1;width:320px;height:320px;
-    left:calc(50% - min(460px,78vw) * 0.033);top:calc(min(460px,78vw) * 0.278);margin:-160px 0 0 -160px;border-radius:50%;pointer-events:none;opacity:0}
-  .intro-wave{background:radial-gradient(closest-side,rgba(47,63,54,0.9) 0%,rgba(47,63,54,0.85) 80%,rgba(226,189,114,0.2) 91%,rgba(240,199,110,0.3) 96%,rgba(226,189,114,0) 100%);
-    animation:lk-blast 2.6s 4.3s cubic-bezier(.3,.35,.4,1) forwards}
-  @keyframes lk-blast{0%{opacity:0;transform:scale(.08)}4%{opacity:1}65%{opacity:.8}100%{opacity:0;transform:scale(7)}}
-  /* a fainter echo ring trails the wave */
-  .intro-wave-2{background:radial-gradient(closest-side,rgba(226,189,114,0) 88%,rgba(226,189,114,0.18) 95%,rgba(226,189,114,0) 100%);
-    animation:lk-echo 2.6s 4.75s cubic-bezier(.3,.35,.4,1) forwards}
-  @keyframes lk-echo{0%{opacity:0;transform:scale(.08)}8%{opacity:.9}100%{opacity:0;transform:scale(6.2)}}
-  /* wake: the labyrinth lines light up in a band that travels with the wavefront */
-  .ir-wake{display:block;opacity:0;filter:brightness(2.3) saturate(1.2);
-    -webkit-mask-image:radial-gradient(closest-side,transparent calc(var(--wr) * 100% - 12%),#000 calc(var(--wr) * 100% - 3%),transparent calc(var(--wr) * 100% + 1%));
-            mask-image:radial-gradient(closest-side,transparent calc(var(--wr) * 100% - 12%),#000 calc(var(--wr) * 100% - 3%),transparent calc(var(--wr) * 100% + 1%));
-    transform:translate(-50%,-50%);animation:ir-wake 2.6s 4.3s cubic-bezier(.3,.35,.4,1) both}
-  .ir-wake::after{display:none}
-  @keyframes ir-wake{0%{--wr:.02;opacity:0}6%{opacity:1}70%{opacity:.75}100%{--wr:var(--wr-end);opacity:0}}
+  /* LAB fades in and settles: no stamp, no thud */
+  .lk-lab{transform-box:fill-box;transform-origin:50% 50%;animation:lk-settle 1.3s 3.95s cubic-bezier(.25,.1,.25,1) both}
+  @keyframes lk-settle{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+  .intro-mark{position:relative}
+  /* one slow ripple spreads out from the lockup. Its soft slate body, with only a
+     faint brass edge, dissolves the inner labyrinth rings as it passes, then fades
+     away. It sits behind the text layer, so the copy is never dimmed. */
+  .intro-wave{display:block;position:absolute;z-index:-1;width:320px;height:320px;
+    left:calc(50% - min(460px,78vw) * 0.033);top:calc(min(460px,78vw) * 0.278);margin:-160px 0 0 -160px;border-radius:50%;pointer-events:none;opacity:0;
+    background:radial-gradient(closest-side,rgba(47,63,54,0.85) 0%,rgba(47,63,54,0.7) 55%,rgba(47,63,54,0.35) 82%,rgba(226,189,114,0.08) 93%,rgba(226,189,114,0) 100%);
+    animation:lk-ripple 4.8s 4.2s cubic-bezier(.33,0,.2,1) forwards}
+  @keyframes lk-ripple{0%{opacity:0;transform:scale(.1)}12%{opacity:.9}60%{opacity:.6}100%{opacity:0;transform:scale(7)}}
 
-  /* the headline arrives while "kernel" types, so LAB stamps down as people read */
+  /* the headline arrives while "kernel" types, so LAB settles in as people read */
   .lab .intro h1,.lab .intro .lede,.lab .intro .actions,.lab .intro .fineprint,.lab .intro .sodot{animation:lk-copy-in .8s cubic-bezier(.22,.7,.25,1) backwards}
   .lab .intro h1{animation-delay:3.1s}
   .lab .intro .lede{animation-delay:3.3s}
@@ -973,7 +957,7 @@
   @keyframes lk-copy-in{from{opacity:0;transform:translateY(10px)}}
 }
 @media (max-width:720px) and (prefers-reduced-motion:no-preference){
-  .intro{--ir-rest:1;--wr-end:2.6}
+  .intro{--ir-rest:1}
   .intro-rings{
     -webkit-mask-image:radial-gradient(closest-side,transparent 0 calc(44% * var(--lh)),rgba(0,0,0,0.35) calc(52% * var(--lr)),#000 calc(62% * var(--lr)),#000 calc(88% * var(--lr)),transparent calc(100% * var(--lr)));
             mask-image:radial-gradient(closest-side,transparent 0 calc(44% * var(--lh)),rgba(0,0,0,0.35) calc(52% * var(--lr)),#000 calc(62% * var(--lr)),#000 calc(88% * var(--lr)),transparent calc(100% * var(--lr)))}
