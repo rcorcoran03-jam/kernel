@@ -930,7 +930,9 @@
   #kernel path{animation:letter-in .01s var(--delay) step-end backwards}
   @keyframes letter-in{from{opacity:0}to{opacity:1}}
   @keyframes blink{0%{opacity:1}50%,100%{opacity:0}}
-  .lk-caret{animation:blink .5s steps(1,end) 1.5s 3, lk-travel 1.05s 3s steps(1,end) forwards}
+  .lk-caret{animation:blink .5s steps(1,end) 1.5s 3, lk-travel 1.05s 3s steps(1,end) forwards, lk-caret-off .01s 4.05s forwards}
+  /* once "kernel" is typed, take the cursor away for good (opacity alone could linger in some browsers) */
+  @keyframes lk-caret-off{to{opacity:0;visibility:hidden}}
   @keyframes lk-travel{0%{transform:translateX(0)}1%{opacity:1;transform:translateX(190px)}14%{transform:translateX(345px)}29%{transform:translateX(481px)}43%{transform:translateX(670px)}57%{transform:translateX(819px)}71%,99%{opacity:1;transform:translateX(938px)}100%{opacity:0;transform:translateX(938px)}}
 
   /* LAB lands with a subtle slam: a small drop in scale and a 1.5px nudge to the
@@ -945,11 +947,12 @@
   /* one slow ripple spreads out from the impact. Its soft slate body dissolves the
      inner labyrinth rings as it passes, edged by a thin brass line, then fades
      away. It sits behind the text layer, so the copy is never dimmed. */
-  .intro-wave{display:block;position:absolute;z-index:-1;width:320px;height:320px;
-    left:calc(50% - min(460px,78vw) * 0.033);top:calc(min(460px,78vw) * 0.278);margin:-160px 0 0 -160px;border-radius:50%;pointer-events:none;opacity:0;
-    background:radial-gradient(closest-side,rgba(47,63,54,0.85) 0%,rgba(47,63,54,0.7) 55%,rgba(47,63,54,0.35) 90%,rgba(47,63,54,0.2) 97.2%,rgba(240,199,110,0.4) 98%,rgba(240,199,110,0.4) 98.6%,rgba(226,189,114,0) 99.4%);
+  .intro-wave{display:block;position:absolute;z-index:-1;width:32px;height:32px;
+    left:calc(50% - min(460px,78vw) * 0.033);top:calc(min(460px,78vw) * 0.278);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;opacity:0;
+    background:radial-gradient(closest-side,rgba(47,63,54,0.85) 0%,rgba(47,63,54,0.7) 55%,rgba(47,63,54,0.35) 90%,rgba(47,63,54,0.2) calc(100% - 3px),rgba(240,199,110,0.32) calc(100% - 2px),rgba(240,199,110,0.32) calc(100% - 1px),rgba(226,189,114,0) 100%);
     animation:lk-ripple 4.8s 4.2s cubic-bezier(.33,0,.2,1) forwards}
-  @keyframes lk-ripple{0%{opacity:0;transform:scale(.1)}12%{opacity:.9}60%{opacity:.6}100%{opacity:0;transform:scale(7)}}
+  /* the ripple grows in size rather than scale, so its brass line stays a hairline */
+  @keyframes lk-ripple{0%{opacity:0;width:32px;height:32px}12%{opacity:.9}60%{opacity:.6}100%{opacity:0;width:2240px;height:2240px}}
 
   /* the headline arrives while "kernel" types, so LAB lands as people read */
   .lab .intro h1,.lab .intro .lede,.lab .intro .actions,.lab .intro .fineprint,.lab .intro .sodot{animation:lk-copy-in .8s cubic-bezier(.22,.7,.25,1) backwards}
