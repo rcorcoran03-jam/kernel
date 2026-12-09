@@ -870,10 +870,10 @@
 /* ============ Lab hero motion (Nov 2026) ============
    The labyrinth builds outward and turns, with two ghost copies counter-rotating
    around it. The pomegranate drops into place, the cursor blinks three times and
-   "kernel" types out, then LAB fades in and settles. As it arrives, one slow,
-   soft ripple spreads out from the lockup and quietly dissolves the inner
+   "kernel" types out, then LAB lands with a subtle slam. On impact one slow,
+   soft ripple with a thin brass edge spreads out from the lockup and quietly dissolves the inner
    labyrinth rings, which ease back to their resting glow.
-   (Dec 2026: replaced the LAB stamp/thud, the lock flash and the double ripple.)
+   (Dec 2026: lighter slam, no lock flash, one ripple instead of two.)
    Off for visitors who prefer reduced motion. */
 .intro-mark .lk{display:block;width:100%;height:auto;overflow:visible}
 .lk-caret{opacity:0}
@@ -933,20 +933,25 @@
   .lk-caret{animation:blink .5s steps(1,end) 1.5s 3, lk-travel 1.05s 3s steps(1,end) forwards}
   @keyframes lk-travel{0%{transform:translateX(0)}1%{opacity:1;transform:translateX(190px)}14%{transform:translateX(345px)}29%{transform:translateX(481px)}43%{transform:translateX(670px)}57%{transform:translateX(819px)}71%,99%{opacity:1;transform:translateX(938px)}100%{opacity:0;transform:translateX(938px)}}
 
-  /* LAB fades in and settles: no stamp, no thud */
-  .lk-lab{transform-box:fill-box;transform-origin:50% 50%;animation:lk-settle 1.3s 3.95s cubic-bezier(.25,.1,.25,1) both}
-  @keyframes lk-settle{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
-  .intro-mark{position:relative}
-  /* one slow ripple spreads out from the lockup. Its soft slate body, with only a
-     faint brass edge, dissolves the inner labyrinth rings as it passes, then fades
+  /* LAB lands with a subtle slam: a small drop in scale and a 1.5px nudge to the
+     lockup, much lighter than the old stamp. The impact sets off the ripple. */
+  .lk-lab{transform-box:fill-box;transform-origin:50% 50%;animation:lk-stamp .45s 3.95s both}
+  @keyframes lk-stamp{
+    0%{opacity:0;transform:scale(1.35);animation-timing-function:cubic-bezier(.55,0,.9,.5)}
+    55%{opacity:1;transform:scale(.97);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+    100%{opacity:1;transform:scale(1)}}
+  .intro-mark{position:relative;animation:lk-thud .3s 4.2s both}
+  @keyframes lk-thud{0%{transform:none}35%{transform:translateY(1.5px)}100%{transform:none}}
+  /* one slow ripple spreads out from the impact. Its soft slate body dissolves the
+     inner labyrinth rings as it passes, edged by a thin brass line, then fades
      away. It sits behind the text layer, so the copy is never dimmed. */
   .intro-wave{display:block;position:absolute;z-index:-1;width:320px;height:320px;
     left:calc(50% - min(460px,78vw) * 0.033);top:calc(min(460px,78vw) * 0.278);margin:-160px 0 0 -160px;border-radius:50%;pointer-events:none;opacity:0;
-    background:radial-gradient(closest-side,rgba(47,63,54,0.85) 0%,rgba(47,63,54,0.7) 55%,rgba(47,63,54,0.35) 82%,rgba(226,189,114,0.08) 93%,rgba(226,189,114,0) 100%);
+    background:radial-gradient(closest-side,rgba(47,63,54,0.85) 0%,rgba(47,63,54,0.7) 55%,rgba(47,63,54,0.35) 90%,rgba(47,63,54,0.2) 97.2%,rgba(240,199,110,0.4) 98%,rgba(240,199,110,0.4) 98.6%,rgba(226,189,114,0) 99.4%);
     animation:lk-ripple 4.8s 4.2s cubic-bezier(.33,0,.2,1) forwards}
   @keyframes lk-ripple{0%{opacity:0;transform:scale(.1)}12%{opacity:.9}60%{opacity:.6}100%{opacity:0;transform:scale(7)}}
 
-  /* the headline arrives while "kernel" types, so LAB settles in as people read */
+  /* the headline arrives while "kernel" types, so LAB lands as people read */
   .lab .intro h1,.lab .intro .lede,.lab .intro .actions,.lab .intro .fineprint,.lab .intro .sodot{animation:lk-copy-in .8s cubic-bezier(.22,.7,.25,1) backwards}
   .lab .intro h1{animation-delay:3.1s}
   .lab .intro .lede{animation-delay:3.3s}
