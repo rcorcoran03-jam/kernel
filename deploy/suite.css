@@ -296,3 +296,26 @@
   .rv-quote blockquote p{font-size:16.5px}
 }
 @media (prefers-reduced-motion:reduce){.rv-slide{transition:none}.rv-track{scroll-behavior:auto}}
+
+/* reviews: quieter, shorter image side (Dec 10 feedback). The panel loses its
+   card and sits on a brass hairline; screens shrink so the words lead. */
+.rv-slide{align-items:center}
+.rv-panel{align-self:center;background:none;border:none;border-left:1px solid var(--brass-rule);border-radius:0;box-shadow:none;padding:4px 0 4px 32px}
+.rv-wm-serif span{font-size:24px}
+.rv-wm-caps span{font-size:12.5px;letter-spacing:0.3em}
+.rv-arch{width:17px;height:22px}
+.rv-place{margin-top:6px}
+.rv-stage{margin-top:16px;max-width:300px}
+.rv-stage.has-two{padding-bottom:9%}
+.rv-first img{aspect-ratio:16/9}
+.rv-chrome{padding:5px 7px;gap:4px}
+.rv-chrome i{width:5px;height:5px}
+.rv-second{width:44%;right:-6px}
+.rv-second.rv-phone{width:22%;right:-2px;bottom:-2px}
+.rv-handset{padding:3px;border-radius:12px}
+.rv-handset img{border-radius:9px}
+.rv-cap{margin-top:10px}
+.rv-work{margin-top:8px;padding-top:0;border-top:none;font-size:13px}
+.rv-work span{display:inline;margin:0 6px 0 0}
+.rv-link{margin-top:10px}
+@media (max-width:760px){.rv-panel{border-left:none;border-top:1px solid var(--brass-rule);padding:22px 0 0}.rv-stage{max-width:none}}
