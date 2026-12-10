@@ -46,7 +46,7 @@ var REVIEWS = [
     name: "Rocky",
     business: "Lunisa Arts",
     place: "Minneapolis",
-    work: "Master brand, pricing, operations, back office",
+    work: "Two brands, pricing, commissions, back office",
     quote: [
       "Working with Kate feels like having someone right beside you who can help you see a way forward when you’re too close to everything to see it yourself. She asks thoughtful questions, listens closely, and helps you untangle what’s keeping you stuck—in your work and in your life.",
       "What I value most is that she takes the time to understand what matters to you. You don’t have to arrive with everything figured out. She helps you make sense of the ideas, questions, and unfinished pieces, find a clear point of focus, and turn it into practical next steps.",
@@ -55,8 +55,8 @@ var REVIEWS = [
     logo: null, // Lunisa's mark is typographic; no logo file in the repo yet
     wordmark: { text: "Lunisa Arts", style: "serif", color: "#178F8A" },
     views: [
-      { src: "assets/work/lunisa-studio-desk.jpg", kind: "office", label: "Studio Desk back office", alt: "Studio Desk back office with demo data: requests to confirm, forms owed, tuition and seats for each camp week" },
-      { src: "assets/work/lunisa-hero-art.jpg", kind: "site", label: "Lunisa Arts Studios", alt: "Lunisa Arts Studios site hero over Rocky's painting of layered mountains under a coral sky" }
+      { src: "assets/work/feral-home.jpg", kind: "site", label: "Feral Art Studio", alt: "Feral Art Studio home page: Untamed curiosity. Intentional craft. Rocky's winged cat inside a gold crescent moon" },
+      { src: "assets/work/lunisa-camp-home.jpg", kind: "site", label: "Lunisa Arts camp", alt: "Lunisa Arts camp home page in its new colors: a gold paper moon over torn-paper hills in coral, lilac and blue" }
     ],
     link: { href: "https://lunisaarts.com", text: "Visit lunisaarts.com", external: true }
   }
