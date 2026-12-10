@@ -130,9 +130,9 @@ main { padding-top: 24px; }
 .wb { background: linear-gradient(to bottom, #b2e4df, #4b777e); box-shadow: inset 0 1px #e1fcf580; }
 .wc:hover .wb { background: #b2e4df; }
 .ht, .gn, .lane.none, .ech { background: #19262c93; }
-.line, .lane .card, .card, table, .brief-box, .tl li, .sc-t, .pz-c, .pz-t { background: #25343a; }
+.line, .lane .card, .card, .proj-row, table, .brief-box, .tl li, .sc-t, .pz-c, .pz-t { background: #25343a; }
 .line:hover, .line.on, .hb:hover, .hb.on, tr.r:hover td { background: #bddcde1b; }
-.lane .card:hover, .ech:hover, .ech.drop, .card:hover { background: #34484e; border-color: #c1e1e36b; }
+.lane .card:hover, a.proj-row:hover, .ech:hover, .ech.drop, .card:hover { background: #34484e; border-color: #c1e1e36b; }
 .ech { border-color: #b1c2c361; }
 .list-h { scroll-margin-top: 110px; }
 .list-h + table { display: block; overflow-x: auto; }

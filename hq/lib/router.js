@@ -13,6 +13,7 @@ import { patterns, patternsFor } from './patterns.js';
 import { scorecardFor, recordReading, setHandoff, invoiceReview, readingsDue } from './scorecard.js';
 import { demoWatch, pullAccessLogs, registerApp } from './demo-watch.js';
 import { funnel, recordVisit, visitorFromCookie, newVisitor, COOKIE } from './track.js';
+import { trackerProjects } from './projects.js';
 
 // GET /api/brief?id=…&t=…  — public, with the token as the only key. Kernel
 // can also open it signed in to Access, which is the page's preview banner.
@@ -158,6 +159,9 @@ export async function respond({ method, search = '', body = {}, db, env = {}, re
         return { status: 200, body: { status: 'ok', app: await registerApp(db, {
           appUid: body.appUid, name: body.name, appDomain: body.appDomain,
           buildSlug: body.buildSlug, internal: body.internal }) } };
+      }
+      if (action === 'projects') {
+        return { status: 200, body: { status: 'ok', ...(await trackerProjects(db)) } };
       }
       if (action === 'funnel') {
         return { status: 200, body: { status: 'ok', funnel: await funnel(db, { days: body.days ?? 90 }) } };

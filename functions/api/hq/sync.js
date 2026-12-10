@@ -1,4 +1,6 @@
 // POST /api/hq/sync   pull the mailbox now.
+// POST /api/hq/sync   { projects: [...] }  store the Claude tracker's project
+//                     list instead (see hq/lib/projects.js).
 //
 // Cloudflare Pages has no cron trigger, so there are two ways in and neither
 // is required: HQ syncs itself after a board load when the last sync is stale
@@ -8,6 +10,7 @@
 import { d1Adapter } from '../../../hq/lib/db.js';
 import { identify } from '../../../hq/lib/access.js';
 import { syncMailbox } from '../../../hq/lib/mail-sync.js';
+import { ingestProjects } from '../../../hq/lib/projects.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -30,10 +33,22 @@ async function run({ request, env }) {
   }
   if (!env.DB) return json({ status: 'error', message: "HQ isn't connected to its database yet." }, 503);
 
+  // The tracker push shares this route, and so its token and its Access
+  // bypass, rather than needing a second set of both. A body with a projects
+  // list is a push; anything else, including the scheduled job's empty POST,
+  // is the mailbox sync it always was.
+  let body = null;
+  if (request.method === 'POST') {
+    try { body = await request.json(); } catch { body = null; }
+  }
+
   try {
+    if (body && Array.isArray(body.projects)) {
+      return json({ status: 'ok', projects: await ingestProjects(d1Adapter(env.DB), body.projects) });
+    }
     return json({ status: 'ok', sync: await syncMailbox(d1Adapter(env.DB), env) });
   } catch (e) {
-    console.error('hq mail sync:', e.message);
+    console.error(body && Array.isArray(body.projects) ? 'hq projects push:' : 'hq mail sync:', e.message);
     return json({ status: 'error', message: e.message }, 400);
   }
 }
