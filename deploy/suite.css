@@ -206,3 +206,116 @@
   .sm-main{flex:1 1 auto;min-height:0;display:flex}
   .sm-main img{aspect-ratio:auto;height:100%;min-height:380px}
 }
+
+/* ============ reviews: a full-width band, one review at a time ============
+   2/3 the words, 1/3 the client's wordmark and a view of their site or back
+   office. Slides scroll-snap so touch and trackpads can swipe; tabs and arrows
+   select. Content comes from the REVIEWS list in reviews.js. */
+.rv-band{background:var(--cream);color:var(--ink);padding:64px 0 56px;border-top:1px solid var(--brass-rule);border-bottom:1px solid var(--brass-rule);position:relative;overflow:hidden}
+.rv-band::before{content:"";position:absolute;right:-380px;top:-300px;width:1100px;height:820px;background:url(assets/suite-terrain.svg) center/cover no-repeat;opacity:0.09;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 30%,transparent 80%);mask-image:radial-gradient(closest-side,#000 30%,transparent 80%)}
+.rv-band h2{color:var(--m);font-size:32px}.rv-band .eyebrow{color:var(--brass-ink);margin-bottom:12px}
+.rv-head{max-width:1260px;padding:0 40px;margin-bottom:26px}
+.rv-noscript{padding:0 40px;color:var(--ink2)}
+.rv-bar{max-width:1260px;margin:0 auto;padding:0 40px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:1px solid var(--rule);position:relative}
+.rv-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-bottom:-1px}
+.rv-tabs::-webkit-scrollbar{display:none}
+.rv-tabs button{appearance:none;background:none;border:none;border-bottom:2px solid transparent;padding:10px 18px 12px 0;margin-right:14px;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:10px;text-align:left;cursor:pointer;color:var(--ink2);transition:color .2s ease,border-color .2s ease;white-space:nowrap}
+.rv-tn{grid-row:1/3;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--brass-ink);padding-top:4px}
+.rv-tname{font-family:'Bitter',serif;font-size:17px;color:var(--m);opacity:0.6;transition:opacity .2s ease}
+.rv-tbiz{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6E6E;margin-top:2px}
+.rv-tabs button:hover .rv-tname{opacity:0.9}
+.rv-tabs button[aria-selected="true"]{border-bottom-color:var(--m)}
+.rv-tabs button[aria-selected="true"] .rv-tname{opacity:1}
+.rv-tabs button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.rv-nav{display:flex;align-items:center;gap:10px;padding-bottom:12px;flex:none}
+.rv-count{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:#8A6E6E;min-width:44px;text-align:center}
+.rv-count b{font-weight:400;color:var(--m)}
+.rv-arrow{appearance:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(74,26,34,0.25);background:#FFFBF5;color:var(--m);font-size:16px;cursor:pointer;transition:background .2s ease,border-color .2s ease,opacity .2s ease}
+.rv-arrow:hover:not(:disabled){background:var(--m);border-color:var(--m);color:var(--cream)}
+.rv-arrow:disabled{opacity:0.35}
+.rv-arrow:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.rv.is-single .rv-tabs{visibility:hidden}
+
+.rv-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;outline:none}
+.rv-track::-webkit-scrollbar{display:none}
+.rv-slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:56px;max-width:none;padding:36px max(40px,calc((100% - 1180px)/2)) 6px;opacity:0.35;transition:opacity .45s ease}
+.rv-slide.is-on{opacity:1}
+
+.rv-quote{position:relative;padding-left:44px}
+.rv-quote::before{content:"\201C";position:absolute;left:-4px;top:-22px;font-family:'Bitter',serif;font-size:96px;line-height:1;color:var(--brass);opacity:0.75}
+.rv-quote blockquote p{font-family:'Bitter',serif;font-weight:300;font-size:18.5px;line-height:1.62;color:var(--ink);text-wrap:pretty}
+.rv-quote blockquote p+p{margin-top:14px}
+.rv-quote blockquote p:last-child{font-style:italic;color:var(--m2)}
+.rv-who{margin-top:22px;display:flex;align-items:center;gap:12px;font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:var(--brass-ink)}
+.rv-who::before{content:"";width:28px;height:1px;background:var(--brass);flex:none}
+.rv-who b{font-weight:400;color:var(--m)}
+
+.rv-panel{display:flex;flex-direction:column;align-self:start;background:#FFFBF5;border:1px solid var(--rule);border-radius:8px;padding:24px 22px 20px;box-shadow:0 24px 48px -34px rgba(46,26,28,0.45)}
+.rv-logo{display:block;max-width:200px;max-height:56px;width:auto;height:auto}
+.rv-wordmark{display:flex;align-items:center;gap:12px;line-height:1}
+.rv-wm-serif span{font-family:'Bitter',serif;font-weight:500;font-size:30px;letter-spacing:-0.01em}
+.rv-wm-caps span{font-family:'Bitter',serif;font-weight:400;font-size:15px;letter-spacing:0.32em;text-transform:uppercase;line-height:1.35;max-width:9em}
+.rv-arch{width:22px;height:28px;flex:none}
+.rv-place{margin-top:8px;font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6E6E}
+.rv-stage{position:relative;margin-top:20px;padding-bottom:4px}
+.rv-stage.has-two{padding-bottom:16%}
+.rv-view{margin:0}
+.rv-view img{display:block;width:100%;height:auto}
+.rv-first:not(.rv-phone){border-radius:6px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(46,26,28,0.1),0 14px 28px -16px rgba(46,26,28,0.45)}
+.rv-first img{aspect-ratio:16/10;object-fit:cover;object-position:top left}
+.rv-chrome{display:flex;gap:5px;padding:7px 9px;background:#EFE6DA;border-bottom:1px solid rgba(46,26,28,0.08)}
+.rv-chrome i{width:7px;height:7px;border-radius:50%;background:rgba(74,26,34,0.22)}
+.rv-second{position:absolute;right:-8px;bottom:0;width:58%;border-radius:5px;overflow:hidden;background:#fff;box-shadow:0 0 0 3px #FFFBF5,0 16px 28px -12px rgba(46,26,28,0.55)}
+.rv-second img{aspect-ratio:16/9;object-fit:cover;object-position:top center}
+.rv-second.rv-phone{width:30%;right:2px;bottom:-4px;background:none;box-shadow:none;overflow:visible}
+.rv-handset{padding:5px;border-radius:18px;background:#1E2622;box-shadow:0 0 0 2px #FFFBF5,0 16px 28px -12px rgba(46,26,28,0.55)}
+.rv-handset img{border-radius:14px;aspect-ratio:540/1060}
+.rv-empty{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;border:1px dashed rgba(74,26,34,0.25);border-radius:6px;background:repeating-linear-gradient(135deg,rgba(201,161,90,0.06) 0 10px,transparent 10px 20px)}
+.rv-empty span{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6E6E}
+.rv-cap{margin-top:12px;font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:0.14em;text-transform:uppercase;color:#8A6E6E}
+.rv-work{margin-top:14px;padding-top:14px;border-top:1px solid var(--rule);font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.rv-work span{display:block;font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--brass-ink);margin-bottom:4px}
+.rv-link{margin-top:14px;align-self:flex-start;font-size:13px;font-weight:500;color:var(--m);border-bottom:1px solid rgba(201,161,90,0.8);padding-bottom:1px}
+.rv-link:hover{color:var(--m2)}
+
+@media (max-width:1020px){
+  .rv-slide{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:36px}
+  .rv-quote blockquote p{font-size:17px}
+}
+@media (max-width:760px){
+  .rv-band{padding:52px 0 44px}
+  .rv-band h2{font-size:26px}
+  .rv-head,.rv-bar{padding-left:22px;padding-right:22px}
+  .rv-nav .rv-count{display:none}
+  .rv-arrow{width:36px;height:36px}
+  .rv-tabs button{margin-right:6px;padding-right:10px}
+  .rv-tbiz{display:none}
+  .rv-slide{grid-template-columns:1fr;gap:28px;padding:28px 22px 4px}
+  .rv-quote{padding-left:0;padding-top:30px}
+  .rv-quote::before{top:-14px;left:-2px;font-size:72px}
+  .rv-quote blockquote p{font-size:16.5px}
+}
+@media (prefers-reduced-motion:reduce){.rv-slide{transition:none}.rv-track{scroll-behavior:auto}}
+
+/* reviews: quieter, shorter image side (Dec 10 feedback). The panel loses its
+   card and sits on a brass hairline; screens shrink so the words lead. */
+.rv-slide{align-items:center}
+.rv-panel{align-self:center;background:none;border:none;border-left:1px solid var(--brass-rule);border-radius:0;box-shadow:none;padding:4px 0 4px 32px}
+.rv-wm-serif span{font-size:24px}
+.rv-wm-caps span{font-size:12.5px;letter-spacing:0.3em}
+.rv-arch{width:17px;height:22px}
+.rv-place{margin-top:6px}
+.rv-stage{margin-top:16px;max-width:300px}
+.rv-stage.has-two{padding-bottom:9%}
+.rv-first img{aspect-ratio:16/9}
+.rv-chrome{padding:5px 7px;gap:4px}
+.rv-chrome i{width:5px;height:5px}
+.rv-second{width:44%;right:-6px}
+.rv-second.rv-phone{width:22%;right:-2px;bottom:-2px}
+.rv-handset{padding:3px;border-radius:12px}
+.rv-handset img{border-radius:9px}
+.rv-cap{margin-top:10px}
+.rv-work{margin-top:8px;padding-top:0;border-top:none;font-size:13px}
+.rv-work span{display:inline;margin:0 6px 0 0}
+.rv-link{margin-top:10px}
+@media (max-width:760px){.rv-panel{border-left:none;border-top:1px solid var(--brass-rule);padding:22px 0 0}.rv-stage{max-width:none}}
