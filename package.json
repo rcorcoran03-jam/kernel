@@ -8,7 +8,7 @@
     "test-email": "node scan/test/send-test-email.mjs",
     "deploy": "wrangler pages deploy",
     "dev:hq": "node hq/server.mjs",
-    "test:hq": "node hq/test/api.mjs && node hq/test/intake.mjs && node hq/test/mail.mjs && node hq/test/insight.mjs && node hq/test/scorecard.mjs && node hq/test/outbox.mjs"
+    "test:hq": "node hq/test/api.mjs && node hq/test/intake.mjs && node hq/test/mail.mjs && node hq/test/insight.mjs && node hq/test/scorecard.mjs && node hq/test/outbox.mjs && node hq/test/projects.mjs"
   },
   "devDependencies": {
     "wrangler": "^4"

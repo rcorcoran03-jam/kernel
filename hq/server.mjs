@@ -16,6 +16,7 @@ import { respond, briefPage, trackBeacon, COOKIE } from './lib/router.js';
 import { deliverOutbox } from './lib/mail-outbox.js';
 import { identify } from './lib/access.js';
 import { finishConnect, syncMailbox } from './lib/mail-sync.js';
+import { ingestProjects } from './lib/projects.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -192,8 +193,16 @@ async function route(req, res) {
       res.writeHead(401, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ status: 'error', message: 'Bad token.' }));
     }
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    let body = null;
+    if (chunks.length) { try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { body = null; } }
     let out;
-    try { out = { status: 'ok', sync: await syncMailbox(db, env) }; }
+    try {
+      out = body && Array.isArray(body.projects)
+        ? { status: 'ok', projects: await ingestProjects(db, body.projects) }
+        : { status: 'ok', sync: await syncMailbox(db, env) };
+    }
     catch (e) { out = { status: 'error', message: e.message }; }
     res.writeHead(out.status === 'ok' ? 200 : 503, { 'content-type': 'application/json' });
     return res.end(JSON.stringify(out, null, 2));

@@ -148,6 +148,20 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .panel{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:16px 18px;margin-bottom:12px;box-shadow:0 1px 2px rgba(58,42,34,.04),0 6px 18px rgba(58,42,34,.04)}
 .panel h3{font-size:16px;margin-bottom:4px}
 .panel .cap{font-size:12px;margin:0 0 8px}
+/* projects from the Claude tracker */
+.proj{margin-bottom:22px}
+.proj-rows{display:grid;gap:8px}
+.proj-row{display:grid;grid-template-columns:minmax(0,1.3fr) 220px minmax(0,2fr) 120px;gap:6px 16px;align-items:start;background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--lc,#9C8A7D);border-radius:12px;padding:11px 14px;color:inherit;text-decoration:none}
+a.proj-row:hover{border-color:rgba(58,42,34,.3)}
+.proj .proj-row{border-left-color:var(--lc)}
+.proj-row .t{font-weight:500;font-size:14px}
+.proj-row .s{color:var(--ink2);font-size:12px}
+.proj-row .st{font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.proj-tags{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.heat5{display:inline-flex;gap:2px;vertical-align:middle}
+.heat5 i{width:12px;height:7px;border-radius:2px;background:var(--rule)}
+.proj-steps{color:var(--ink2);font-size:12px;white-space:nowrap;text-align:right}
+@media(max-width:760px){.proj-row{grid-template-columns:minmax(0,1fr) auto}.proj-row .st{grid-column:1/-1}}
 .sk-scroll{overflow-x:auto}
 .sankey{width:100%;min-width:660px;display:block}
 .sankey .flow:hover{opacity:.75}
@@ -328,7 +342,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   })();
 
   function loadExtras() {
-    var names = ["demo-watch", "funnel", "mail-status", "readings-due", "threads", "outbox"];
+    var names = ["demo-watch", "funnel", "mail-status", "readings-due", "threads", "outbox", "projects"];
     Promise.all(names.map(function (a) {
       return api("POST", { action: a }).then(
         function (d) { S.extra[a] = d; },
@@ -1524,6 +1538,50 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
   });
 
+  /* ---------- projects, pushed in from the Kernel projects tracker in Claude ---------- */
+  // Read-only here: the tracker is where projects and their steps are edited.
+  var PSTAGE = { pipeline: "Pitch", discovery: "Discovery", building: "Building", care: "Live & care", paused: "Paused", closed: "Closed" };
+  var PBUILT = { idea: "Idea", mockup: "Mock-up", prototype: "Prototype", demo: "Demo-ready", live: "In use" };
+  var PARM = { lab: "#2F3F36", suite: "#9B2C2C", house: "#D2AA5A", teach: "#24384F", personal: "#9C8A7D" };
+  var PHEAT = ["Not rated", "Cold", "Cool", "Warm", "Hot", "Ready to show"];
+  var PHC = ["", "#c9b8a0", "#d9a441", "#d97a2b", "#c2412d", "#8e1b2e"];
+  function heat5(n) {
+    var h = el("span", "heat5"); h.setAttribute("role", "img"); h.setAttribute("aria-label", "Demo heat " + n + " of 5, " + PHEAT[n]);
+    for (var i = 1; i <= 5; i++) { var b = el("i"); if (i <= n) b.style.background = PHC[n]; h.appendChild(b); }
+    return h;
+  }
+  function projectsPanel() {
+    var d = S.extra.projects, wrap = el("section", "proj"); wrap.setAttribute("aria-label", "Projects");
+    var hd = el("div", "list-h"); hd.appendChild(el("h2", null, "Projects"));
+    var list = d && d.status === "ok" ? (d.projects || []).filter(function (p) { return p.stage !== "closed"; }) : [];
+    hd.appendChild(el("span", "muted", d && d.syncedAt ? "From the Claude tracker · synced " + ago(d.syncedAt) : "From the Claude tracker"));
+    var tg = el("button", "btn q sm", S.proj ? "Hide" : "Show"); tg.type = "button"; tg.setAttribute("aria-expanded", String(!!S.proj));
+    tg.addEventListener("click", function () { S.proj = !S.proj; try { localStorage.setItem("hq_proj", S.proj ? "1" : "0"); } catch (e) {} render(); });
+    hd.appendChild(tg); wrap.appendChild(hd);
+    if (!S.proj) return wrap;
+    if (!d) { wrap.appendChild(el("p", "muted", "Loading…")); return wrap; }
+    if (d.status !== "ok") { wrap.appendChild(el("p", "muted", d.message || "Couldn't load the project list.")); return wrap; }
+    if (!list.length) { wrap.appendChild(el("p", "muted", "Nothing has been pushed from the tracker yet.")); return wrap; }
+    var rows = el("div", "proj-rows");
+    list.forEach(function (p) {
+      var row = el(p.url ? "a" : "div", "proj-row");
+      if (p.url && /^https:\/\//.test(p.url)) { row.href = p.url; row.target = "_blank"; row.rel = "noopener"; }
+      row.style.setProperty("--lc", PARM[p.arm] || "#9C8A7D");
+      var a = el("div"); a.appendChild(el("div", "t", p.name)); if (p.client) a.appendChild(el("div", "s", p.client)); row.appendChild(a);
+      var tags = el("div", "proj-tags");
+      if (p.stage) tags.appendChild(el("span", "tag", PSTAGE[p.stage] || p.stage));
+      if (p.built) tags.appendChild(el("span", "tag prop", PBUILT[p.built] || p.built));
+      tags.appendChild(heat5(p.heat || 0)); row.appendChild(tags);
+      var st = el("div"); st.appendChild(el("div", "st", p.status || ""));
+      if (p.next_step) st.appendChild(el("div", "s", "Next: " + p.next_step)); row.appendChild(st);
+      var n = el("div", "proj-steps", p.steps_open + " open" + (p.steps_doing ? " · " + p.steps_doing + " doing" : "") + (p.steps_blocked ? " · " + p.steps_blocked + " waiting" : ""));
+      row.appendChild(n);
+      rows.appendChild(row);
+    });
+    wrap.appendChild(rows);
+    return wrap;
+  }
+
   function render() {
     renderToday();
     var m = $("#main"); m.innerHTML = ""; var list = filtered();
@@ -1535,6 +1593,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       fb.appendChild(x); m.appendChild(fb);
     }
     m.appendChild(dashboard());
+    m.appendChild(projectsPanel());
     var lh = el("div", "list-h"); lh.appendChild(el("h2", null, S.focus ? focusLabel() : (S.view === "board" ? "Leads" : "All leads")));
     if (S.focus) { var ch = el("button", "chip", "Showing " + plural(list.length, "lead") + " · Clear filter ×"); ch.type = "button"; var g0 = GROUPS.find(function (x) { return x.id === S.focus; }); if (g0) ch.style.borderColor = g0.c; ch.addEventListener("click", function () { setFocus(""); }); lh.appendChild(ch); }
     m.appendChild(lh);
@@ -1899,6 +1958,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   $("#v-board").addEventListener("click", function () { setView("board"); });
   $("#v-list").addEventListener("click", function () { setView("list"); });
   try { if (localStorage.getItem("hq_dash") === "0") S.dash = false; } catch (e) {}
+  S.proj = true; try { if (localStorage.getItem("hq_proj") === "0") S.proj = false; } catch (e) {}
   try { if (localStorage.getItem("hq_view") === "list") { S.view = "list"; $("#v-board").setAttribute("aria-pressed", "false"); $("#v-list").setAttribute("aria-pressed", "true"); } } catch (e) {}
   load();
 })();
