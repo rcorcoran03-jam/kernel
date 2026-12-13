@@ -630,6 +630,19 @@ var SAMPLE_BRIEF = {
   }
 
   function say(msg, bad) { status.textContent = msg; status.style.color = bad ? "#B3541E" : ""; }
+  // After a failure, point at the inquiry form that already holds their answers.
+  function sayFailed(msg) {
+    say(msg, true);
+    if (!updateCarry()) return;
+    var go = document.createElement("a");
+    go.href = "#inquiry"; go.textContent = "Send my answers to Kernel \u2193"; go.style.display = "block"; go.style.marginTop = ".5em";
+    go.addEventListener("click", function (e) {
+      e.preventDefault();
+      document.getElementById("inquiry").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      var n = document.getElementById("inq-name"); if (n) n.focus({ preventScroll: true });
+    });
+    status.appendChild(go);
+  }
 
   function runLive() {
     var f = form.elements;
@@ -650,7 +663,7 @@ var SAMPLE_BRIEF = {
     var label = submitBtn.textContent; submitBtn.textContent = "Scanning\u2026";
     say("Your scan has started. This usually takes two to four minutes, so please keep this page open.");
     var prog = startProgress();
-    var fail = "Your answers are saved in the conversation form below, so nothing is lost.";
+    var fail = "Your answers are saved in the Start a conversation form, so nothing is lost.";
     function done() { prog.stop(); submitBtn.textContent = label; submitBtn.disabled = false; submitBtn.removeAttribute("aria-busy"); if (window.turnstile) try { window.turnstile.reset("#scan-turnstile"); } catch (e) {} }
     function post(url, body) {
       return fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
@@ -660,7 +673,7 @@ var SAMPLE_BRIEF = {
       if (d.status === "ready" && d.brief) { prog.stage("done"); say("Your brief is ready below. Treat it as a first draft: check each point against what you know."); showBrief(d.brief, payload); }
       else if (d.status === "queued") { prog.stage("done"); say(d.message || "Your scan is done. It's with Kernel for a quick review, and we'll email your brief."); }
       else if (d.status === "invalid") say((d.errors || ["Please check the form."]).join(" "), true);
-      else say((d.message || "Something went wrong running the scan. " + fail) + (d.code ? " (code: " + d.code + ")" : ""), true);
+      else sayFailed((d.message || "Something went wrong running the scan. " + fail) + (d.code ? " (code: " + d.code + ")" : ""));
       done();
     }
     function step(job, tries) {
@@ -671,13 +684,13 @@ var SAMPLE_BRIEF = {
         finish(d);
       }).catch(function () {
         if (tries < 2) { setTimeout(function () { step(job, tries + 1); }, 3000); return; }
-        say("We lost the connection while the scan was running. If your phone locked or the page closed, that can stop it. " + fail, true); done();
+        sayFailed("We lost the connection while the scan was running. If your phone locked or the page closed, that can stop it. " + fail); done();
       });
     }
     post(SCAN_ENDPOINT, payload).then(function (d) {
       if (d.status === "started") step({ id: d.id, key: d.key, next: d.next }, 0);
       else finish(d);
-    }).catch(function () { say("We couldn't reach the scan. " + fail, true); done(); });
+    }).catch(function () { sayFailed("We couldn't reach the scan. " + fail); done(); });
   }
 
   function startProgress() {

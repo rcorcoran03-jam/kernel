@@ -84,5 +84,5 @@ export function errorBody(err) {
   // The code names the cause (key, billing, model, rate, outage...) without
   // exposing the API's own message to visitors.
   const code = known ? (err.cause || err.kind) : "unknown";
-  return [{ status: "error", retry: code !== "key" && code !== "billing" && code !== "model", code, message: "Something went wrong running the scan. Your answers are still saved below, so you can send them with an inquiry." }, 500];
+  return [{ status: "error", retry: code !== "key" && code !== "billing" && code !== "model", code, message: "Something went wrong running the scan. Your answers are saved in the Start a conversation form on this page, so you can send them to us there." }, 500];
 }
