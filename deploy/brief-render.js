@@ -47,9 +47,9 @@
   }
   function proofFig(pf, opts, big) {
     var f = el("figure", "kb-proof" + (big ? " is-big" : ""));
-    var b = el("button", "kb-proof-img"); b.type = "button"; b.setAttribute("aria-label", "See " + pf.name + " full size");
+    var b = el("button", "kb-proof-img"); b.type = "button"; b.setAttribute("aria-label", "Expand the " + pf.name + " screenshot");
     var img = el("img"); img.loading = "lazy"; img.src = shotSrc(pf, opts); img.alt = pf.name + ", shown with sample data"; b.appendChild(img);
-    b.appendChild(el("span", "kb-proof-zoom kb-m", "See it"));
+    var z = el("span", "kb-proof-zoom", "+"); z.setAttribute("aria-hidden", "true"); b.appendChild(z);
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); lightbox(pf, opts); });
     f.appendChild(b);
     var cap = el("figcaption"); cap.appendChild(el("span", "kb-m", "Built before")); cap.appendChild(document.createTextNode(" " + pf.name));
