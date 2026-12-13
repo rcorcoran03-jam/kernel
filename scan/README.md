@@ -58,7 +58,7 @@ All the website-reading stages treat page text as content to describe, never as 
 6. **Check the settings in `wrangler.toml`:**
    - `ALLOWED_ORIGIN`: your live site address
    - `MAX_SCANS_PER_IP_PER_DAY` and `MAX_SCANS_PER_DAY`
-   - `SCAN_MODEL`
+   - `SCAN_RESEARCH_MODEL`, `SCAN_WRITER_MODEL` and their effort levels (see "Models" below)
 7. **Test before switching on** (see below).
 8. **Switch on:**
    - Set `SCAN_ENABLED = "true"` in `wrangler.toml`.
@@ -108,7 +108,27 @@ If you would rather send from the main domain, verify `kernel-collective.com` in
 
 Each scan makes four Claude calls. The first two read web pages, which count as input tokens, and the second also runs web searches. Anthropic currently bills web search at $10 per 1,000 searches, on top of token costs, and web fetch at token cost only. Stage 1 is capped at 6 page fetches, and stage 2 at 5 searches and 6 fetches. The daily caps in `wrangler.toml` bound total spend. Check real costs in the Anthropic console after your first test runs, before raising the limits.
 
-To lower costs, set `SCAN_RESEARCH_MODEL` to a smaller model for stages 1 and 2, and keep `SCAN_WRITER_MODEL` on a stronger one.
+## Models (December 2026)
+
+- Stages 1 and 2 (reading the site, researching peers) run on `SCAN_RESEARCH_MODEL`, Claude Sonnet 5.5 at `medium` effort.
+- Stages 3 and 4 (writing and reviewing the brief) run on `SCAN_WRITER_MODEL`, Claude Opus 5.5 at `high` effort. This is where judgment shows in the brief.
+- Every call uses adaptive thinking, the 2026-03-18 web tools (which filter pages before they reach the model, so more useful text fits), and server-side refusal fallbacks (set `SCAN_FALLBACKS = "off"` to turn those off).
+- `SCAN_MODEL` now only sets the model for HQ's Claude actions.
+
+To lower costs, drop `SCAN_WRITER_EFFORT` to `medium`, or set `SCAN_WRITER_MODEL` to `claude-sonnet-5-5`.
+
+## When the scan fails
+
+Open `https://kernel-collective.com/api/hq?check=claude` (signed in to HQ). It makes one tiny call per model and reports `ok`, or a `cause`:
+
+- `key`: the API key is missing, revoked or mistyped. Create a new key at platform.claude.com, then in Cloudflare go to Workers & Pages, kernel, Settings, Variables and Secrets, and replace `ANTHROPIC_API_KEY` (or run `npx wrangler pages secret put ANTHROPIC_API_KEY`). Redeploy so it takes effect.
+- `billing`: the Anthropic account is out of credit or hit its spend limit. Add credit or raise the limit in the Console under Billing.
+- `model`: a model id in `wrangler.toml` is retired or misspelled.
+- `rate` or `outage`: temporary; try again later.
+
+The same check reports `turnstile`: `ok` when Cloudflare accepts `TURNSTILE_SECRET`, `missing` when it isn't set, and `wrong-secret` when it belongs to no widget (every scan fails verification then). Get the secret in Cloudflare under Turnstile, your widget, Settings, and set it the same way as the API key. The scan now refuses to run without it (set `ALLOW_UNGUARDED = "true"` only for local testing), and checks that the token was solved on one of the `ALLOWED_ORIGIN` hosts.
+
+Failed scans also show this code to the visitor ("code: key"), and the full API message is in the function's real-time logs in Cloudflare.
 
 ## Human review (default)
 

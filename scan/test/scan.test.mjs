@@ -4,13 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanInput, normalizeBrief } from "../lib/validate.js";
 import { runScan } from "../lib/pipeline.js";
-import { parseJson } from "../lib/claude.js";
+import { parseJson, upstreamError, checkClaude } from "../lib/claude.js";
 import { onRequestPost } from "../../functions/api/scan.js";
 import { onRequestPost as stepPost } from "../../functions/api/scan-step.js";
 import { onRequestGet as briefGet } from "../../functions/api/brief.js";
 import { onRequestGet as approveGet, onRequestPost as approvePost } from "../../functions/api/brief-approve.js";
 import { briefEmailHtml } from "../lib/notify.js";
 import { onRequestPost as inquiryPost } from "../../functions/api/inquiry.js";
+import { verifyTurnstile, checkTurnstile } from "../lib/guard.js";
 
 const SITE = {
   business_name: "Test Studio", summary: "A pottery studio offering classes.", tools_seen: [{ name: "Squarespace", role: "site", url: "https://teststudio.com/" }],
@@ -93,6 +94,32 @@ test("runScan runs all four stages with the right tools and limits", async () =>
   assert.deepEqual(out.brief.opportunities[0].sources, ["https://teststudio.com/contact"]);
 });
 
+test("research runs on Sonnet, writing and review on Opus at high effort, with current web tools", async () => {
+  const { fetchImpl, calls } = mockClaude([{ json: SITE }, { json: PEERS }, { json: DRAFT }, { json: DRAFT }]);
+  const { input } = cleanInput(validRaw);
+  await runScan(input, { ANTHROPIC_API_KEY: "test" }, { fetchImpl });
+  assert.deepEqual(calls.map((c) => c.model), ["claude-sonnet-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5-5"]);
+  assert.deepEqual(calls.map((c) => c.output_config.effort), ["medium", "medium", "high", "high"]);
+  assert.ok(calls.every((c) => c.thinking.type === "adaptive" && c.fallbacks === "default"));
+  assert.equal(calls[0].tools[0].type, "web_fetch_20260318");
+  assert.ok(calls[1].tools.some((t) => t.type === "web_search_20260318"));
+  assert.ok(calls.every((c) => c.max_tokens >= 16000), "room for thinking as well as the JSON");
+});
+
+test("API failures name their cause", () => {
+  assert.equal(upstreamError(401, '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}').cause, "key");
+  assert.equal(upstreamError(400, '{"error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}').cause, "billing");
+  assert.equal(upstreamError(404, '{"error":{"type":"not_found_error","message":"model: claude-x"}}').cause, "model");
+  assert.equal(upstreamError(529, "").cause, "outage");
+});
+
+test("checkClaude reports an expired key without throwing", async () => {
+  const fetchImpl = async () => new Response('{"error":{"type":"authentication_error","message":"invalid x-api-key"}}', { status: 401 });
+  const r = await checkClaude({ ANTHROPIC_API_KEY: "old" }, "claude-opus-5-5", fetchImpl);
+  assert.equal(r.ok, false);
+  assert.equal(r.cause, "key");
+});
+
 test("runScan follows pause_turn continuations", async () => {
   const { fetchImpl, calls } = mockClaude([
     { stop: "pause_turn", content: [{ type: "server_tool_use", id: "x", name: "web_fetch", input: {} }] },
@@ -119,7 +146,7 @@ test("API refuses when switched off, unguarded, or missing fields", async () => 
   assert.equal(r.status, 422);
   r = await onRequestPost({ request: req(validRaw), env: { SCAN_ENABLED: "true", ANTHROPIC_API_KEY: "k" } });
   const d = await r.json();
-  assert.equal(r.status, 500);
+  assert.equal(r.status, 429, "no Turnstile secret: the live scan fails closed");
   assert.ok(!JSON.stringify(d).includes("k\""), "no secrets leak");
 });
 
@@ -142,7 +169,7 @@ test("API with KV starts a job instead of running everything", async () => {
   const realFetch = globalThis.fetch; globalThis.fetch = fetchImpl;
   try {
     const request = new Request("https://kernel-collective.com/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(validRaw) });
-    const r = await onRequestPost({ request, env: { SCAN_ENABLED: "true", SCAN_KV: kv, ANTHROPIC_API_KEY: "k" } });
+    const r = await onRequestPost({ request, env: { SCAN_ENABLED: "true", SCAN_KV: kv, ANTHROPIC_API_KEY: "k", ALLOW_UNGUARDED: "true" } });
     const d = await r.json();
     assert.equal(d.status, "started");
     assert.ok([...store.keys()].some((k) => k.startsWith("job:")));
@@ -170,7 +197,7 @@ test("stepwise flow: start, one stage per step, review, approve, founder link", 
   const kv = { get: async (k) => store.get(k) || null, put: async (k, v) => store.set(k, v) };
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => { if (String(url).includes("resend.com")) { sent.push(JSON.parse(init.body)); return new Response("{}", { status: 200 }); } return fetchImpl(url, init); };
-  const env = { SCAN_ENABLED: "true", SCAN_KV: kv, ANTHROPIC_API_KEY: "k", RESEND_API_KEY: "r", FROM_EMAIL: "Kernel <scan@x.com>", NOTIFY_EMAIL: "hello@x.com" };
+  const env = { SCAN_ENABLED: "true", SCAN_KV: kv, ANTHROPIC_API_KEY: "k", ALLOW_UNGUARDED: "true", RESEND_API_KEY: "r", FROM_EMAIL: "Kernel <scan@x.com>", NOTIFY_EMAIL: "hello@x.com" };
   const post = (url, body) => new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   try {
     let d = await (await onRequestPost({ request: post("https://k.com/api/scan", validRaw), env })).json();
@@ -233,3 +260,16 @@ function memKV() {
 //   hq/test/api.mjs        the Access gate, including not_configured
 //   hq/test/intake.mjs     a finished scan becoming a lead, idempotently
 //   hq/test/scorecard.mjs  the bonus rule, both directions and halfway
+
+test("Turnstile: siteverify is called, a wrong secret is named, other hosts are refused", async () => {
+  const env = { TURNSTILE_SECRET: "s", ALLOWED_ORIGIN: "https://kernel-collective.com" };
+  const calls = [];
+  const reply = (data) => async (url, init) => { calls.push(String(url)); return new Response(JSON.stringify(data)); };
+  assert.deepEqual(await verifyTurnstile(env, "t", "1.2.3.4", reply({ success: true, hostname: "kernel-collective.com" })), { ok: true });
+  assert.ok(calls[0].endsWith("/turnstile/v0/siteverify"));
+  await assert.rejects(verifyTurnstile(env, "t", "", reply({ success: true, hostname: "evil.example" })));
+  await assert.rejects(verifyTurnstile(env, "t", "", reply({ success: false, "error-codes": ["invalid-input-secret"] })), /set up correctly/);
+  await assert.rejects(verifyTurnstile({}, "t", ""), /isn't set up/);
+  assert.equal((await checkTurnstile(env, reply({ success: false, "error-codes": ["invalid-input-response"] }))).ok, true);
+  assert.equal((await checkTurnstile(env, reply({ success: false, "error-codes": ["invalid-input-secret"] }))).cause, "wrong-secret");
+});

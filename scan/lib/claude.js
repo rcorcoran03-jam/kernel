@@ -5,16 +5,23 @@
 const API_URL = "https://api.anthropic.com/v1/messages";
 const API_VERSION = "2023-06-01";
 
+// The 2026-03-18 web tools filter pages with code before they reach the model,
+// so more of each page's useful text fits in the same token budget. They need a
+// Claude 4.6 or later model, which every model the scan uses is.
 export const TOOLS = {
-  fetch: (opts = {}) => ({ type: "web_fetch_20250910", name: "web_fetch", ...opts }),
-  search: (opts = {}) => ({ type: "web_search_20250305", name: "web_search", ...opts }),
+  fetch: (opts = {}) => ({ type: "web_fetch_20260318", name: "web_fetch", ...opts }),
+  search: (opts = {}) => ({ type: "web_search_20260318", name: "web_search", ...opts }),
 };
+
+// If a safety check declines a request, the API reruns it on a suitable
+// fallback model inside the same call instead of returning nothing.
+const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 /**
  * Call Claude, following server-tool pauses until the turn ends.
  * Returns { text, urls, usage, stopReason }.
  */
-export async function callClaude({ env, model, system, user, tools, maxTokens = 4000, fetchImpl = fetch, maxContinuations = 4 }) {
+export async function callClaude({ env, model, system, user, tools, maxTokens = 4000, effort, fetchImpl = fetch, maxContinuations = 4 }) {
   if (!env.ANTHROPIC_API_KEY) throw new ScanError("config", "ANTHROPIC_API_KEY is not set.");
   const messages = [{ role: "user", content: user }];
   const urls = new Set();
@@ -23,19 +30,25 @@ export async function callClaude({ env, model, system, user, tools, maxTokens = 
   let stopReason = null;
 
   for (let i = 0; i <= maxContinuations; i++) {
-    const body = { model, max_tokens: maxTokens, system, messages };
+    // Thinking is adaptive on every current model; it is set here so the
+    // request reads the same whichever model the env names. Thinking tokens
+    // count toward max_tokens, so callers leave room for them.
+    const body = { model, max_tokens: maxTokens, system, messages, thinking: { type: "adaptive" } };
+    if (effort) body.output_config = { effort };
+    if (env.SCAN_FALLBACKS !== "off") body.fallbacks = "default";
     if (tools && tools.length) body.tools = tools;
-    const res = await fetchImpl(API_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": API_VERSION },
-      body: JSON.stringify(body),
-    });
+    const headers = { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": API_VERSION };
+    if (body.fallbacks) headers["anthropic-beta"] = FALLBACK_BETA;
+    const res = await fetchImpl(API_URL, { method: "POST", headers, body: JSON.stringify(body) });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
-      throw new ScanError("upstream", `Claude API error ${res.status}`, detail.slice(0, 500));
+      throw upstreamError(res.status, detail);
     }
     const data = await res.json();
     stopReason = data.stop_reason;
+    if (stopReason === "refusal") {
+      throw new ScanError("refusal", "Claude declined this request.", JSON.stringify(data.stop_details || {}).slice(0, 300));
+    }
     if (data.usage) {
       usage.input_tokens += data.usage.input_tokens || 0;
       usage.output_tokens += data.usage.output_tokens || 0;
@@ -97,6 +110,34 @@ function matchBrace(t, start) {
     else if (ch === "}") { depth--; if (depth === 0) return i; }
   }
   return -1;
+}
+
+/** Name the cause of a failed API call, so logs and HQ's check say what to fix. */
+export function upstreamError(status, detail = "") {
+  let type = "", message = "";
+  try { const e = JSON.parse(detail).error || {}; type = e.type || ""; message = e.message || ""; } catch (e) { /* not JSON */ }
+  let cause = "unknown";
+  if (status === 401 || type === "authentication_error") cause = "key";            // missing, revoked or mistyped key
+  else if (status === 403 || type === "permission_error") cause = "permission";
+  else if (/credit balance|billing|spend limit|usage limit/i.test(message)) cause = "billing";
+  else if (status === 404 || type === "not_found_error") cause = "model";          // retired or misspelled model id
+  else if (status === 429 || type === "rate_limit_error") cause = "rate";
+  else if (status === 529 || status >= 500 || type === "overloaded_error") cause = "outage";
+  else if (status === 400) cause = "request";
+  const err = new ScanError("upstream", `Claude API error ${status} (${cause})`, `${type} ${message || detail.slice(0, 400)}`.trim());
+  err.status = status; err.cause = cause; err.apiMessage = message;
+  return err;
+}
+
+/** One tiny call to confirm the key, model and billing work. Used by HQ's check. */
+export async function checkClaude(env, model, fetchImpl = fetch) {
+  const t0 = Date.now();
+  try {
+    const r = await callClaude({ env, model, fetchImpl, maxTokens: 1024, effort: "low", system: "Reply with the single word ok.", user: "ping" });
+    return { ok: true, model, ms: Date.now() - t0, reply: r.text.trim().slice(0, 20) };
+  } catch (err) {
+    return { ok: false, model, ms: Date.now() - t0, status: err.status || null, cause: err.cause || err.kind || "unknown", message: err.apiMessage || err.message };
+  }
 }
 
 export class ScanError extends Error {

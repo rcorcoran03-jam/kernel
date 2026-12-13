@@ -6,7 +6,7 @@ export async function onRequestPost({ request, env }) {
   let raw; try { raw = await request.json(); } catch (e) { return json({ status: "error", message: "Couldn't read the request." }, 400); }
   const job = await loadJob(env, raw && raw.id, raw && raw.key);
   if (!job) return json({ status: "error", message: "This scan has expired. Please start a new one." }, 404);
-  if ((job.failures || 0) >= 3) return json({ status: "error", message: "The scan couldn't finish after a few tries. Your answers are saved below, so you can send them with an inquiry." }, 500);
+  if ((job.failures || 0) >= 3) return json({ status: "error", message: "The scan couldn't finish after a few tries. Your answers are saved in the Start a conversation form on this page, so you can send them to us there." }, 500);
   try { return json(await stepJob(env, job)); }
   catch (err) { const [body, status] = errorBody(err); return json(body, status); }
 }
