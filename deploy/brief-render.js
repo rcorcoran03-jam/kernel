@@ -115,14 +115,18 @@
       var s1 = section("A good place to start", "Value ● · Complexity ●");
       var g = el("div", "kb-start");
       top.forEach(function (o) {
+        // head and body are separate rows so a long title in one card
+        // doesn't push its screenshot below the others (rows align via subgrid)
         var c = el("article", "kb-card");
-        c.appendChild(el("span", "kb-m kb-cat", o.category));
-        c.appendChild(el("h5", null, o.title));
-        c.appendChild(el("p", null, o.why));
-        if (o.proof) c.appendChild(proofFig(o.proof, opts));
-        c.appendChild(rates(o, true));
-        if (o.tools.length) c.appendChild(chips(o.tools, 3));
-        var ex = el("p", "kb-exp"); ex.appendChild(el("b", null, "First experiment ")); ex.appendChild(document.createTextNode(o.experiment)); c.appendChild(ex);
+        var hd = el("div", "kb-card-hd"), bd = el("div", "kb-card-bd");
+        hd.appendChild(el("span", "kb-m kb-cat", o.category));
+        hd.appendChild(el("h5", null, o.title));
+        hd.appendChild(el("p", null, o.why));
+        if (o.proof) bd.appendChild(proofFig(o.proof, opts));
+        bd.appendChild(rates(o, true));
+        if (o.tools.length) bd.appendChild(chips(o.tools, 3));
+        var ex = el("p", "kb-exp"); ex.appendChild(el("b", null, "First experiment ")); ex.appendChild(document.createTextNode(o.experiment)); bd.appendChild(ex);
+        c.appendChild(hd); c.appendChild(bd);
         g.appendChild(c);
       });
       s1.appendChild(g);

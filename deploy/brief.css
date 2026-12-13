@@ -43,6 +43,9 @@
 .kb-cat{color:var(--bi)}
 .kb-card h5{font-size:14px;line-height:1.28;color:var(--ink)}
 .kb-card p{font-size:12px;color:var(--ink2)}
+.kb-card-hd,.kb-card-bd{display:flex;flex-direction:column;gap:5px}
+.kb-card-bd{padding-top:3px}
+@supports (grid-template-rows:subgrid){.kb-start .kb-card{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:5px}}
 .kb-card .kb-exp{margin-top:auto !important;border-top:1px dashed var(--rule);padding-top:5px;color:var(--ink)}
 .kb-card .kb-exp b{font-weight:500;color:var(--g2)}
 /* condensed rows */
