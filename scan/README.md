@@ -126,6 +126,8 @@ Open `https://kernel-collective.com/api/hq?check=claude` (signed in to HQ). It m
 - `model`: a model id in `wrangler.toml` is retired or misspelled.
 - `rate` or `outage`: temporary; try again later.
 
+The same check reports `turnstile`: `ok` when Cloudflare accepts `TURNSTILE_SECRET`, `missing` when it isn't set, and `wrong-secret` when it belongs to no widget (every scan fails verification then). Get the secret in Cloudflare under Turnstile, your widget, Settings, and set it the same way as the API key. The scan now refuses to run without it (set `ALLOW_UNGUARDED = "true"` only for local testing), and checks that the token was solved on one of the `ALLOWED_ORIGIN` hosts.
+
 Failed scans also show this code to the visitor ("code: key"), and the full API message is in the function's real-time logs in Cloudflare.
 
 ## Human review (default)

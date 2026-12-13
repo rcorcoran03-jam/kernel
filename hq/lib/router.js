@@ -6,6 +6,7 @@ import { board, stages, detail, create, update } from './leads.js';
 import { readBrief, sendBrief, verifyLink, recordOpen } from './brief.js';
 import { assist } from './ai.js';
 import { checkClaude } from '../../scan/lib/claude.js';
+import { checkTurnstile } from '../../scan/lib/guard.js';
 import { models as scanModels } from '../../scan/lib/pipeline.js';
 import { addNote } from './events.js';
 import { mailStatus, startConnect, syncMailbox, unassignedThreads, assignThread,
@@ -101,7 +102,8 @@ export async function respond({ method, search = '', body = {}, db, env = {}, re
         const m = scanModels(env);
         const keySet = !!env.ANTHROPIC_API_KEY;
         const results = keySet ? await Promise.all([...new Set([m.research, m.writer])].map((model) => checkClaude(env, model, fetchImpl))) : [];
-        return { status: 200, body: { status: 'ok', keySet, scanEnabled: env.SCAN_ENABLED === 'true', results } };
+        const turnstile = await checkTurnstile(env, fetchImpl);
+        return { status: 200, body: { status: 'ok', keySet, scanEnabled: env.SCAN_ENABLED === 'true', results, turnstile } };
       }
       const id = new URLSearchParams(search).get('id');
       if (id) {
