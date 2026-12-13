@@ -26,7 +26,7 @@ var SAMPLE_BRIEF = {
    "top": true,
    "category": "Admin & Operations",
    "title": "Close each day as it happens, not at month end",
-   "why": "Card, cash, cheque and insurer payments land on different days, so differences surface weeks later when nobody remembers why.",
+   "why": "Card, cash, check and insurer payments land on different days, so differences surface weeks later when nobody remembers why.",
    "prompted": [
     [
      "told",
@@ -77,7 +77,7 @@ var SAMPLE_BRIEF = {
     "name": "Daily close and reconciliation",
     "does": "The day's takings by channel, what has settled and what hasn't, with differences explained before the day is closed.",
     "points": [
-     "Card, cash, cheque and transfers in one view",
+     "Card, cash, check and transfers in one view",
      "Differences need a reason before they close",
      "A reviewer signs off, and the record freezes"
     ],
