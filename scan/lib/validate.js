@@ -1,3 +1,4 @@
+import { buildProof } from "../prompts/kernel-builds.js";
 // Input cleaning and brief validation. Code-level checks run after the model's
 // own review pass, so the page never renders something out of shape.
 
@@ -114,6 +115,7 @@ export function normalizeBrief(raw, evidenceUrls = [], ctx = {}) {
       why: noDash(clip(o.why, 400)),
       prompted,
       build: noDash(clip(o.build, 400)),
+      proof: buildProof(o.kernel_build),
       experiment: noDash(clip(o.experiment, 300)),
       value: rating(o.value),
       complexity: rating(o.complexity || o.effort),

@@ -17,545 +17,584 @@ var TURNSTILE_SITE_KEY = "0x4AAAAAAFrykI24AUmOXZml";  // public Cloudflare Turns
 var SAMPLE_BRIEF = {
  "version": 2,
  "sample": true,
- "business": "Juniper & Clay",
- "summary": "A two-person ceramics studio with classes, private parties and a small online shop. The clearest wins are in how customers arrive, book and pay, and in one place to see the week, not in the making itself.",
- "notes": "",
+ "business": "Linden Family Medicine",
+ "summary": "A two-clinician independent primary care practice with a busy front desk and a dated website. The clearest wins are behind the desk: closing each day cleanly, keeping hours and notices right everywhere, and answering routine email faster, with no patient information in any of it.",
+ "notes": "Fictional practice. Every opportunity here works with totals, settings and routine email only; patient health information stays in the clinic's medical record system.",
  "opportunities": [
   {
-   "id": "intake",
-   "top": true,
-   "category": "Programs & Workflows",
-   "title": "One front door, one record for every customer",
-   "why": "Class questions, party requests and shop messages arrive in three places, so replies slip and no one sees the full history.",
-   "prompted": [
-    [
-     "site",
-     "The contact page offers email, an Instagram DM link and a separate party form."
-    ],
-    [
-     "told",
-     "Class questions arrive by email and get lost between sessions."
-    ]
-   ],
-   "build": "One inquiry form for classes, parties and commissions that creates a customer record, sends an instant reply and lands on a simple board: new, replied, booked.",
-   "experiment": "For two weeks, point every contact link at one form and track how long replies take.",
-   "value": [
-    3,
-    "Touches every new customer, and you named it directly."
-   ],
-   "complexity": [
-    2,
-    "A small build on tools you already use."
-   ],
-   "tools": [
-    [
-     "Squarespace Forms",
-     "have"
-    ],
-    [
-     "Customer record",
-     "build"
-    ],
-    [
-     "Reply templates",
-     "write"
-    ]
-   ],
-   "needs": [
-    "One channel chosen as official"
-   ],
-   "obstacles": [
-    "Old links and DMs keep arriving for a while"
-   ],
-   "sources": [],
-   "validate": [
-    "Inquiries per week",
-    "Time to first reply"
-   ]
-  },
-  {
-   "id": "pay",
-   "top": true,
-   "category": "Programs & Workflows",
-   "title": "Book and pay in one step, deposits included",
-   "why": "Chasing party deposits costs time and goodwill. The fix starts with a clear policy, not AI.",
-   "prompted": [
-    [
-     "site",
-     "The parties page says to email to book, with no deposit step."
-    ],
-    [
-     "told",
-     "Chasing party deposits is a recurring drain."
-    ]
-   ],
-   "build": "Booking that takes a deposit or full payment at the moment someone books, applies your own discounts, and keeps every payment, refund and balance in one ledger.",
-   "experiment": "Send a deposit link with the next five party bookings and see how many confirm without a reminder.",
-   "value": [
-    3,
-    "Money arrives sooner and no one has to ask."
-   ],
-   "complexity": [
-    2,
-    "Payment setup plus a written policy."
-   ],
-   "tools": [
-    [
-     "Square",
-     "have"
-    ],
-    [
-     "Online checkout",
-     "add"
-    ],
-    [
-     "Deposit and refund policy",
-     "write"
-    ]
-   ],
-   "needs": [
-    "A written deposit and cancellation policy"
-   ],
-   "obstacles": [
-    "Some regulars will still want to pay in person"
-   ],
-   "sources": [],
-   "validate": [
-    "Days from booking to deposit",
-    "Late cancellations"
-   ]
-  },
-  {
-   "id": "today",
+   "id": "close",
    "top": true,
    "category": "Admin & Operations",
-   "title": "A Today view: who needs a reply, what's due, what's running low",
-   "why": "The week lives in memory: deposits outstanding, class rosters, clay and glaze running low.",
+   "title": "Close each day as it happens, not at month end",
+   "why": "Card, cash, cheque and insurer payments land on different days, so differences surface weeks later when nobody remembers why.",
    "prompted": [
     [
      "told",
-     "Remembering to restock the shop slips during busy weeks."
+     "The office manager reconciles the month in one long evening and some differences never get explained."
     ],
     [
      "hyp",
-     "With inquiries and payments in one record, the daily list can assemble itself."
+     "Card batches likely settle a day or two after the visit, which makes the daily total look wrong."
     ]
    ],
-   "build": "One screen each morning with unanswered inquiries, balances due, this week's rosters and stock below a level you set. You work down it; nothing goes out without you.",
-   "experiment": "For two weeks, write the list by hand each Monday and note what you wish it had caught.",
+   "build": "A daily close screen: takings by channel, what has settled and what is still on its way, and a reason required for any difference before a reviewer signs off.",
+   "experiment": "For two weeks, write down each day's expected total by channel and check it against what lands.",
    "value": [
     3,
-    "Fewer dropped balls and more headspace."
+    "Touches money every day, and you named the month-end evening directly."
    ],
    "complexity": [
     2,
-    "Builds on the customer record above."
+    "No patient data needed; it works from totals."
    ],
    "tools": [
     [
-     "Today view",
+     "QuickBooks",
+     "have"
+    ],
+    [
+     "Daily close",
      "build"
     ],
     [
-     "Google Sheets",
-     "have"
+     "Difference reasons",
+     "write"
     ]
    ],
    "needs": [
-    "Inquiries and payments in one place first"
+    "Who reviews, and by when"
    ],
    "obstacles": [
-    "Only as good as the records behind it"
+    "Card batches that settle late make the first weeks noisy"
    ],
    "sources": [],
    "validate": [
-    "Missed follow-ups per week"
-   ]
+    "How many channels you actually take",
+    "Hours spent at month end today"
+   ],
+   "proof": {
+    "id": "daily-close",
+    "name": "Daily close and reconciliation",
+    "does": "The day's takings by channel, what has settled and what hasn't, with differences explained before the day is closed.",
+    "points": [
+     "Card, cash, cheque and transfers in one view",
+     "Differences need a reason before they close",
+     "A reviewer signs off, and the record freezes"
+    ],
+    "shot": "/assets/builds/daily-close.webp"
+   }
   },
   {
-   "id": "choose",
+   "id": "hours",
+   "top": true,
+   "category": "Products & Offerings",
+   "title": "Change hours, phone and notices once, everywhere",
+   "why": "Your hours appear on four pages and Google, and a closure notice means editing each one, so the site drifts out of date.",
+   "prompted": [
+    [
+     "site",
+     "Hours are listed on the home, contact and providers pages, and two of them disagree."
+    ],
+    [
+     "told",
+     "Patients still call about a flu clinic that ended last month."
+    ]
+   ],
+   "build": "Front-desk settings for accepting new patients, hours, phone and a notice bar, published to every page and to Google's structured data at once, with a log of who changed what.",
+   "experiment": "List every place your hours appear today, including Google, and time how long one change takes.",
+   "value": [
+    3,
+    "Every patient sees it, and wrong hours cost calls."
+   ],
+   "complexity": [
+    1,
+    "Part of the new site build; no patient data involved."
+   ],
+   "tools": [
+    [
+     "Squarespace",
+     "have"
+    ],
+    [
+     "Settings page",
+     "build"
+    ],
+    [
+     "Notice wording",
+     "write"
+    ]
+   ],
+   "needs": [
+    "One person who owns the notice bar"
+   ],
+   "obstacles": [
+    "Old listings elsewhere keep the old hours"
+   ],
+   "sources": [],
+   "validate": [
+    "Which listings you control"
+   ],
+   "proof": {
+    "id": "site-content",
+    "name": "Client-editable site content",
+    "does": "The owner edits hours, prices, copy and listings from the back office, with a live preview, without calling anyone.",
+    "points": [
+     "Edit and publish with a live preview",
+     "Website inquiries land as records",
+     "Every change logged"
+    ],
+    "shot": "/assets/builds/site-content.webp"
+   }
+  },
+  {
+   "id": "inbox",
+   "top": true,
+   "category": "Programs & Workflows",
+   "title": "Draft replies to routine email inside the thread",
+   "why": "Most messages to the front desk ask the same few things, and each reply is typed from scratch between phone calls.",
+   "prompted": [
+    [
+     "told",
+     "The front desk answers the same questions about new-patient forms, parking and hours every day."
+    ],
+    [
+     "hyp",
+     "Many of these could be answered from information already on the site."
+    ]
+   ],
+   "build": "Reply drafts written inside the email thread from your own answers and the site's current settings; the front desk reads, edits and approves each one. No health details are stored in the drafts.",
+   "experiment": "Tag a week of front-desk email by topic and count the five most common.",
+   "value": [
+    2,
+    "Saves minutes many times a day at the busiest desk."
+   ],
+   "complexity": [
+    2,
+    "Needs a clear line on what email may and may not contain."
+   ],
+   "tools": [
+    [
+     "Gmail",
+     "have"
+    ],
+    [
+     "Reply drafts",
+     "build"
+    ],
+    [
+     "Answer library",
+     "write"
+    ]
+   ],
+   "needs": [
+    "A written list of approved answers"
+   ],
+   "obstacles": [
+    "Messages that include health details must stay out"
+   ],
+   "sources": [],
+   "validate": [
+    "Share of email that is routine"
+   ],
+   "proof": {
+    "id": "inbox",
+    "name": "In-thread reply drafting",
+    "does": "Drafts a reply inside the email thread from the customer's record and history; a person edits, approves and sends it.",
+    "points": [
+     "Lives next to the Gmail you already use",
+     "Nothing sends until a person approves it",
+     "Every sent message is logged on the record"
+    ],
+    "shot": "/assets/builds/inbox.webp"
+   }
+  },
+  {
+   "id": "bills",
+   "top": false,
+   "category": "Admin & Operations",
+   "title": "Supplier bills entered by one person, approved by another",
+   "why": "Bills arrive by mail and email and are paid when someone notices them, so late fees and double payments both happen.",
+   "prompted": [
+    [
+     "told",
+     "A linen invoice was paid twice last spring."
+    ]
+   ],
+   "build": "A bills list where the front desk enters each bill and the owner approves it, with due dates surfaced and approved bills locked.",
+   "experiment": "Keep one folder for every bill for a month and note who paid each.",
+   "value": [
+    2,
+    "Fewer surprises, clearer cash."
+   ],
+   "complexity": [
+    1,
+    "Small, and separate from patient systems."
+   ],
+   "tools": [
+    [
+     "QuickBooks",
+     "have"
+    ],
+    [
+     "Bills with approval",
+     "build"
+    ]
+   ],
+   "needs": [
+    "Who approves, and the limit"
+   ],
+   "obstacles": [
+    "Bills that arrive only on paper"
+   ],
+   "sources": [],
+   "validate": [
+    "Bills per month"
+   ],
+   "proof": {
+    "id": "bills",
+    "name": "Bills with approval",
+    "does": "Supplier bills entered by one person and approved by another, with who approved what kept on record.",
+    "points": [
+     "Front desk enters, owner approves",
+     "Approved bills can't be quietly changed",
+     "Due dates surface before they're late"
+    ],
+    "shot": "/assets/builds/bills.webp"
+   }
+  },
+  {
+   "id": "monthend",
+   "top": false,
+   "category": "Admin & Operations",
+   "title": "Hand the accountant one clean file each month",
+   "why": "The accountant asks the same questions every month because differences and missing references are found too late.",
+   "prompted": [
+    [
+     "told",
+     "Our accountant spends the first week of each month emailing us questions."
+    ]
+   ],
+   "build": "A month-end checklist that shows what is still open, and one export with totals by category and day and a reason for every difference.",
+   "experiment": "Ask the accountant which three questions they ask most and what file would answer them.",
+   "value": [
+    2,
+    "Shorter month ends and a happier accountant."
+   ],
+   "complexity": [
+    1,
+    "Builds on the daily close."
+   ],
+   "tools": [
+    [
+     "Month-end handoff",
+     "build"
+    ]
+   ],
+   "needs": [
+    "The accountant's preferred format"
+   ],
+   "obstacles": [
+    "Depends on the daily close being used"
+   ],
+   "sources": [],
+   "validate": [
+    "The accountant's format"
+   ],
+   "proof": {
+    "id": "month-end",
+    "name": "Month-end handoff",
+    "does": "A month-end checklist and one export for the accountant, with every difference explained.",
+    "points": [
+     "See what's still outstanding",
+     "Totals by category and day",
+     "One file for the accountant"
+    ],
+    "shot": "/assets/builds/month-end.webp"
+   }
+  },
+  {
+   "id": "roles",
+   "top": false,
+   "category": "Admin & Operations",
+   "title": "Give each person exactly the access they need",
+   "why": "Everyone shares one login to the website and payment tools, so there is no record of who changed what.",
+   "prompted": [
+    [
+     "hyp",
+     "Small practices often share logins; worth confirming."
+    ]
+   ],
+   "build": "Owner, manager, front desk and read-only roles, checked on the server, with every change kept in a log that shows who, when and what it was before.",
+   "experiment": "List every shared login and who uses it.",
+   "value": [
+    2,
+    "Safer, and answers 'who changed that?' in seconds."
+   ],
+   "complexity": [
+    1,
+    "Part of the back office from day one."
+   ],
+   "tools": [
+    [
+     "Roles and permissions",
+     "build"
+    ],
+    [
+     "Change log",
+     "build"
+    ]
+   ],
+   "needs": [
+    "Who should see money"
+   ],
+   "obstacles": [
+    "Habit of sharing passwords"
+   ],
+   "sources": [],
+   "validate": [
+    "How many people need access"
+   ],
+   "proof": {
+    "id": "roles",
+    "name": "Roles and permissions",
+    "does": "Owner, manager, staff and read-only roles, so each person sees and changes only what they should.",
+    "points": [
+     "Clear yes and no per role",
+     "Checked on the server, not just hidden",
+     "Every change recorded with who made it"
+    ],
+    "shot": "/assets/builds/roles.webp"
+   }
+  },
+  {
+   "id": "brand",
    "top": false,
    "category": "Products & Offerings",
-   "title": "Help visitors choose the right class before they email",
-   "why": "The same questions repeat because the site doesn't answer them yet.",
+   "title": "A rebrand that feels like the neighborhood clinic you are",
+   "why": "The site looks like a template and does not say what makes a small, independent practice different from the systems nearby.",
    "prompted": [
     [
      "site",
-     "Six class types are listed with no guidance on level or time."
+     "The home page leads with stock photography and a generic tagline."
     ],
     [
-     "told",
-     "You answer the same class questions again and again."
+     "peer",
+     "A peer practice leads with its doctors' names and how long they have served the neighborhood."
     ]
    ],
-   "build": "A short class guide, written from real customer questions, that points each visitor to the right class and answers the rest up front.",
-   "experiment": "Turn the five most-asked questions into a comparison table on the classes page.",
-   "value": [
-    3,
-    "Cuts repeat email and could lift bookings."
-   ],
-   "complexity": [
-    1,
-    "Mostly writing and page structure."
-   ],
-   "tools": [
-    [
-     "Class guide page",
-     "build"
-    ],
-    [
-     "Answers from real questions",
-     "write"
-    ]
-   ],
-   "needs": [
-    "Your 20 most common questions"
-   ],
-   "obstacles": [
-    "Class details change each season"
-   ],
-   "sources": [],
-   "validate": [
-    "Which questions come up most"
-   ]
-  },
-  {
-   "id": "forms",
-   "top": false,
-   "category": "Programs & Workflows",
-   "title": "Forms and waivers signed once and kept on file",
-   "why": "Clay, kilns and kids' parties usually call for signed waivers, and paper copies are hard to find later.",
-   "prompted": [
-    [
-     "hyp",
-     "Private parties likely need a signed waiver from each guest's adult."
-    ]
-   ],
-   "build": "Online forms with e-signature, attached to each booking, with a reminder for anything still unsigned. The exact text signed is saved with the date.",
-   "experiment": "Move the current waiver to an online form for one month of parties.",
+   "build": "A brand and site refresh built around the practice's own story and landmarks, with a mark, palette and signage that carry from the website to the front desk.",
+   "experiment": "Ask five long-time patients why they stay, in their own words.",
    "value": [
     2,
-    "Less paper and a clear record if something happens."
+    "Helps new patients choose you over a large system."
    ],
    "complexity": [
-    1,
-    "Simple setup once the waiver text is final."
+    2,
+    "Needs decisions on name, mark and photography."
    ],
    "tools": [
     [
-     "E-signature forms",
-     "add"
+     "Squarespace",
+     "have"
     ],
     [
-     "Waiver text",
+     "Brand kit",
      "write"
+    ],
+    [
+     "New site",
+     "build"
     ]
    ],
    "needs": [
-    "Final waiver text, ideally reviewed"
+    "Photos of the real building and team"
    ],
    "obstacles": [
-    "Walk-in guests who skip the form"
+    "Changing signage takes longer than the site"
    ],
    "sources": [],
    "validate": [
-    "Unsigned forms on party day"
-   ]
+    "What patients say about the practice"
+   ],
+   "proof": null
   },
   {
-   "id": "sources",
+   "id": "prepare",
    "top": false,
    "category": "Products & Offerings",
-   "title": "Know which posts, flyers and partners fill classes",
-   "why": "Promotion happens on Instagram, flyers and the newsletter, with no way to see which one leads to a booking.",
+   "title": "A 'prepare for your visit' page that answers the calls before they happen",
+   "why": "New patients call to ask what to bring, where to park and which forms to fill, which ties up the phone line.",
    "prompted": [
-    [
-     "site",
-     "Instagram and a newsletter signup are linked from every page."
-    ],
-    [
-     "hyp",
-     "No booking form asks how people heard about the studio."
-    ]
-   ],
-   "build": "Tagged links and QR codes per channel, plus a 'how did you hear about us' question, feeding the customer record and a simple monthly report.",
-   "experiment": "Add the question to the booking form for one month and tally the answers.",
-   "value": [
-    2,
-    "Puts promotion time where it pays off."
-   ],
-   "complexity": [
-    1,
-    "Small changes to forms and links."
-   ],
-   "tools": [
-    [
-     "Tagged links and QR codes",
-     "build"
-    ],
-    [
-     "Newsletter tool",
-     "have"
-    ]
-   ],
-   "needs": [
-    "A short list of channels you actually use"
-   ],
-   "obstacles": [
-    "People forget where they first heard"
-   ],
-   "sources": [],
-   "validate": [
-    "Bookings by channel"
-   ]
-  },
-  {
-   "id": "shop",
-   "top": false,
-   "category": "Admin & Operations",
-   "title": "Connect the shop so sales and stock sit with everything else",
-   "why": "Shop sales and class bookings live in separate systems, so customer history and restocking are guesswork.",
-   "prompted": [
-    [
-     "site",
-     "The online shop runs separately from class booking."
-    ],
     [
      "told",
-     "Remembering to restock the shop slips during busy weeks."
-    ]
-   ],
-   "build": "Connect the existing shop to the studio record so purchases join each customer's history and low stock shows up on the Today view. The shop keeps handling checkout.",
-   "experiment": "Export last quarter's shop orders and match them to class customers by email.",
-   "value": [
-    2,
-    "Shows who your regulars really are."
-   ],
-   "complexity": [
-    2,
-    "Depends on what the shop can export or connect."
-   ],
-   "tools": [
-    [
-     "Shop platform",
-     "have"
+     "Most new-patient calls are about forms and parking."
     ],
     [
-     "Shop connection",
-     "build"
+     "site",
+     "There is no page about what to expect at a first visit."
     ]
    ],
-   "needs": [
-    "One booking tool as the source of truth"
-   ],
-   "obstacles": [
-    "Customers using different emails in each place"
-   ],
-   "sources": [],
-   "validate": [
-    "Repeat customers across shop and classes"
-   ]
-  },
-  {
-   "id": "playbook",
-   "top": false,
-   "category": "Admin & Operations",
-   "title": "A studio playbook a new helper can learn in an afternoon",
-   "why": "Class-day setup and party hosting live in the founders' heads, which makes it hard to bring on help.",
-   "prompted": [
-    [
-     "hyp",
-     "A two-person studio taking more parties will need helpers who can run setup alone."
-    ]
-   ],
-   "build": "Short how-to guides and screen walkthroughs for class-day setup, party hosting and the studio tools, written as each piece is built.",
-   "experiment": "Record one class-day setup on your phone and turn it into a one-page checklist.",
+   "build": "One page on what to bring, parking, forms and what happens at a first visit, kept current from the same front-desk settings.",
+   "experiment": "Track the topic of every new-patient call for one week.",
    "value": [
     2,
-    "Makes it possible to step away."
+    "Fewer calls, calmer first visits."
    ],
    "complexity": [
     1,
-    "Writing and short recordings."
+    "Writing more than building."
    ],
    "tools": [
     [
-     "Playbook",
+     "Visit guide",
      "write"
-    ],
-    [
-     "Walkthrough videos",
-     "build"
     ]
    ],
    "needs": [
-    "An hour of your time per guide"
+    "Final form list"
    ],
    "obstacles": [
-    "Guides go stale if no one owns them"
+    "Forms that change by insurer"
    ],
    "sources": [],
    "validate": [
-    "Questions from new helpers"
-   ]
+    "Calls per week about forms"
+   ],
+   "proof": null
   }
  ],
  "foundations": [
   {
-   "item": "A written deposit and cancellation policy",
-   "for": "booking and payment"
+   "item": "A clear line on what the back office may and may not hold",
+   "for": "every build here"
   },
   {
-   "item": "Your 20 most common customer questions",
-   "for": "class guide"
+   "item": "Who reviews the daily close, and by when",
+   "for": "daily close, month end"
   },
   {
-   "item": "One booking tool as the source of truth",
-   "for": "customer record, Today view"
+   "item": "A written list of approved answers",
+   "for": "reply drafts"
   },
   {
-   "item": "A simple stock list with reorder levels",
-   "for": "Today view, shop"
+   "item": "One person who owns hours and notices",
+   "for": "settings, visit guide"
   }
  ],
  "pitfalls": [
-  "Switching every contact channel at once; move one, then the next.",
-  "Connecting the shop before the customer record is settled.",
-  "Letting AI send replies unreviewed in the first month.",
-  "Automating reminders before the class process is written down."
+  "Letting health details creep into email drafts or notes; design the boundary first.",
+  "Automating replies before the approved answers are written down.",
+  "Rebranding the site before the hours and phone settings are settled.",
+  "Switching bookkeeping and the daily close in the same month."
  ],
  "inspiration": {
   "themes": [
    {
-    "theme": "A reason to come back",
-    "detail": "Both studios turn a first class into a habit with a pass or a series.",
+    "theme": "The doctors are the brand",
+    "detail": "Both practices lead with their clinicians' names and years in the neighborhood.",
     "peers": [
-     "Kiln House",
-     "Moss Street Pottery"
+     "Elm Street Family Practice",
+     "Riverbend Primary Care"
     ],
-    "opportunity": "choose"
+    "opportunity": "brand"
    },
    {
-    "theme": "The season is planned",
-    "detail": "Gift cards and holiday sales go to their email list first, weeks ahead.",
+    "theme": "Answers before the phone rings",
+    "detail": "Each has a first-visit page that covers forms, parking and what to bring.",
     "peers": [
-     "Moss Street Pottery"
+     "Riverbend Primary Care"
     ],
-    "opportunity": "sources"
-   },
-   {
-    "theme": "Choosing is easy",
-    "detail": "Classes are grouped by level with clear time commitments.",
-    "peers": [
-     "Kiln House"
-    ],
-    "opportunity": "choose"
+    "opportunity": "prepare"
    }
   ],
   "profiles": [
    {
-    "name": "Kiln House",
+    "name": "Elm Street Family Practice",
     "url": "",
     "origin": "named_by_founder",
-    "moat": "A members' studio pass that gives regulars a reason to return every week.",
+    "moat": "Three decades in one neighborhood, and it says so on every page.",
     "offers": [
      [
-      "Wheel and hand-building classes",
+      "Family medicine",
       "seen"
      ],
      [
-      "Open studio time",
+      "Same-week appointments",
       "seen"
      ]
     ],
     "programs": [
      [
-      "Monthly membership",
-      "seen"
-     ],
-     [
-      "Six-week series",
+      "Annual wellness visits",
       "seen"
      ]
     ],
     "strategy": [
      [
-      "Community of regulars",
+      "Continuity with one doctor",
       "inferred"
      ]
     ],
     "sales_tools": [
      [
-      "Intro-class bundle",
-      "seen"
-     ],
-     [
-      "Waitlist",
+      "Accepting new patients badge",
       "seen"
      ]
     ],
     "tech_stack": [
      [
-      "Squarespace",
+      "Patient portal link",
       "seen"
      ],
      [
-      "Acuity Scheduling",
+      "WordPress",
       "inferred"
      ]
     ],
-    "borrow": "A simple returning-student offer after a first class.",
-    "stand_apart": "Private parties; they don't offer them."
+    "borrow": "Put 'accepting new patients' where nobody can miss it.",
+    "stand_apart": "A warmer, more personal brand than theirs."
    },
    {
-    "name": "Moss Street Pottery",
+    "name": "Riverbend Primary Care",
     "url": "",
-    "origin": "named_by_founder",
-    "moat": "A recognizable seasonal gift-card push, promoted to a loyal email list.",
+    "origin": "found_by_search",
+    "moat": "A first visit that feels planned before you arrive.",
     "offers": [
      [
-      "Date-night classes",
+      "Primary care",
       "seen"
      ],
      [
-      "Shop of finished pieces",
+      "Telehealth follow-ups",
       "seen"
      ]
     ],
     "programs": [
      [
-      "Holiday workshops",
+      "New patient orientation",
       "seen"
      ]
     ],
     "strategy": [
      [
-      "Seasonal rhythm",
+      "Reduce phone volume",
       "inferred"
      ]
     ],
     "sales_tools": [
      [
-      "Gift cards",
+      "Prepare for your visit page",
       "seen"
-     ],
-     [
-      "Email-first sales",
-      "inferred"
      ]
     ],
     "tech_stack": [
      [
-      "Shopify",
+      "Online forms",
       "seen"
-     ],
-     [
-      "Mailchimp",
-      "inferred"
      ]
     ],
-    "borrow": "Plan the gift-card season ahead, drafted in your voice.",
-    "stand_apart": "Small classes and a two-person studio feel."
+    "borrow": "A single page that answers first-visit questions.",
+    "stand_apart": "Same-day human answers from a small front desk."
    }
   ]
  }
@@ -737,7 +776,7 @@ var SAMPLE_BRIEF = {
     if (!root || !window.KernelBrief) return;
     window.KernelBrief.render(root, SAMPLE_BRIEF, {
       sample: true, idPrefix: "sb", cta: ["Run your own scan", "#scan-form"], more: ["See the full sample brief", "5 more ideas \u00b7 peers \u00b7 before you build"],
-      input: { website: "juniperandclay.example (fictional)", room: "Creative work", stuck: "Answering the same class questions, chasing party deposits, remembering to restock the shop." }
+      input: { website: "lindenfamilymedicine.example (fictional)", room: "Time with patients", stuck: "Reconciling the month in one long evening, keeping hours right on the website, answering the same front-desk emails." }
     });
   }
   renderSample();

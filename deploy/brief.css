@@ -123,3 +123,25 @@
 .kb-more-sum:hover{background:#EDE5D2}
 .kb-more>.kb-s:last-child{border-bottom:0}
 @media (max-width:640px){.kb-more-sum{flex-wrap:wrap;padding:12px 16px}.kb-more-sum .kb-m{order:3;width:100%}}
+/* built before: a screenshot of a build Kernel has already made */
+.kb-proof{margin:2px 0 0;display:flex;flex-direction:column;gap:3px}
+.kb-proof-img{position:relative;display:block;width:100%;padding:0;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:#1f2a24;cursor:zoom-in;aspect-ratio:16/9}
+.kb-proof-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left;transition:transform .35s ease}
+.kb-proof-img:hover img,.kb-proof-img:focus-visible img{transform:scale(1.04)}
+.kb-proof-zoom{position:absolute;right:6px;bottom:6px;background:rgba(35,48,42,.82);color:#EFEADB;padding:3px 7px;border-radius:999px;font-size:8px !important}
+.kb-proof figcaption{font-size:11.5px;color:var(--ink)}
+.kb-proof figcaption .kb-m{color:var(--bi);margin-right:2px}
+.kb-proof-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start;grid-column:1/-1}
+.kb-lb{position:fixed;inset:0;margin:auto;height:fit-content;max-height:92vh;overflow:auto;border:0;padding:0;border-radius:12px;max-width:min(1100px,94vw);width:100%;background:#FBF8EF;color:#23302A;box-shadow:0 24px 80px rgba(0,0,0,.45);font-family:'DM Sans',sans-serif}
+.kb-lb::backdrop{background:rgba(20,28,24,.72)}
+.kb-lb figure{margin:0;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}
+.kb-lb img{display:block;width:100%;height:100%;max-height:80vh;object-fit:contain;object-position:top;background:#1f2a24}
+.kb-lb figcaption{padding:46px 20px 18px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5}
+.kb-lb figcaption .kb-m{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#7A5C24}
+.kb-lb h5{font-family:'Bitter',serif;font-weight:400;font-size:19px;margin:0}
+.kb-lb p{margin:0;color:#4A564E}
+.kb-lb ul{margin:0;padding-left:16px}
+.kb-lb small{color:#4A564E;font-size:11px;margin-top:auto}
+.kb-lb-x{position:absolute;top:10px;right:10px;border:0;background:rgba(35,48,42,.85);color:#EFEADB;border-radius:999px;padding:5px 11px;font:500 11px 'DM Sans',sans-serif;cursor:pointer}
+@media (max-width:720px){.kb-proof-row,.kb-lb figure{grid-template-columns:1fr}.kb-lb img{max-height:50vh}}
+@media print{.kb-proof-zoom{display:none}.kb-proof-img{aspect-ratio:auto}}
