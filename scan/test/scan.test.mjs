@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanInput, normalizeBrief } from "../lib/validate.js";
 import { runScan } from "../lib/pipeline.js";
-import { parseJson } from "../lib/claude.js";
+import { parseJson, upstreamError, checkClaude } from "../lib/claude.js";
 import { onRequestPost } from "../../functions/api/scan.js";
 import { onRequestPost as stepPost } from "../../functions/api/scan-step.js";
 import { onRequestGet as briefGet } from "../../functions/api/brief.js";
@@ -91,6 +91,32 @@ test("runScan runs all four stages with the right tools and limits", async () =>
   assert.ok(!calls[2].tools && !calls[3].tools, "synthesis and review have no tools");
   assert.equal(out.brief.opportunities.length, 2);
   assert.deepEqual(out.brief.opportunities[0].sources, ["https://teststudio.com/contact"]);
+});
+
+test("research runs on Sonnet, writing and review on Opus at high effort, with current web tools", async () => {
+  const { fetchImpl, calls } = mockClaude([{ json: SITE }, { json: PEERS }, { json: DRAFT }, { json: DRAFT }]);
+  const { input } = cleanInput(validRaw);
+  await runScan(input, { ANTHROPIC_API_KEY: "test" }, { fetchImpl });
+  assert.deepEqual(calls.map((c) => c.model), ["claude-sonnet-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5-5"]);
+  assert.deepEqual(calls.map((c) => c.output_config.effort), ["medium", "medium", "high", "high"]);
+  assert.ok(calls.every((c) => c.thinking.type === "adaptive" && c.fallbacks === "default"));
+  assert.equal(calls[0].tools[0].type, "web_fetch_20260318");
+  assert.ok(calls[1].tools.some((t) => t.type === "web_search_20260318"));
+  assert.ok(calls.every((c) => c.max_tokens >= 16000), "room for thinking as well as the JSON");
+});
+
+test("API failures name their cause", () => {
+  assert.equal(upstreamError(401, '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}').cause, "key");
+  assert.equal(upstreamError(400, '{"error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}').cause, "billing");
+  assert.equal(upstreamError(404, '{"error":{"type":"not_found_error","message":"model: claude-x"}}').cause, "model");
+  assert.equal(upstreamError(529, "").cause, "outage");
+});
+
+test("checkClaude reports an expired key without throwing", async () => {
+  const fetchImpl = async () => new Response('{"error":{"type":"authentication_error","message":"invalid x-api-key"}}', { status: 401 });
+  const r = await checkClaude({ ANTHROPIC_API_KEY: "old" }, "claude-opus-5-5", fetchImpl);
+  assert.equal(r.ok, false);
+  assert.equal(r.cause, "key");
 });
 
 test("runScan follows pause_turn continuations", async () => {

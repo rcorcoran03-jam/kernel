@@ -660,7 +660,7 @@ var SAMPLE_BRIEF = {
       if (d.status === "ready" && d.brief) { prog.stage("done"); say("Your brief is ready below. Treat it as a first draft: check each point against what you know."); showBrief(d.brief, payload); }
       else if (d.status === "queued") { prog.stage("done"); say(d.message || "Your scan is done. It's with Kernel for a quick review, and we'll email your brief."); }
       else if (d.status === "invalid") say((d.errors || ["Please check the form."]).join(" "), true);
-      else say(d.message || "Something went wrong running the scan. " + fail, true);
+      else say((d.message || "Something went wrong running the scan. " + fail) + (d.code ? " (code: " + d.code + ")" : ""), true);
       done();
     }
     function step(job, tries) {

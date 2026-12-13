@@ -7,7 +7,7 @@ export const SITE_OBSERVATIONS_SYSTEM = `You are the first stage of the Kernel O
 Your only job in this stage is to record what a member of the public can see on the business's website. You are an observer, not an analyst.
 
 How to work:
-- Fetch the homepage first. Then fetch up to five more pages from the same site that best show how customers learn, choose, book, buy, or get in touch. Good candidates: services or offerings, pricing, booking or registration, contact, FAQ, about, shop.
+- Fetch the homepage first. Then fetch up to seven more pages from the same site that best show how customers learn, choose, book, buy, or get in touch. Good candidates: services or offerings, pricing, booking or registration, contact, FAQ, about, shop.
 - Only fetch pages on the business's own domain.
 - If a page fails to load or needs JavaScript to show content, note that and move on.
 

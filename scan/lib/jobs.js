@@ -8,7 +8,7 @@ import { leadFromScan } from "../../hq/lib/intake.js";
 
 const KEY = (id) => `job:${id}`;
 const TTL = 60 * 60 * 6;
-const LOCK_MS = 170 * 1000;
+const LOCK_MS = 300 * 1000; // Opus at high effort can take a few minutes on the synthesis stage
 
 export const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -81,5 +81,8 @@ export function errorBody(err) {
   const known = err instanceof ScanError;
   console.error("scan failed", known ? err.kind : "unknown", err.message, known && err.detail ? err.detail : "");
   if (known && ["guard", "limit", "empty"].includes(err.kind)) return [{ status: err.kind === "empty" ? "empty" : "error", message: err.message }, err.kind === "empty" ? 200 : 429];
-  return [{ status: "error", retry: true, message: "Something went wrong running the scan. Your answers are still saved below, so you can send them with an inquiry." }, 500];
+  // The code names the cause (key, billing, model, rate, outage...) without
+  // exposing the API's own message to visitors.
+  const code = known ? (err.cause || err.kind) : "unknown";
+  return [{ status: "error", retry: code !== "key" && code !== "billing" && code !== "model", code, message: "Something went wrong running the scan. Your answers are still saved below, so you can send them with an inquiry." }, 500];
 }

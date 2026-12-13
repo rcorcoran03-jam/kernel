@@ -5,6 +5,8 @@ import { identify } from './access.js';
 import { board, stages, detail, create, update } from './leads.js';
 import { readBrief, sendBrief, verifyLink, recordOpen } from './brief.js';
 import { assist } from './ai.js';
+import { checkClaude } from '../../scan/lib/claude.js';
+import { models as scanModels } from '../../scan/lib/pipeline.js';
 import { addNote } from './events.js';
 import { mailStatus, startConnect, syncMailbox, unassignedThreads, assignThread,
          dismissThread, restoreThread, dismissedThreads } from './mail-sync.js';
@@ -93,6 +95,14 @@ export async function respond({ method, search = '', body = {}, db, env = {}, re
 
   try {
     if (method === 'GET') {
+      // /api/hq?check=claude — one tiny call per model the scan uses, to tell
+      // an expired key from an empty balance or a retired model id.
+      if (new URLSearchParams(search).get('check') === 'claude') {
+        const m = scanModels(env);
+        const keySet = !!env.ANTHROPIC_API_KEY;
+        const results = keySet ? await Promise.all([...new Set([m.research, m.writer])].map((model) => checkClaude(env, model, fetchImpl))) : [];
+        return { status: 200, body: { status: 'ok', keySet, scanEnabled: env.SCAN_ENABLED === 'true', results } };
+      }
       const id = new URLSearchParams(search).get('id');
       if (id) {
         const lead = await detail(db, id);
