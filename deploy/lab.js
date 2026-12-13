@@ -88,7 +88,7 @@ var SAMPLE_BRIEF = {
    "id": "hours",
    "top": true,
    "category": "Products & Offerings",
-   "title": "Change hours, phone and notices once, everywhere",
+   "title": "Change hours and notices once, everywhere",
    "why": "Your hours appear on four pages and Google, and a closure notice means editing each one, so the site drifts out of date.",
    "prompted": [
     [
