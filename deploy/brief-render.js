@@ -49,10 +49,17 @@
     var f = el("figure", "kb-proof" + (big ? " is-big" : ""));
     var b = el("button", "kb-proof-img"); b.type = "button"; b.setAttribute("aria-label", "Expand the " + pf.name + " screenshot");
     var img = el("img"); img.loading = "lazy"; img.src = shotSrc(pf, opts); img.alt = pf.name + ", shown with sample data"; b.appendChild(img);
-    var z = el("span", "kb-proof-zoom", "+"); z.setAttribute("aria-hidden", "true"); b.appendChild(z);
-    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); lightbox(pf, opts); });
+    function openLb(e) { e.preventDefault(); e.stopPropagation(); lightbox(pf, opts); }
+    b.addEventListener("click", openLb);
     f.appendChild(b);
-    var cap = el("figcaption"); cap.appendChild(el("span", "kb-m", "Built before")); cap.appendChild(document.createTextNode(" " + pf.name));
+    var cap = el("figcaption");
+    var lab = el("span", "kb-proof-name"); lab.appendChild(el("span", "kb-m", "Built before")); lab.appendChild(document.createTextNode(" " + pf.name));
+    cap.appendChild(lab);
+    // quiet text control beside the caption; the image itself also opens it
+    var x = el("button", "kb-proof-expand kb-m"); x.type = "button"; x.setAttribute("aria-label", "Expand the " + pf.name + " screenshot");
+    x.innerHTML = '<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M1 4.5V1h3.5M11 7.5V11H7.5M7.5 1H11v3.5M4.5 11H1V7.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Expand';
+    x.addEventListener("click", openLb);
+    cap.appendChild(x);
     f.appendChild(cap);
     return f;
   }
