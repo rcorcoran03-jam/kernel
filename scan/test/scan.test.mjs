@@ -273,3 +273,17 @@ test("Turnstile: siteverify is called, a wrong secret is named, other hosts are 
   assert.equal((await checkTurnstile(env, reply({ success: false, "error-codes": ["invalid-input-response"] }))).ok, true);
   assert.equal((await checkTurnstile(env, reply({ success: false, "error-codes": ["invalid-input-secret"] }))).cause, "wrong-secret");
 });
+
+test("synthesis leans toward Kernel's back-office builds without naming clients", async () => {
+  const { OPPORTUNITY_SYNTHESIS_SYSTEM } = await import("../prompts/opportunity-synthesis.js");
+  const { KERNEL_BUILDS } = await import("../prompts/kernel-builds.js");
+  assert.ok(OPPORTUNITY_SYNTHESIS_SYSTEM.includes("In-thread reply drafting") && OPPORTUNITY_SYNTHESIS_SYSTEM.includes("Records from email"));
+  assert.ok(!/feral|lunisa|woodland|moberg|flight deck|north ventures/i.test(JSON.stringify(KERNEL_BUILDS)), "no client names in what prospects might see");
+});
+
+test("a matched build carries its screenshot; an unknown id carries nothing", () => {
+  const raw = { ...DRAFT, opportunities: [{ ...DRAFT.opportunities[0], kernel_build: "inbox" }, { ...DRAFT.opportunities[1], kernel_build: "made-up" }] };
+  const { brief } = normalizeBrief(raw, [], {});
+  assert.equal(brief.opportunities[0].proof.shot, "/assets/builds/inbox.webp");
+  assert.equal(brief.opportunities[1].proof, null);
+});

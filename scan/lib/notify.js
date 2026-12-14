@@ -56,6 +56,7 @@ export function briefEmailHtml(env, brief, { eyebrow, heading, intro, ctaHref, c
       <div style="margin:6px 0;font-size:11px;color:${INK2}">${dots(o.value[0], BR)} value &nbsp;&nbsp; ${dots(o.complexity[0], G)} complexity</div>
       ${o.tools.length ? `<div>${tools(o)}</div>` : ""}
       ${o.experiment ? `<div style="font-size:12.5px;color:${INK};margin-top:4px"><b>First experiment:</b> ${esc(o.experiment)}</div>` : ""}
+      ${o.proof ? `<div style="margin-top:10px"><img src="${SITE(env)}${esc(o.proof.shot.replace(/\.webp$/, ".jpg"))}" width="480" alt="${esc(o.proof.name)}, shown with sample data" style="display:block;width:100%;max-width:480px;height:auto;border:1px solid #D9D4C4;border-radius:6px"><div style="${mono}font-size:9px;color:${BI};margin-top:5px">Built before &middot; ${esc(o.proof.name)}</div></div>` : ""}
     </td></tr>`;
   const list = (title, items) => items.length ? `<tr><td style="padding:14px 0 4px"><div style="${mono}color:${BI}">${title}</div><ul style="margin:6px 0 0;padding-left:18px;font-size:13px;color:${INK2};line-height:1.55">${items.map((x) => `<li>${x}</li>`).join("")}</ul></td></tr>` : "";
   const insp = brief.inspiration || {};

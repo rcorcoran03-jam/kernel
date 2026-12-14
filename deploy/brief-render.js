@@ -25,11 +25,55 @@
   function field(label, content) { var d = el("div", "kb-f"); d.appendChild(el("b", null, label)); if (typeof content === "string") d.appendChild(el("span", null, content)); else d.appendChild(content); return d; }
   function list(items) { var u = el("ul"); items.forEach(function (x) { u.appendChild(el("li", null, x)); }); return u; }
 
-  function detail(o) {
+  // A build Kernel has already made, shown as it looks in practice. Clicking
+  // the picture opens it full size with what the build includes.
+  function shotSrc(pf, opts) { return (opts && opts.assetBase || "") + pf.shot; }
+  function lightbox(pf, opts) {
+    var dlg = el("dialog", "kb-lb");
+    var fig = el("figure");
+    var img = el("img"); img.src = shotSrc(pf, opts); img.alt = pf.name + ", shown with sample data"; fig.appendChild(img);
+    var cap = el("figcaption");
+    cap.appendChild(el("span", "kb-m", "Kernel has built this"));
+    cap.appendChild(el("h5", null, pf.name));
+    cap.appendChild(el("p", null, pf.does));
+    if (pf.points && pf.points.length) cap.appendChild(list(pf.points));
+    cap.appendChild(el("small", null, "Shown with sample data from a build Kernel made for another small business. Yours is shaped around how you work."));
+    fig.appendChild(cap); dlg.appendChild(fig);
+    var x = el("button", "kb-lb-x", "Close"); x.type = "button"; x.addEventListener("click", function () { dlg.close(); }); dlg.appendChild(x);
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", function () { dlg.remove(); });
+    document.body.appendChild(dlg);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  function proofFig(pf, opts, big) {
+    var f = el("figure", "kb-proof" + (big ? " is-big" : ""));
+    var b = el("button", "kb-proof-img"); b.type = "button"; b.setAttribute("aria-label", "Expand the " + pf.name + " screenshot");
+    var img = el("img"); img.loading = "lazy"; img.src = shotSrc(pf, opts); img.alt = pf.name + ", shown with sample data"; b.appendChild(img);
+    function openLb(e) { e.preventDefault(); e.stopPropagation(); lightbox(pf, opts); }
+    b.addEventListener("click", openLb);
+    f.appendChild(b);
+    var cap = el("figcaption");
+    var lab = el("span", "kb-proof-name"); lab.appendChild(el("span", "kb-m", "Built before")); lab.appendChild(document.createTextNode(" " + pf.name));
+    cap.appendChild(lab);
+    // quiet text control beside the caption; the image itself also opens it
+    var x = el("button", "kb-proof-expand kb-m"); x.type = "button"; x.setAttribute("aria-label", "Expand the " + pf.name + " screenshot");
+    x.innerHTML = '<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M1 4.5V1h3.5M11 7.5V11H7.5M7.5 1H11v3.5M4.5 11H1V7.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Expand';
+    x.addEventListener("click", openLb);
+    cap.appendChild(x);
+    f.appendChild(cap);
+    return f;
+  }
+
+  function detail(o, opts) {
     var d = el("div", "kb-detail");
     var pr = el("ul", "kb-pr"); o.prompted.forEach(function (p) { var li = el("li"); li.appendChild(el("span", "ev " + EV[p[0]][0], EV[p[0]][1])); li.appendChild(document.createTextNode(p[1])); pr.appendChild(li); });
     d.appendChild(field("What prompted it", pr));
     d.appendChild(field("What Kernel could build", o.build));
+    if (o.proof) {
+      var pw = el("div", "kb-proof-row"); pw.appendChild(proofFig(o.proof, opts));
+      if (o.proof.points && o.proof.points.length) pw.appendChild(field("Already built, ready to shape", list(o.proof.points)));
+      d.appendChild(pw);
+    }
     d.appendChild(field("First experiment", o.experiment));
     d.appendChild(field("Value " + o.value[0] + "/3 · Complexity " + o.complexity[0] + "/3", o.value[1] + " " + o.complexity[1]));
     if (o.obstacles.length) d.appendChild(field("Obstacles", list(o.obstacles)));
@@ -65,7 +109,8 @@
     hd.appendChild(hm); root.appendChild(hd);
 
     var st = el("div", "kb-strip kb-m");
-    [[opps.length, opps.length === 1 ? "opportunity" : "opportunities"], [top.length, "to start"], [profiles.length, profiles.length === 1 ? "business compared" : "businesses compared"]].forEach(function (x) { var s = el("span"); s.appendChild(el("b", null, String(x[0]))); s.appendChild(document.createTextNode(" " + x[1])); st.appendChild(s); });
+    var proven = opps.filter(function (o) { return o.proof; }).length;
+    [[opps.length, opps.length === 1 ? "opportunity" : "opportunities"], [top.length, "to start"]].concat(proven ? [[proven, "already built"]] : []).concat([[profiles.length, profiles.length === 1 ? "business compared" : "businesses compared"]]).forEach(function (x) { var s = el("span"); s.appendChild(el("b", null, String(x[0]))); s.appendChild(document.createTextNode(" " + x[1])); st.appendChild(s); });
     if (opts.date) st.appendChild(el("span", null, opts.date));
     root.appendChild(st);
 
@@ -77,13 +122,18 @@
       var s1 = section("A good place to start", "Value ● · Complexity ●");
       var g = el("div", "kb-start");
       top.forEach(function (o) {
+        // head and body are separate rows so a long title in one card
+        // doesn't push its screenshot below the others (rows align via subgrid)
         var c = el("article", "kb-card");
-        c.appendChild(el("span", "kb-m kb-cat", o.category));
-        c.appendChild(el("h5", null, o.title));
-        c.appendChild(el("p", null, o.why));
-        c.appendChild(rates(o, true));
-        if (o.tools.length) c.appendChild(chips(o.tools, 3));
-        var ex = el("p", "kb-exp"); ex.appendChild(el("b", null, "First experiment ")); ex.appendChild(document.createTextNode(o.experiment)); c.appendChild(ex);
+        var hd = el("div", "kb-card-hd"), bd = el("div", "kb-card-bd");
+        hd.appendChild(el("span", "kb-m kb-cat", o.category));
+        hd.appendChild(el("h5", null, o.title));
+        hd.appendChild(el("p", null, o.why));
+        if (o.proof) bd.appendChild(proofFig(o.proof, opts));
+        bd.appendChild(rates(o, true));
+        if (o.tools.length) bd.appendChild(chips(o.tools, 3));
+        var ex = el("p", "kb-exp"); ex.appendChild(el("b", null, "First experiment ")); ex.appendChild(document.createTextNode(o.experiment)); bd.appendChild(ex);
+        c.appendChild(hd); c.appendChild(bd);
         g.appendChild(c);
       });
       s1.appendChild(g);
@@ -117,7 +167,7 @@
       var cx = el("span", "kb-cv kb-cv-c"); cx.appendChild(dots(o.complexity[0], "c", "Complexity")); sm.appendChild(cx);
       sm.appendChild(chips(o.tools, 3));
       sm.appendChild(el("span", "kb-needs", o.needs.join("; ") || "Nothing special"));
-      row.appendChild(sm); row.appendChild(detail(o));
+      row.appendChild(sm); row.appendChild(detail(o, opts));
       s2.appendChild(row);
     });
 
@@ -178,6 +228,7 @@
       out.push((i + 1) + ". " + o.title + (o.top ? "  [good place to start]" : ""), "   " + o.category + "  |  Value " + o.value[0] + "/3  Complexity " + o.complexity[0] + "/3");
       o.prompted.forEach(function (p) { out.push("   " + EV[p[0]][1] + ": " + p[1]); });
       out.push("   Build: " + o.build, "   First experiment: " + o.experiment);
+      if (o.proof) out.push("   Built before: " + o.proof.name + ". " + o.proof.does);
       if (o.tools.length) out.push("   Tools: " + o.tools.map(function (t) { return t[0] + " (" + t[1] + ")"; }).join(", "));
       if (o.needs.length) out.push("   Needs first: " + o.needs.join("; "));
       if (o.obstacles.length) out.push("   Obstacles: " + o.obstacles.join("; "));

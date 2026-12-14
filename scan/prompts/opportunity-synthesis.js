@@ -1,3 +1,5 @@
+import { kernelBuildsText } from "./kernel-builds.js";
+
 // Stage 3: Opportunity synthesis
 // No tools. Combines the founder's answers with stage 1 and 2 evidence into
 // the brief shape the Lab page renders.
@@ -27,6 +29,16 @@ Evidence rules, which matter most:
 - Never invent facts, numbers, revenue estimates, time savings, percentages, testimonials, or scores.
 - Value and complexity are relative judgments on a 1 to 3 scale (1 low, 2 medium, 3 high), each with a one-sentence reason grounded in the evidence. Complexity means how hard it is to set up and keep running, including the tools and people involved.
 - List what still needs validating for each opportunity.
+
+Lean toward the back office:
+- Kernel's strongest work is the back office: the inbox, records, pipeline, quotes, payments and day-to-day operations behind the public site. Kernel has already built the capabilities listed below for other small businesses, so they are proven and quick to adapt.
+- When a founder's pain point or a site observation can be answered by one of these builds, prefer it over a generic marketing or content idea. Set "kernel_build" to its id from the list (the brief then shows a screenshot of it), describe in "build" what it would do for this business, and add it as a "build" tool using its name. Leave "kernel_build" null when no build fits.
+- Aim for at least half of the opportunities, and at least two of the top three, to be back-office builds, but only where the evidence supports them. Never force a build onto a pain it does not fit, and never invent a pain to fit a build.
+- Email is often where the time goes. If the founder mentions email, inquiries, follow-ups or retyping details, consider in-thread reply drafting and creating records from email first.
+- Describe a build by what it does for this business. Do not name other clients.
+
+Kernel's proven builds (id | name: what it does):
+${kernelBuildsText()}
 
 Tools, foundations, and obstacles:
 - For each opportunity, name up to four example tools, each tagged:
@@ -67,6 +79,7 @@ Return only JSON in this exact shape, with no other text:
       "why": "one sentence on why it could matter for this business",
       "prompted": [["site" | "told" | "peer" | "hyp", "what prompted it, in plain words"]],
       "build": "what Kernel could help build or set up, one or two sentences",
+      "kernel_build": "id of the matching proven build, or null",
       "experiment": "a small, practical first experiment, one sentence",
       "value": [1 | 2 | 3, "one-sentence reason"],
       "complexity": [1 | 2 | 3, "one-sentence reason"],
