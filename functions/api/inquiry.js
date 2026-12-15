@@ -3,6 +3,7 @@
 import { json } from "../../scan/lib/jobs.js";
 import { d1Adapter } from "../../hq/lib/db.js";
 import { create } from "../../hq/lib/leads.js";
+import { alertNewLead } from "../../hq/lib/push.js";
 import { addNote } from "../../hq/lib/events.js";
 import { attributeLead, visitorFromCookie } from "../../hq/lib/track.js";
 
@@ -44,6 +45,9 @@ export async function onRequestPost({ request, env }) {
         ? open.id
         : (await create(db, { name, business, email, website: d.website, phone: d.phone,
             source: form, message }, name || "web")).id;
+      // A brand-new lead pings Kernel's phones; a second message from an open
+      // lead is a note, and the email below already covers it.
+      if (!open) await alertNewLead(db, env, id).catch((e) => console.error("lead alert failed", e.message));
       await addNote(db, { lead_id: id, kind: open ? "note" : "system",
         text: `${FORMS[form]} from ${PAGES[form]}:\n${message || "(no message)"}`, by: name || "web" });
       const visitor = visitorFromCookie(request.headers.get("cookie") || "");

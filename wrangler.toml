@@ -62,6 +62,8 @@ migrations_dir = "hq/migrations"
 #   CF_API_TOKEN      optional, Demo Watch. Account · Access: Audit Logs ·
 #                     Read, and nothing else.
 #   HQ_SYNC_TOKEN     optional. Lets an outside pinger POST /api/hq/sync.
+#   VAPID_PUBLIC_KEY  push alerts to phones (see hq/README.md, Push alerts).
+#   VAPID_PRIVATE_KEY Setup > Alerts on your phone can make the pair.
 #
 # Optional vars:
 #   HQ_SYNC_LABEL     the Gmail label the sync is scoped to (default Kernel/HQ)

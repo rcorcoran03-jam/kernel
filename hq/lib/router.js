@@ -17,6 +17,7 @@ import { scorecardFor, recordReading, setHandoff, invoiceReview, readingsDue } f
 import { demoWatch, pullAccessLogs, registerApp } from './demo-watch.js';
 import { funnel, recordVisit, visitorFromCookie, newVisitor, COOKIE } from './track.js';
 import { trackerProjects } from './projects.js';
+import { pushStatus, subscribe, unsubscribe, notifyAll } from './push.js';
 
 // GET /api/brief?id=…&t=…  — public, with the token as the only key. Kernel
 // can also open it signed in to Access, which is the page's preview banner.
@@ -171,6 +172,26 @@ export async function respond({ method, search = '', body = {}, db, env = {}, re
         return { status: 200, body: { status: 'ok', app: await registerApp(db, {
           appUid: body.appUid, name: body.name, appDomain: body.appDomain,
           buildSlug: body.buildSlug, internal: body.internal }) } };
+      }
+      // Push alerts. Status is everything the setup panel shows; a test goes
+      // to the one device that asked, so testing a phone doesn't buzz a laptop.
+      if (action === 'push-status') {
+        return { status: 200, body: { status: 'ok', push: await pushStatus(db, env) } };
+      }
+      if (action === 'push-subscribe') {
+        const device = await subscribe(db, { subscription: body.subscription, label: body.label, user: who.email });
+        return { status: 200, body: { status: 'ok', device, push: await pushStatus(db, env) } };
+      }
+      if (action === 'push-unsubscribe') {
+        await unsubscribe(db, body.endpoint);
+        return { status: 200, body: { status: 'ok', push: await pushStatus(db, env) } };
+      }
+      if (action === 'push-test') {
+        if (!body.endpoint) throw new Error('Which device?');
+        const sent = await notifyAll(db, env, {
+          title: 'Kernel HQ', body: 'Alerts are on. New leads will show up here.', url: '/hq/', tag: 'hq-test',
+        }, { only: body.endpoint, fetcher: fetchImpl });
+        return { status: 200, body: { status: 'ok', sent, push: await pushStatus(db, env) } };
       }
       if (action === 'projects') {
         return { status: 200, body: { status: 'ok', ...(await trackerProjects(db)) } };

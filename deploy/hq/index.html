@@ -5,7 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Lab Bench · Kernel HQ</title>
-<link rel="icon" type="image/png" href="/assets/kernel-icon-192.png">
+<link rel="icon" type="image/png" href="/assets/hq/hq-icon-192.png">
+<!-- Installable as "Kernel HQ" so iPhone can receive push alerts (iOS 16.4+, from the Home Screen).
+     use-credentials: the manifest sits behind Cloudflare Access like the rest of /hq. -->
+<link rel="manifest" href="/hq/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="/assets/hq/hq-apple-touch-180.png">
+<meta name="apple-mobile-web-app-title" content="Kernel HQ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2F3F36">
+<script src="/hq/alerts.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@300;400;500&family=DM+Sans:wght@400;500&family=DM+Mono&display=swap" rel="stylesheet">
 <style>
@@ -257,6 +267,7 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
     <div class="seg" role="group" aria-label="View"><button type="button" id="v-board" disabled aria-pressed="true">Board</button><button type="button" id="v-list" disabled aria-pressed="false">List</button></div>
     <button type="button" class="btn" id="add" disabled>+ Add lead</button>
     <button type="button" class="btn q" id="csv" disabled>Export CSV</button>
+    <button type="button" class="btn q" id="alerts" hidden>Turn on alerts</button>
     <span class="who" id="who" hidden><span id="who-e"></span> &middot; <a href="/cdn-cgi/access/logout">Sign out</a></span>
   </div>
   <div class="today" id="today" hidden></div>
@@ -318,6 +329,8 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
       setControls(true);
       render();
       loadExtras();
+      alertsButton();
+      openFromAddress();
     }).catch(function (e) {
       // A render bug used to arrive here looking like a network failure, which
       // sent whoever was debugging it to the wrong half of the system.
@@ -342,7 +355,7 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
   })();
 
   function loadExtras() {
-    var names = ["demo-watch", "funnel", "mail-status", "readings-due", "threads", "outbox", "projects"];
+    var names = ["demo-watch", "funnel", "mail-status", "readings-due", "threads", "outbox", "projects", "push-status"];
     Promise.all(names.map(function (a) {
       return api("POST", { action: a }).then(
         function (d) { S.extra[a] = d; },
@@ -991,9 +1004,165 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
     body.appendChild(setupMail(box, body));
     body.appendChild(setupDemos(body));
     body.appendChild(setupTracking());
+    body.appendChild(setupAlerts(body));
     var dlg = $("#dlg-setup");
     if (!dlg.open) dlg.showModal();
-    if (which) { var secs = body.querySelectorAll(".sset"); var i = { mail: 0, demos: 1, tracking: 2 }[which] || 0; secs[i].scrollIntoView({ block: "start" }); }
+    if (which) { var secs = body.querySelectorAll(".sset"); var i = { mail: 0, demos: 1, tracking: 2, alerts: 3 }[which] || 0; secs[i].scrollIntoView({ block: "start" }); }
+  }
+
+  /* ---------- push alerts ---------- */
+  // The service worker only shows alerts; it caches nothing, so HQ still loads
+  // fresh through Access. A tap on an alert lands at /hq/?lead=…, or, with HQ
+  // already open, arrives as a message and opens the drawer in place.
+  var KP = window.KernelPush;
+  if (KP) {
+    KP.register("/hq/sw.js", "/hq/");
+    KP.onOpen(function (url) { var id = new URL(url, location.href).searchParams.get("lead"); if (id) openLead(id); });
+  }
+  var deepLinked = false;
+  function openFromAddress() {
+    if (deepLinked) return; deepLinked = true;
+    var id = new URLSearchParams(location.search).get("lead");
+    if (!id) return;
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    openLead(id);
+  }
+  function pushInfo() { return ((S.extra["push-status"] || {}).push) || null; }
+  function alertsButton() {
+    var b = $("#alerts"); if (!KP || !b) return;
+    KP.state().then(function (st) {
+      if (st === "unsupported") { b.hidden = true; return; }
+      b.hidden = false;
+      b.textContent = st === "on" ? "Alerts on" : "Turn on alerts";
+      b.classList.toggle("on", st === "on");
+    });
+  }
+  if ($("#alerts")) $("#alerts").addEventListener("click", function () {
+    // One tap from the top bar turns alerts on when everything is ready;
+    // anything else (iPhone not installed yet, keys missing, already on)
+    // opens the setup section that explains it.
+    KP.state().then(function (st) {
+      var info = pushInfo();
+      if (st === "off" && info && info.configured) { turnOnAlerts(null); return; }
+      openSetup("alerts");
+    });
+  });
+  function turnOnAlerts(out) {
+    var info = pushInfo() || {};
+    var say = function (kind, text) { if (out) out.replaceChildren(note(kind, text)); else toast(text); };
+    return KP.enable({
+      publicKey: info.publicKey,
+      save: function (sub, label) {
+        return api("POST", { action: "push-subscribe", subscription: sub, label: label }).then(function (d) {
+          if (d.status !== "ok") throw new Error(d.message || "HQ didn't save this device.");
+          S.extra["push-status"] = { status: "ok", push: d.push };
+          return d;
+        });
+      }
+    }).then(function (r) {
+      say("ok", "Alerts are on for this device. Sending a test now.");
+      alertsButton();
+      return api("POST", { action: "push-test", endpoint: r.subscription.endpoint }).then(function (d) {
+        var sent = d.sent || {};
+        if (d.status === "ok" && sent.sent) say("ok", "Alerts are on. A test alert is on its way to this device.");
+        else say("warn", "Alerts are on, but the test didn't go: " + ((sent.errors || [])[0] || d.message || "unknown reason"));
+        if ($("#dlg-setup").open) openSetup("alerts");
+      });
+    }).catch(function (e) { say("warn", e.message || "Alerts didn't turn on."); alertsButton(); });
+  }
+
+  function setupAlerts(wrap) {
+    var sec = el("section", "sset");
+    sec.appendChild(el("h3", null, "Alerts on your phone"));
+    sec.appendChild(el("p", "muted sm", "A push alert with the Kernel HQ name and icon when a new lead arrives: a Lab scan or a form on the site. Tapping it opens the lead."));
+    var info = pushInfo(), out = el("div", "sresult");
+    if (!KP) { sec.appendChild(note("warn", "The alerts script didn't load. Refresh the page.")); return sec; }
+    if (!info) {
+      var failed = S.extra["push-status"];
+      sec.appendChild(failed && failed.status === "error"
+        ? note("warn", "Alerts aren't ready: " + (failed.message || "HQ couldn't read them") + ". The database may still need migration 0012.")
+        : el("p", "muted sm", "loading…"));
+      return sec;
+    }
+
+    if (!info.configured) {
+      sec.appendChild(note("warn", "Alerts need a key pair on the server first. This is a one-time step."));
+      var steps = el("ol", "muted sm");
+      ["Press Make a key pair below. It is made in this browser and never sent anywhere.",
+       "In Cloudflare: Workers & Pages, the kernel project, Settings, Variables and Secrets. Add VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY as Secrets, for Production.",
+       "Redeploy (Deployments, latest, Retry deployment), then come back here and turn alerts on."
+      ].forEach(function (t) { steps.appendChild(el("li", null, t)); });
+      sec.appendChild(steps);
+      var mk = el("button", "btn sm", "Make a key pair"); mk.type = "button";
+      var keys = el("div");
+      mk.addEventListener("click", function () {
+        KP.makeKeys().then(function (k) {
+          keys.replaceChildren(el("p", "muted sm", "VAPID_PUBLIC_KEY"), code(k.publicKey),
+            el("p", "muted sm", "VAPID_PRIVATE_KEY (keep this one private; it only lives in Cloudflare)"), code(k.privateKey),
+            note("warn", "Copy both now. Closing this panel forgets them, and you'd just make a new pair."));
+        });
+      });
+      sec.appendChild(mk); sec.appendChild(keys);
+      return sec;
+    }
+
+    var mine = el("div");
+    sec.appendChild(mine);
+    KP.state().then(function (st) {
+      if (st === "homescreen") {
+        mine.appendChild(note("warn", "On iPhone, alerts only work from HQ on your Home Screen."));
+        var ol = el("ol", "muted sm");
+        ["In Safari, tap the Share button, then Add to Home Screen. Keep the name Kernel HQ.",
+         "Open Kernel HQ from the Home Screen and sign in once (the app keeps its own sign-in).",
+         "Come back to Setup there and press Turn on alerts. Allow notifications when asked."
+        ].forEach(function (t) { ol.appendChild(el("li", null, t)); });
+        mine.appendChild(ol);
+        return;
+      }
+      if (st === "unsupported") { mine.appendChild(note("warn", "This browser can't receive push alerts.")); return; }
+      if (st === "denied") { mine.appendChild(note("warn", "Notifications are blocked for HQ on this device. On iPhone: Settings, Notifications, Kernel HQ. On a computer: the site settings by the address bar.")); return; }
+      var row = el("div", "row");
+      if (st === "on") {
+        mine.appendChild(note("ok", "Alerts are on for this device."));
+        var test = el("button", "btn sm", "Send a test"); test.type = "button";
+        test.addEventListener("click", function () {
+          test.disabled = true;
+          KP.current().then(function (sub) {
+            return api("POST", { action: "push-test", endpoint: sub && sub.endpoint }).then(function (d) {
+              test.disabled = false;
+              var r = d.sent || {};
+              if (d.status === "ok" && r.sent) out.replaceChildren(note("ok", "Sent. It should arrive within a minute."));
+              else if (d.status === "ok" && r.removed) out.replaceChildren(note("warn", "This device's subscription had expired. Turn alerts off and on again."));
+              else out.replaceChildren(note("warn", (r.errors || [])[0] || d.message || "That didn't send."));
+            });
+          }).catch(function () { test.disabled = false; });
+        });
+        var off = el("button", "btn q sm", "Turn off on this device"); off.type = "button";
+        off.addEventListener("click", function () {
+          off.disabled = true;
+          KP.disable({ remove: function (endpoint) { return api("POST", { action: "push-unsubscribe", endpoint: endpoint }).then(function (d) { if (d.push) S.extra["push-status"] = d; }); } })
+            .then(function () { toast("Alerts off for this device."); alertsButton(); openSetup("alerts"); })
+            .catch(function () { off.disabled = false; });
+        });
+        row.appendChild(test); row.appendChild(off);
+      } else {
+        var on = el("button", "btn sm", "Turn on alerts"); on.type = "button";
+        on.addEventListener("click", function () { on.disabled = true; turnOnAlerts(out).then(function () { on.disabled = false; }); });
+        row.appendChild(on);
+      }
+      mine.appendChild(row);
+    });
+    sec.appendChild(out);
+
+    var devices = info.devices || [];
+    if (devices.length) {
+      sec.appendChild(el("p", "muted sm", "Devices getting alerts"));
+      sec.appendChild(miniList(devices.map(function (d) {
+        var when = d.lastError ? "last try failed" : d.lastOk ? "last alert " + ago(d.lastOk) : "since " + ago(d.since);
+        return [(d.label || "Device") + (d.user ? " · " + d.user : ""), when, !!d.lastError];
+      })));
+    }
+    return sec;
   }
 
   /* ---------- mail that matches nobody ---------- */
