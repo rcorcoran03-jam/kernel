@@ -26,6 +26,8 @@ hq/lib/patterns.js               the pattern registry
 hq/lib/demo-watch.js             who opened which demo, from Access logs
 hq/lib/track.js                  the visit beacon and the funnel
 hq/lib/events.js                 append-only log, idempotent
+hq/lib/webpush.js                Web Push (VAPID + aes128gcm) on WebCrypto, no dependencies
+hq/lib/push.js                   push subscriptions, new-lead alerts
 hq/lib/db.js                     node:sqlite and D1 behind one interface
 hq/server.mjs                    local dev: API + the real board from ../deploy
 hq/test/api.mjs                  65 checks
@@ -34,6 +36,10 @@ hq/test/mail.mjs                 98 more, the hello@ sync against a fake Google,
 hq/test/insight.mjs              60 more, registry, Demo Watch, funnel
 hq/test/scorecard.mjs            62 more, the agreement frozen, the readings outside it
 hq/test/outbox.mjs               73 more, composing, the approval gate, sending
+hq/test/push.mjs                 48 more, VAPID, encryption, subscriptions, lead alerts
+deploy/hq/sw.js                  service worker: shows alerts, caches nothing
+deploy/hq/alerts.js              KernelPush, the browser half (reusable)
+deploy/hq/manifest.webmanifest   installs HQ as "Kernel HQ"
 functions/api/hq.js              the Pages entry point
 functions/api/brief.js           the public brief page's endpoint
 functions/api/hq/oauth.js        where Google's redirect lands
@@ -422,6 +428,45 @@ Not built yet: the client-side reading form. It's the brief-link pattern again
 (hashed token, reissue revokes, expiry) plus a monthly email, and it needs a
 clause in the proposal about who owes the number and by when — an unanswered
 reading currently has no consequence.
+
+## Push alerts
+
+A new lead (a finished Lab scan, or a new lead from one of the site's forms)
+sends a push alert to every device that turned alerts on: "New Lab scan",
+then who and what they want room for. Tapping it opens HQ on that lead
+(`/hq/?lead=…`). Once per lead, however often a scan step is retried: an
+`alert.sent` event on the lead is the lock.
+
+- **HQ is installable.** `manifest.webmanifest` names it Kernel HQ with the
+  Lab mark (brass on green) as its icon, so the alert carries that name and
+  icon. The manifest is fetched `use-credentials` because it sits behind
+  Access with the rest of `/hq`.
+- **iPhone needs the Home Screen.** iOS 16.4+ only allows web push from an
+  app added to the Home Screen. The app keeps its own cookies, so it signs in
+  to Access once on its own.
+- **The service worker caches nothing.** It only shows alerts and handles the
+  tap, so HQ still loads fresh, through Access, every time.
+- **Setup** has an "Alerts on your phone" section: turn on, send a test, turn
+  off, and the list of devices. A push service answering 404/410 deletes that
+  device; other failures are counted and shown, never silently dropped.
+
+Secrets (Pages, Production), then redeploy:
+
+```
+VAPID_PUBLIC_KEY    65-byte P-256 public key, base64url
+VAPID_PRIVATE_KEY   its 32-byte private scalar, base64url
+VAPID_SUBJECT       optional; default mailto:NOTIFY_EMAIL
+```
+
+With neither key set, nothing is sent and nothing fails. Setup's "Make a key
+pair" generates both in the browser; `node -e "import('./hq/lib/webpush.js').then(m => m.generateVapidKeys()).then(console.log)"`
+does the same from a terminal. Changing the keys invalidates every existing
+subscription; each device just turns alerts on again.
+
+**Reusing it.** `hq/lib/webpush.js`, `deploy/hq/sw.js` and
+`deploy/hq/alerts.js` know nothing about HQ: copy them into Studio Desk or a
+client build, give it its own keys, icon and a subscriptions table like
+`0012_push.sql`, and call `sendPush(subscription, { title, body, url, tag }, keys)`.
 
 ## A note on what this holds
 

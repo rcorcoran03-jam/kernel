@@ -5,6 +5,7 @@ import { storeBrief, notifyKernel, token } from "./notify.js";
 import { ScanError } from "./claude.js";
 import { d1Adapter } from "../../hq/lib/db.js";
 import { leadFromScan } from "../../hq/lib/intake.js";
+import { alertNewLead } from "../../hq/lib/push.js";
 
 const KEY = (id) => `job:${id}`;
 const TTL = 60 * 60 * 6;
@@ -66,9 +67,12 @@ async function finishJob(env, job, opts) {
   // The brief matters more than the card: a scan must never fail because HQ
   // is unavailable, and a missed lead can be added by hand.
   if (env.DB) {
-    await leadFromScan(d1Adapter(env.DB), {
+    const db = d1Adapter(env.DB);
+    const lead = await leadFromScan(db, {
       id: job.id, input: job.input, brief, status: record.status, visitor: job.visitor || null,
-    }).catch((e) => console.error("lead save failed", e.message));
+    }).catch((e) => { console.error("lead save failed", e.message); return null; });
+    // A push to Kernel's phones. Once per lead, and never the founder's problem.
+    if (lead) await alertNewLead(db, env, lead.id, { fetcher: opts.fetchImpl || fetch }).catch((e) => console.error("lead alert failed", e.message));
   }
   if (humanReview) {
     await notifyKernel(env, { id: job.id, brief, input: job.input, problems, approveToken: record.approveToken }, opts.fetchImpl || fetch).catch(() => false);

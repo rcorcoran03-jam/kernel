@@ -119,7 +119,7 @@ const BOARD = process.env.HQ_BOARD_PATH
 
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
-  '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
+  '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
 
 createServer(async (req, res) => {
   try {
