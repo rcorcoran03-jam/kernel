@@ -169,21 +169,39 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .proj-rows{display:grid;gap:4px}
 .proj-item{background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--lc,#9C8A7D);border-radius:10px}
 .proj-item:hover{border-color:rgba(58,42,34,.3);border-left-color:var(--lc,#9C8A7D)}
-.proj-line{display:grid;grid-template-columns:28px minmax(0,1.4fr) 110px 70px minmax(0,1.6fr) 84px;gap:10px;align-items:center;padding:6px 12px 6px 4px}
+.proj-line{cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1.4fr) 110px 70px minmax(0,1.6fr) 84px;gap:10px;align-items:center;padding:6px 12px 6px 4px}
 .proj-x{border:0;background:none;cursor:pointer;width:28px;height:28px;border-radius:6px;color:var(--ink2);font-size:12px;line-height:1}
 .proj-x:hover{background:rgba(58,42,34,.06)}
 .proj-x span{display:inline-block;transition:transform .15s}
 .proj-item.open .proj-x span{transform:rotate(90deg)}
 .proj-go{color:inherit;text-decoration:none;min-width:0}
-a.proj-go:hover .t{text-decoration:underline;text-decoration-color:rgba(58,42,34,.35)}
+.proj-line:hover .t{text-decoration:underline;text-decoration-color:rgba(58,42,34,.35)}
 .proj-item .t{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .proj-item .s{color:var(--ink2);font-size:12px}
 .proj-line .nx{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .proj-open{font-size:12.5px;white-space:nowrap;text-align:right;color:var(--maroon);text-decoration:none}
-a.proj-open:hover{text-decoration:underline}
+.proj-line:hover .proj-open{text-decoration:underline}
 .proj-more{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px 20px;padding:4px 14px 12px 42px;font-size:13px;line-height:1.45}
 .proj-more .k{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin-bottom:2px}
 .proj-more a{color:var(--maroon)}
+.proj-line:focus-visible{outline:2px solid var(--maroon);outline-offset:-2px;border-radius:10px}
+.prec .prec-status{margin:0 0 10px;line-height:1.5;white-space:pre-line}
+.prec-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.prec-kv{display:flex;flex-direction:column;gap:1px;font-size:13px}
+.prec-kv .k,.prec-gh{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.prec-gh{margin:10px 0 4px}
+.prec-tasks,.prec-acts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.prec-task{border:1px solid var(--rule);border-radius:8px;padding:7px 10px;font-size:13.5px}
+.prec-task.done{opacity:.7}
+.prec-task .s,.prec-acts .s{color:var(--ink2);font-size:12px}
+.prec-task .s.wait{color:var(--terra)}
+.prec-done{margin-top:10px}
+.prec-done summary{cursor:pointer;font-size:13px;color:var(--ink2);margin-bottom:6px}
+.prec-acts li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;font-size:13px;align-items:baseline}
+.prec-acts a,.prec-link,.prec-foot a{color:var(--maroon)}
+.prec-link{display:block;margin-bottom:4px;font-size:13.5px}
+.prec-foot{font-size:12px;border-bottom:0}
+@media(max-width:560px){.prec-grid{grid-template-columns:1fr}}
 .heat5{display:inline-flex;gap:2px;vertical-align:middle}
 .heat5 i{width:10px;height:6px;border-radius:2px;background:var(--rule)}
 @media(max-width:760px){.proj-line{grid-template-columns:28px minmax(0,1fr) auto auto}.proj-line .nx,.proj-line .proj-hl{display:none}.proj-more{grid-template-columns:1fr;padding-left:14px}}
@@ -1801,14 +1819,19 @@ a.proj-open:hover{text-decoration:underline}
       var line = el("div", "proj-line");
       var x = el("button", "proj-x"); x.type = "button"; x.appendChild(el("span", null, "▶"));
       x.setAttribute("aria-expanded", String(open)); x.setAttribute("aria-label", (open ? "Collapse " : "Expand ") + p.name);
-      x.addEventListener("click", function () { if (open) delete S.popen[p.id]; else S.popen[p.id] = true; render(); });
+      x.addEventListener("click", function (e) { e.stopPropagation(); if (open) delete S.popen[p.id]; else S.popen[p.id] = true; render(); });
       line.appendChild(x);
-      var go = projLink(p, "proj-go"); go.appendChild(el("div", "t", p.name)); if (p.client) go.appendChild(el("div", "s", p.client));
+      // The arrow peeks in place; the rest of the line opens the full record, here in HQ,
+      // so nobody needs a Claude sign-in to read a project.
+      line.tabIndex = 0; line.setAttribute("role", "button"); line.setAttribute("aria-label", "Open " + p.name);
+      line.addEventListener("click", function () { openProject(p); });
+      line.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target === line) openProject(p); });
+      var go = el("div", "proj-go"); go.appendChild(el("div", "t", p.name)); if (p.client) go.appendChild(el("div", "s", p.client));
       line.appendChild(go);
-      line.appendChild(projLink(p, "proj-go", null)).appendChild(el("span", "tag", PSTAGE[p.stage] || p.stage || "No stage"));
-      var hl = projLink(p, "proj-go proj-hl"); hl.appendChild(heat5(p.heat || 0)); line.appendChild(hl);
-      line.appendChild(projLink(p, "proj-go nx", p.next_step ? "Next: " + p.next_step : (p.status || "")));
-      line.appendChild(projLink(p, "proj-open", p.steps_open + " open"));
+      line.appendChild(el("div", "proj-go")).appendChild(el("span", "tag", PSTAGE[p.stage] || p.stage || "No stage"));
+      var hl = el("div", "proj-go proj-hl"); hl.appendChild(heat5(p.heat || 0)); line.appendChild(hl);
+      line.appendChild(el("div", "proj-go nx", p.next_step ? "Next: " + p.next_step : (p.status || "")));
+      line.appendChild(el("div", "proj-open", p.steps_open + " open"));
       item.appendChild(line);
       if (open) {
         var more = el("div", "proj-more"), l = el("div"), r = el("div");
@@ -1817,15 +1840,97 @@ a.proj-open:hover{text-decoration:underline}
         r.appendChild(el("div", "k", "Built")); r.appendChild(el("div", null, PBUILT[p.built] || "Not set"));
         r.appendChild(el("div", "k", "Demo heat")).style.marginTop = "8px"; r.appendChild(el("div", null, PHEAT[p.heat || 0]));
         r.appendChild(el("div", "k", "Steps")).style.marginTop = "8px"; r.appendChild(el("div", null, projStepsText(p)));
-        if (p.url && /^https:\/\//.test(p.url)) { var oa = projLink(p, null, "Open in the tracker ↗"); oa.style.display = "inline-block"; oa.style.marginTop = "8px"; r.appendChild(oa); }
+        var full = el("button", "linky", "Open the full record"); full.type = "button"; full.style.marginTop = "8px";
+        full.addEventListener("click", function () { openProject(p); }); r.appendChild(full);
         more.appendChild(l); more.appendChild(r); item.appendChild(more);
       }
       rows.appendChild(item);
     });
     wrap.appendChild(rows);
-    var cap = el("p", "muted cap", "“Open” is the project's steps in the tracker that aren't done yet (backlog, next, doing and waiting). Click a project to open it in the tracker.");
+    var cap = el("p", "muted cap", "“Open” is the project's steps in the tracker that aren't done yet (backlog, next, doing and waiting). Click a project to open its record; the arrow shows a quick summary.");
     cap.style.fontSize = "12px"; cap.style.margin = "8px 0 0"; wrap.appendChild(cap);
     return wrap;
+  }
+
+  /* ---------- project record: everything the tracker pushed, no Claude sign-in needed ---------- */
+  var PTASK = [["doing", "Doing"], ["next", "Next"], ["backlog", "Backlog"]];
+  function fmtDay(v) { if (!v) return ""; var d = new Date(typeof v === "number" ? v : v + "T12:00:00"); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }); }
+  function hrs(min) { var h = (min || 0) / 60; return h < 1 ? Math.round(min || 0) + " min" : (Math.round(h * 10) / 10) + " h"; }
+  function kv(box, k, v) { if (v == null || v === "") return; var r = el("div", "prec-kv"); r.appendChild(el("span", "k", k)); r.appendChild(el("span", null, String(v))); box.appendChild(r); }
+  function taskRow(t) {
+    var li = el("li", "prec-task" + (t.status === "done" ? " done" : ""));
+    li.appendChild(el("div", null, t.title));
+    var meta = [t.blocked && t.status !== "done" ? "waiting" : "", t.due ? "due " + fmtDay(t.due) : "", t.status === "done" && t.doneAt ? "done " + fmtDay(t.doneAt) : ""].filter(Boolean).join(" · ");
+    if (meta) li.appendChild(el("div", "s" + (t.blocked && t.status !== "done" ? " wait" : ""), meta));
+    if (t.notes) li.appendChild(el("div", "s", t.notes));
+    return li;
+  }
+  function openProject(p) {
+    closeDrawer();
+    var d = p.detail || {};
+    var scrim = el("div", "scrim"); scrim.addEventListener("click", closeDrawer); document.body.appendChild(scrim);
+    var dr = el("aside", "drawer prec"); dr.setAttribute("role", "dialog"); dr.setAttribute("aria-label", "Project: " + p.name);
+    var h = el("div", "dh"), hl = el("div");
+    hl.appendChild(el("h2", null, p.name));
+    hl.appendChild(el("div", "muted", [p.client, PSTAGE[p.stage], PBUILT[p.built]].filter(Boolean).join(" · ")));
+    h.appendChild(hl);
+    var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", closeDrawer); h.appendChild(x);
+    dr.appendChild(h);
+
+    var s1 = section(dr, "Where it stands");
+    if (p.status) s1.appendChild(el("p", "prec-status", p.status));
+    var grid = el("div", "prec-grid");
+    kv(grid, "Next step", p.next_step);
+    var hb = el("div", "prec-kv"); hb.appendChild(el("span", "k", "Demo heat")); var hv = el("span"); hv.appendChild(heat5(p.heat || 0)); hv.appendChild(document.createTextNode(" " + PHEAT[p.heat || 0])); hb.appendChild(hv); grid.appendChild(hb);
+    kv(grid, "Steps", projStepsText(p));
+    kv(grid, "Contact", d.contact);
+    kv(grid, "Last touch", fmtDay(d.lastTouch));
+    kv(grid, "Next touch", fmtDay(d.nextTouch));
+    kv(grid, "Value", d.value ? "$" + d.value.toLocaleString() : "");
+    kv(grid, "Odds", d.odds != null ? d.odds + "%" : "");
+    kv(grid, "Time logged", d.minutes ? hrs(d.minutes) : "");
+    s1.appendChild(grid);
+    if (d.summary) { var s0 = section(dr, "About"); s0.appendChild(el("p", "prec-status", d.summary)); }
+
+    var tasks = d.tasks || [];
+    var s2 = section(dr, "Steps");
+    if (!tasks.length) s2.appendChild(el("p", "muted", p.detail ? "No steps yet." : "Steps show here after the next tracker push."));
+    PTASK.forEach(function (g) {
+      var ts = tasks.filter(function (t) { return t.status === g[0]; });
+      if (!ts.length) return;
+      s2.appendChild(el("div", "prec-gh", g[1] + " · " + ts.length));
+      var ul = el("ul", "prec-tasks"); ts.forEach(function (t) { ul.appendChild(taskRow(t)); }); s2.appendChild(ul);
+    });
+    var done = tasks.filter(function (t) { return t.status === "done"; }).sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
+    if (done.length) {
+      var dd = el("details", "prec-done"); dd.appendChild(el("summary", null, "Done · " + done.length));
+      var ul2 = el("ul", "prec-tasks"); done.forEach(function (t) { ul2.appendChild(taskRow(t)); }); dd.appendChild(ul2); s2.appendChild(dd);
+    }
+
+    var acts = d.activity || [];
+    if (acts.length) {
+      var s3 = section(dr, "Recent work");
+      var ul3 = el("ul", "prec-acts");
+      acts.forEach(function (a) {
+        var li = el("li");
+        li.appendChild(el("span", "s", fmtDay(a.at)));
+        var t = el(a.url ? "a" : "span", null, a.title); if (a.url) { t.href = a.url; t.target = "_blank"; t.rel = "noopener"; } li.appendChild(t);
+        li.appendChild(el("span", "s", a.minutes ? (a.estimate ? "~" : "") + hrs(a.minutes) : ""));
+        ul3.appendChild(li);
+      });
+      s3.appendChild(ul3);
+    }
+    if ((d.links || []).length) {
+      var s4 = section(dr, "Links");
+      d.links.forEach(function (l) { var a = el("a", "prec-link", l.label || l.url); a.href = l.url; a.target = "_blank"; a.rel = "noopener"; s4.appendChild(a); });
+    }
+    var ft = el("div", "ds muted prec-foot");
+    ft.appendChild(document.createTextNode("Read-only copy of the Claude tracker" + (p.synced_at ? ", synced " + ago(p.synced_at) : "") + ". "));
+    if (p.url && /^https:\/\//.test(p.url)) ft.appendChild(projLink(p, null, "Edit in the tracker (needs a Claude sign-in)"));
+    dr.appendChild(ft);
+    document.body.appendChild(dr);
+    document.addEventListener("keydown", esc);
+    x.focus();
   }
 
   function render() {
