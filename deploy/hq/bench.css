@@ -68,7 +68,7 @@ main { padding-top: 24px; }
 .dash-h .btn.q { background: #30201950; border-color: #ffe2c674; }
 .dash-h .btn.q:hover { background: #302019b0; }
 .instrument-tray {
-  padding: 11px;
+  padding: 6px 11px;
   margin-bottom: 15px;
   border: 1px solid #a6b8bb50;
   border-top: 0;
@@ -311,7 +311,7 @@ label.f input, label.f select, label.f textarea, .ta { background: #1a282e; }
 .band { display: grid; grid-template-columns: 1.08fr .94fr 1fr 1.03fr; gap: 10px; align-items: start; }
 .inst-wrap { min-width: 0; }
 .inst-wrap.col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.inst { width: 100%; height: 262px; display: block; }
+.inst { width: 100%; height: 186px; display: block; }
 .band-link { margin: 8px 0 2px; }
 
 .inst .tk { stroke: #9fb7bb; stroke-width: 1; }

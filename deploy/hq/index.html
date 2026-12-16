@@ -1656,7 +1656,9 @@ a.proj-open:hover{text-decoration:underline}
     tg.setAttribute("aria-expanded", String(S.dash));
     tg.addEventListener("click", function () { S.dash = !S.dash; try { localStorage.setItem("hq_dash", S.dash ? "1" : "0"); } catch (e) {} render(); });
     hd.appendChild(tg); wrap.appendChild(hd);
-    if (!S.dash) return wrap;
+    // Instruments first, then the projects, then everything else on the bench.
+    var out = document.createDocumentFragment(); out.appendChild(wrap);
+    if (!S.dash) { out.appendChild(projectsPanel()); return out; }
 
     var band = el("div", "band");
     band.appendChild(instPipeline());
@@ -1664,6 +1666,8 @@ a.proj-open:hover{text-decoration:underline}
     band.appendChild(instFunnel());
     band.appendChild(instVials());
     var tray = el("div", "instrument-tray"); tray.appendChild(band); wrap.appendChild(tray);
+    out.appendChild(projectsPanel());
+    wrap = el("section", "dash"); wrap.setAttribute("aria-label", "Leads at a glance"); out.appendChild(wrap);
 
     var skb = el("button", "linky band-link", (S.sk ? "Hide" : "Show") + " stage flow"); skb.type = "button";
     skb.setAttribute("aria-expanded", String(S.sk));
@@ -1708,7 +1712,7 @@ a.proj-open:hover{text-decoration:underline}
       start.addEventListener("click", function () { S.compose = true; render(); });
       wrap.appendChild(start);
     }
-    return wrap;
+    return out;
   }
 
   // One tooltip for every chart mark that carries data-tip.
@@ -1834,7 +1838,6 @@ a.proj-open:hover{text-decoration:underline}
       x.addEventListener("click", function () { S.flash = null; render(); });
       fb.appendChild(x); m.appendChild(fb);
     }
-    m.appendChild(projectsPanel());
     m.appendChild(dashboard());
     var lh = el("div", "list-h"); lh.appendChild(el("h2", null, S.focus ? focusLabel() : (S.view === "board" ? "Leads" : "All leads")));
     if (S.focus) { var ch = el("button", "chip", "Showing " + plural(list.length, "lead") + " · Clear filter ×"); ch.type = "button"; var g0 = GROUPS.find(function (x) { return x.id === S.focus; }); if (g0) ch.style.borderColor = g0.c; ch.addEventListener("click", function () { setFocus(""); }); lh.appendChild(ch); }
