@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { nodeAdapter } from '../lib/db.js';
 import { respond } from '../lib/router.js';
-import { ingestProjects, trackerProjects, MAX_PROJECTS } from '../lib/projects.js';
+import { ingestProjects, trackerProjects, MAX_PROJECTS, MAX_TASKS } from '../lib/projects.js';
 import { onRequestPost } from '../../functions/api/hq/sync.js';
 
 let pass = 0, fail = 0;
@@ -124,6 +124,39 @@ section('Endpoint · POST /api/hq/sync with a projects body');
   const bad = await post({ projects: [{ id: 'a' }] }, env.HQ_SYNC_TOKEN);
   eq(bad.status, 400, 'a bad list answers 400');
   eq(sqlite.prepare('SELECT COUNT(*) n FROM tracker_projects').get().n, 3, 'and leaves the stored list alone');
+}
+
+section('Record · the full project travels with the push, cleaned');
+{
+  const { db } = fresh();
+  await ingestProjects(db, [{ ...SAMPLE[0], summary: 'Exam room scheduling for a small clinic.', contact: 'Dr Resch', lastTouch: '2026-12-01',
+    nextTouch: 'soon', value: 4800, odds: 140, minutes: 600,
+    links: [{ label: 'Demo', url: 'https://example.com/demo' }, { label: 'Bad', url: 'javascript:x' }],
+    tasks: [{ title: 'Map where PHI is used', status: 'doing', due: '2026-12-20', notes: 'Ask about the EHR' },
+      { title: 'Send a demo link', status: 'weird', blocked: 1 }, { status: 'done' }],
+    activity: [{ title: 'PR 3: intake form', kind: 'pr', at: 1797000000000, minutes: 90, estimate: true, url: 'https://github.com/x/y/pull/3' },
+      { title: 'No time', kind: 'ship' }] }, SAMPLE[1]]);
+  const read = await trackerProjects(db);
+  const d = read.projects.find((p) => p.id === 'p-parkway').detail;
+  eq([d.summary, d.contact, d.lastTouch, d.nextTouch, d.value, d.odds, d.minutes], ['Exam room scheduling for a small clinic.', 'Dr Resch', '2026-12-01', undefined, 4800, undefined, 600],
+     'summary, contact and dates are kept; a bad date or odds over 100 are dropped');
+  eq(d.links, [{ label: 'Demo', url: 'https://example.com/demo' }], 'only https links are kept');
+  eq(d.tasks.map((t) => [t.title, t.status, !!t.blocked]), [['Map where PHI is used', 'doing', false], ['Send a demo link', 'backlog', true]],
+     'steps keep their status (unknown becomes backlog) and an untitled step is dropped');
+  eq(d.activity.map((a) => a.title), ['PR 3: intake form'], 'work with no time is dropped');
+  eq(read.projects.find((p) => p.id === 'p-site').detail, null, 'a project pushed without a record has none');
+  await ingestProjects(db, [{ id: 'big', name: 'Big', tasks: Array.from({ length: MAX_TASKS + 10 }, (_, i) => ({ title: 'Step ' + i })) }]);
+  eq((await trackerProjects(db)).projects[0].detail.tasks.length, MAX_TASKS, 'steps are capped');
+}
+
+section('Record · a database without migration 0013 still takes the push');
+{
+  const sqlite = new DatabaseSync(':memory:');
+  for (const f of readdirSync(MIG).sort().filter((f) => f < '0013')) sqlite.exec(readFileSync(join(MIG, f), 'utf8'));
+  const db = nodeAdapter(sqlite);
+  const out = await ingestProjects(db, [{ ...SAMPLE[0], summary: 'Kept for later', tasks: [{ title: 'A step' }] }]);
+  eq(out.projects, 1, 'the summary rows are stored');
+  eq((await trackerProjects(db)).projects[0].detail, null, 'with no record until the column exists');
 }
 
 console.log(`\n${pass} checks passed${fail ? `, ${fail} FAILED` : ''}`);
