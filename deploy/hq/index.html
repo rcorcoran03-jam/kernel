@@ -160,18 +160,33 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .panel .cap{font-size:12px;margin:0 0 8px}
 /* projects from the Claude tracker */
 .proj{margin-bottom:22px}
-.proj-rows{display:grid;gap:8px}
-.proj-row{display:grid;grid-template-columns:minmax(0,1.3fr) 220px minmax(0,2fr) 120px;gap:6px 16px;align-items:start;background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--lc,#9C8A7D);border-radius:12px;padding:11px 14px;color:inherit;text-decoration:none}
-a.proj-row:hover{border-color:rgba(58,42,34,.3)}
-.proj .proj-row{border-left-color:var(--lc)}
-.proj-row .t{font-weight:500;font-size:14px}
-.proj-row .s{color:var(--ink2);font-size:12px}
-.proj-row .st{font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.proj-tags{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.proj-pipe{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.proj-pipe button{border:1px solid var(--rule);background:var(--paper);border-radius:100px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.proj-pipe button b{font-weight:500;margin-left:4px}
+.proj-pipe button[aria-pressed=true]{border-color:var(--maroon);box-shadow:0 0 0 1px var(--maroon) inset}
+.proj-sort{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--ink2)}
+.proj-sort select{border:1px solid var(--rule);border-radius:100px;background:var(--paper);color:var(--ink);padding:4px 10px;font-size:12.5px}
+.proj-rows{display:grid;gap:4px}
+.proj-item{background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--lc,#9C8A7D);border-radius:10px}
+.proj-item:hover{border-color:rgba(58,42,34,.3);border-left-color:var(--lc,#9C8A7D)}
+.proj-line{display:grid;grid-template-columns:28px minmax(0,1.4fr) 110px 70px minmax(0,1.6fr) 84px;gap:10px;align-items:center;padding:6px 12px 6px 4px}
+.proj-x{border:0;background:none;cursor:pointer;width:28px;height:28px;border-radius:6px;color:var(--ink2);font-size:12px;line-height:1}
+.proj-x:hover{background:rgba(58,42,34,.06)}
+.proj-x span{display:inline-block;transition:transform .15s}
+.proj-item.open .proj-x span{transform:rotate(90deg)}
+.proj-go{color:inherit;text-decoration:none;min-width:0}
+a.proj-go:hover .t{text-decoration:underline;text-decoration-color:rgba(58,42,34,.35)}
+.proj-item .t{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-item .s{color:var(--ink2);font-size:12px}
+.proj-line .nx{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-open{font-size:12.5px;white-space:nowrap;text-align:right;color:var(--maroon);text-decoration:none}
+a.proj-open:hover{text-decoration:underline}
+.proj-more{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px 20px;padding:4px 14px 12px 42px;font-size:13px;line-height:1.45}
+.proj-more .k{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin-bottom:2px}
+.proj-more a{color:var(--maroon)}
 .heat5{display:inline-flex;gap:2px;vertical-align:middle}
-.heat5 i{width:12px;height:7px;border-radius:2px;background:var(--rule)}
-.proj-steps{color:var(--ink2);font-size:12px;white-space:nowrap;text-align:right}
-@media(max-width:760px){.proj-row{grid-template-columns:minmax(0,1fr) auto}.proj-row .st{grid-column:1/-1}}
+.heat5 i{width:10px;height:6px;border-radius:2px;background:var(--rule)}
+@media(max-width:760px){.proj-line{grid-template-columns:28px minmax(0,1fr) auto auto}.proj-line .nx,.proj-line .proj-hl{display:none}.proj-more{grid-template-columns:1fr;padding-left:14px}}
 .sk-scroll{overflow-x:auto}
 .sankey{width:100%;min-width:660px;display:block}
 .sankey .flow:hover{opacity:.75}
@@ -305,7 +320,7 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
 
 <script>
 (function () {
-  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "", sk: false, compose: false, reconnect: false, replying: null, addThread: null, extra: {} };
+  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "", psort: "stage", pstage: "", popen: {}, sk: false, compose: false, reconnect: false, replying: null, addThread: null, extra: {} };
   var MAIN = ["new", "sent", "call", "negotiation", "signed", "discovery", "lab1", "lab2", "handoff", "alumni"], SIDE = ["nofit", "paused"];
   var SRC = { scan: "Lab scan", "lab-inquiry": "Lab inquiry", "core-inquiry": "Suite inquiry", contact: "General inquiry", referral: "Referral", manual: "Added by hand" };
   // Which part of Kernel a source belongs to: Lab (scans + Lab page), Suite (Suite page), or general.
@@ -470,7 +485,7 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
     var exits = SIDE.map(function (st) { return [st, byStage(st)]; }), ne = exits.reduce(function (a, x) { return a + x[1].length; }, 0);
     if (!narrowed || ne) {
       var sec = el("div", "grp out"); sec.style.setProperty("--lc", "#9C8A7D");
-      var gh = el("div", "grp-h"); gh.appendChild(el("span", "m", "Stopped")); gh.appendChild(el("span", "gn", String(ne))); sec.appendChild(gh);
+      var gh = el("div", "grp-h"); gh.appendChild(el("span", "m", "Exited")); gh.appendChild(el("span", "gn", String(ne))); sec.appendChild(gh);
       addLanes(sec, exits, "#9C8A7D", narrowed);
       b.appendChild(sec);
     }
@@ -522,7 +537,7 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
     var D = flowData(), N = Math.max(D[0].reached, 1);
     var W = 1000, H = 300, x0 = 8, nw = 14, step = (W - x0 - 112 - nw) / (GROUPS.length - 1), yc = 150, maxH = 150, yDrop = 290;
     var hOf = function (n) { return n ? Math.max(3, n / N * maxH) : 0; };
-    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, class: "sankey", role: "img", "aria-label": "Pipeline: how many leads reached each stage and where they stopped" });
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, class: "sankey", role: "img", "aria-label": "Stage flow: how many leads reached each stage and where they exited" });
     var nodes = D.map(function (d, i) { var h = hOf(d.reached); return { x: x0 + i * step, top: yc - h / 2, h: h }; });
     var defs = sv("defs", {}); svg.appendChild(defs);
     D.forEach(function (d, i) {
@@ -544,8 +559,8 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
       }
       if (stopped) {
         var hs = hOf(stopped), ys = n.top + n.h - hs, ex = n.x + nw + 24 + hs;
-        svg.appendChild(sv("path", { d: "M" + (n.x + nw) + "," + ys + " C" + (ex - 10) + "," + ys + " " + ex + "," + (ys + 10) + " " + ex + "," + (yDrop - 24) + " L" + (ex - hs) + "," + (yDrop - 24) + " C" + (ex - hs) + "," + (ys + hs + 6) + " " + (ex - hs - 10) + "," + (ys + hs) + " " + (n.x + nw) + "," + (ys + hs) + " Z", class: "drop", "data-tip": "Stopped at " + d.g.label.toLowerCase() + ": " + [d.nofit ? d.nofit + " not a fit" : "", d.paused ? d.paused + " paused" : ""].filter(Boolean).join(", ") }));
-        var t = sv("text", { x: ex - hs / 2, y: yDrop - 6, class: "dl", "text-anchor": "middle" }, stopped + " stopped");
+        svg.appendChild(sv("path", { d: "M" + (n.x + nw) + "," + ys + " C" + (ex - 10) + "," + ys + " " + ex + "," + (ys + 10) + " " + ex + "," + (yDrop - 24) + " L" + (ex - hs) + "," + (yDrop - 24) + " C" + (ex - hs) + "," + (ys + hs + 6) + " " + (ex - hs - 10) + "," + (ys + hs) + " " + (n.x + nw) + "," + (ys + hs) + " Z", class: "drop", "data-tip": "Exited at " + d.g.label.toLowerCase() + ": " + [d.nofit ? d.nofit + " not a fit" : "", d.paused ? d.paused + " paused" : ""].filter(Boolean).join(", ") }));
+        var t = sv("text", { x: ex - hs / 2, y: yDrop - 6, class: "dl", "text-anchor": "middle" }, stopped + " exited");
         svg.appendChild(t);
       }
     });
@@ -1650,13 +1665,13 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
     band.appendChild(instVials());
     var tray = el("div", "instrument-tray"); tray.appendChild(band); wrap.appendChild(tray);
 
-    var skb = el("button", "linky band-link", (S.sk ? "Hide" : "Show") + " where deals stop"); skb.type = "button";
+    var skb = el("button", "linky band-link", (S.sk ? "Hide" : "Show") + " stage flow"); skb.type = "button";
     skb.setAttribute("aria-expanded", String(S.sk));
     skb.addEventListener("click", function () { S.sk = !S.sk; render(); });
     wrap.appendChild(skb);
     if (S.sk) {
-      var sk = el("div", "panel"); sk.appendChild(el("h3", null, "Where deals stop"));
-      sk.appendChild(el("p", "muted cap", "The number is who's in that stage now. Each bar is everyone who got that far, and grey ribbons are leads that stopped. Click a stage to filter the list."));
+      var sk = el("div", "panel"); sk.appendChild(el("h3", null, "Stage flow"));
+      sk.appendChild(el("p", "muted cap", "The number is who's in that stage now. Each bar is everyone who reached that stage, and grey ribbons are leads that exited there (not a fit, or paused). Click a stage to filter the list."));
       var sc = el("div", "sk-scroll"); sc.appendChild(sankey()); sk.appendChild(sc); wrap.appendChild(sk);
     }
 
@@ -1719,35 +1734,93 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
     for (var i = 1; i <= 5; i++) { var b = el("i"); if (i <= n) b.style.background = PHC[n]; h.appendChild(b); }
     return h;
   }
+  // Pipeline order for sorting and the stage counts.
+  var PSORDER = ["pipeline", "discovery", "building", "care", "paused", "closed"];
+  var PBORDER = ["idea", "mockup", "prototype", "demo", "live"];
+  var PSORTS = { stage: "Stage", built: "What's built", heat: "Demo heat", open: "Open steps", name: "Name" };
+  function idx(list, v) { var i = list.indexOf(v); return i < 0 ? 99 : i; }
+  function projSort(a, b) {
+    var k = S.psort, d = 0;
+    if (k === "stage") d = idx(PSORDER, a.stage) - idx(PSORDER, b.stage);
+    else if (k === "built") d = idx(PBORDER, b.built) - idx(PBORDER, a.built);
+    else if (k === "open") d = (b.steps_open || 0) - (a.steps_open || 0);
+    else if (k === "name") d = String(a.name).localeCompare(String(b.name));
+    if (!d && k !== "heat") d = (b.heat || 0) - (a.heat || 0);
+    if (!d) d = (a.position || 0) - (b.position || 0);
+    return d;
+  }
+  function projLink(p, cls, text) {
+    var ok = p.url && /^https:\/\//.test(p.url), a = el(ok ? "a" : "span", cls, text);
+    if (ok) { a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.title = "Open " + p.name + " in the Claude tracker"; }
+    return a;
+  }
+  function projStepsText(p) {
+    return [p.steps_open + " open", p.steps_doing ? p.steps_doing + " doing" : "", p.steps_blocked ? p.steps_blocked + " waiting" : "", p.steps_done ? p.steps_done + " done" : ""].filter(Boolean).join(" · ");
+  }
   function projectsPanel() {
     var d = S.extra.projects, wrap = el("section", "proj"); wrap.setAttribute("aria-label", "Projects");
     var hd = el("div", "list-h"); hd.appendChild(el("h2", null, "Projects"));
-    var list = d && d.status === "ok" ? (d.projects || []).filter(function (p) { return p.stage !== "closed"; }) : [];
+    var all = d && d.status === "ok" ? (d.projects || []).filter(function (p) { return p.stage !== "closed"; }) : [];
     hd.appendChild(el("span", "muted", d && d.syncedAt ? "From the Claude tracker · synced " + ago(d.syncedAt) : "From the Claude tracker"));
+    if (S.proj && all.length) {
+      var sl = el("label", "proj-sort"); sl.appendChild(document.createTextNode("Sort by"));
+      var sel = el("select"); sel.setAttribute("aria-label", "Sort projects");
+      Object.keys(PSORTS).forEach(function (k) { var o = el("option", null, PSORTS[k]); o.value = k; if (k === S.psort) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener("change", function () { S.psort = sel.value; try { localStorage.setItem("hq_psort", S.psort); } catch (e) {} render(); });
+      sl.appendChild(sel); hd.appendChild(sl);
+    }
     var tg = el("button", "btn q sm", S.proj ? "Hide" : "Show"); tg.type = "button"; tg.setAttribute("aria-expanded", String(!!S.proj));
     tg.addEventListener("click", function () { S.proj = !S.proj; try { localStorage.setItem("hq_proj", S.proj ? "1" : "0"); } catch (e) {} render(); });
     hd.appendChild(tg); wrap.appendChild(hd);
     if (!S.proj) return wrap;
     if (!d) { wrap.appendChild(el("p", "muted", "Loading…")); return wrap; }
     if (d.status !== "ok") { wrap.appendChild(el("p", "muted", d.message || "Couldn't load the project list.")); return wrap; }
-    if (!list.length) { wrap.appendChild(el("p", "muted", "Nothing has been pushed from the tracker yet.")); return wrap; }
+    if (!all.length) { wrap.appendChild(el("p", "muted", "Nothing has been pushed from the tracker yet.")); return wrap; }
+
+    // Pipeline status: how many projects sit in each stage. Click one to show only that stage.
+    var pipe = el("div", "proj-pipe"); pipe.setAttribute("role", "group"); pipe.setAttribute("aria-label", "Projects by stage");
+    PSORDER.forEach(function (st) {
+      var n = all.filter(function (p) { return p.stage === st; }).length;
+      if (!n) return;
+      var b = el("button", null, PSTAGE[st]); b.type = "button"; b.appendChild(el("b", null, String(n)));
+      b.setAttribute("aria-pressed", String(S.pstage === st));
+      b.addEventListener("click", function () { S.pstage = S.pstage === st ? "" : st; render(); });
+      pipe.appendChild(b);
+    });
+    wrap.appendChild(pipe);
+
+    var list = all.filter(function (p) { return !S.pstage || p.stage === S.pstage; }).sort(projSort);
     var rows = el("div", "proj-rows");
     list.forEach(function (p) {
-      var row = el(p.url ? "a" : "div", "proj-row");
-      if (p.url && /^https:\/\//.test(p.url)) { row.href = p.url; row.target = "_blank"; row.rel = "noopener"; }
-      row.style.setProperty("--lc", PARM[p.arm] || "#9C8A7D");
-      var a = el("div"); a.appendChild(el("div", "t", p.name)); if (p.client) a.appendChild(el("div", "s", p.client)); row.appendChild(a);
-      var tags = el("div", "proj-tags");
-      if (p.stage) tags.appendChild(el("span", "tag", PSTAGE[p.stage] || p.stage));
-      if (p.built) tags.appendChild(el("span", "tag prop", PBUILT[p.built] || p.built));
-      tags.appendChild(heat5(p.heat || 0)); row.appendChild(tags);
-      var st = el("div"); st.appendChild(el("div", "st", p.status || ""));
-      if (p.next_step) st.appendChild(el("div", "s", "Next: " + p.next_step)); row.appendChild(st);
-      var n = el("div", "proj-steps", p.steps_open + " open" + (p.steps_doing ? " · " + p.steps_doing + " doing" : "") + (p.steps_blocked ? " · " + p.steps_blocked + " waiting" : ""));
-      row.appendChild(n);
-      rows.appendChild(row);
+      var open = !!S.popen[p.id], item = el("div", "proj-item" + (open ? " open" : ""));
+      item.style.setProperty("--lc", PARM[p.arm] || "#9C8A7D");
+      var line = el("div", "proj-line");
+      var x = el("button", "proj-x"); x.type = "button"; x.appendChild(el("span", null, "▶"));
+      x.setAttribute("aria-expanded", String(open)); x.setAttribute("aria-label", (open ? "Collapse " : "Expand ") + p.name);
+      x.addEventListener("click", function () { if (open) delete S.popen[p.id]; else S.popen[p.id] = true; render(); });
+      line.appendChild(x);
+      var go = projLink(p, "proj-go"); go.appendChild(el("div", "t", p.name)); if (p.client) go.appendChild(el("div", "s", p.client));
+      line.appendChild(go);
+      line.appendChild(projLink(p, "proj-go", null)).appendChild(el("span", "tag", PSTAGE[p.stage] || p.stage || "No stage"));
+      var hl = projLink(p, "proj-go proj-hl"); hl.appendChild(heat5(p.heat || 0)); line.appendChild(hl);
+      line.appendChild(projLink(p, "proj-go nx", p.next_step ? "Next: " + p.next_step : (p.status || "")));
+      line.appendChild(projLink(p, "proj-open", p.steps_open + " open"));
+      item.appendChild(line);
+      if (open) {
+        var more = el("div", "proj-more"), l = el("div"), r = el("div");
+        l.appendChild(el("div", "k", "Status")); l.appendChild(el("div", null, p.status || "No status yet."));
+        if (p.next_step) { l.appendChild(el("div", "k", "Next step")).style.marginTop = "8px"; l.appendChild(el("div", null, p.next_step)); }
+        r.appendChild(el("div", "k", "Built")); r.appendChild(el("div", null, PBUILT[p.built] || "Not set"));
+        r.appendChild(el("div", "k", "Demo heat")).style.marginTop = "8px"; r.appendChild(el("div", null, PHEAT[p.heat || 0]));
+        r.appendChild(el("div", "k", "Steps")).style.marginTop = "8px"; r.appendChild(el("div", null, projStepsText(p)));
+        if (p.url && /^https:\/\//.test(p.url)) { var oa = projLink(p, null, "Open in the tracker ↗"); oa.style.display = "inline-block"; oa.style.marginTop = "8px"; r.appendChild(oa); }
+        more.appendChild(l); more.appendChild(r); item.appendChild(more);
+      }
+      rows.appendChild(item);
     });
     wrap.appendChild(rows);
+    var cap = el("p", "muted cap", "“Open” is the project's steps in the tracker that aren't done yet (backlog, next, doing and waiting). Click a project to open it in the tracker.");
+    cap.style.fontSize = "12px"; cap.style.margin = "8px 0 0"; wrap.appendChild(cap);
     return wrap;
   }
 
@@ -1761,8 +1834,8 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
       x.addEventListener("click", function () { S.flash = null; render(); });
       fb.appendChild(x); m.appendChild(fb);
     }
-    m.appendChild(dashboard());
     m.appendChild(projectsPanel());
+    m.appendChild(dashboard());
     var lh = el("div", "list-h"); lh.appendChild(el("h2", null, S.focus ? focusLabel() : (S.view === "board" ? "Leads" : "All leads")));
     if (S.focus) { var ch = el("button", "chip", "Showing " + plural(list.length, "lead") + " · Clear filter ×"); ch.type = "button"; var g0 = GROUPS.find(function (x) { return x.id === S.focus; }); if (g0) ch.style.borderColor = g0.c; ch.addEventListener("click", function () { setFocus(""); }); lh.appendChild(ch); }
     m.appendChild(lh);
@@ -2127,7 +2200,7 @@ a.proj-row:hover{border-color:rgba(58,42,34,.3)}
   $("#v-board").addEventListener("click", function () { setView("board"); });
   $("#v-list").addEventListener("click", function () { setView("list"); });
   try { if (localStorage.getItem("hq_dash") === "0") S.dash = false; } catch (e) {}
-  S.proj = true; try { if (localStorage.getItem("hq_proj") === "0") S.proj = false; } catch (e) {}
+  S.proj = true; try { if (localStorage.getItem("hq_proj") === "0") S.proj = false; var ps = localStorage.getItem("hq_psort"); if (ps && PSORTS[ps]) S.psort = ps; } catch (e) {}
   try { if (localStorage.getItem("hq_view") === "list") { S.view = "list"; $("#v-board").setAttribute("aria-pressed", "false"); $("#v-list").setAttribute("aria-pressed", "true"); } } catch (e) {}
   load();
 })();
