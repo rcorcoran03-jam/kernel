@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { nodeAdapter } from '../lib/db.js';
 import { respond } from '../lib/router.js';
 import { normPattern, matchProject, mailMinutes, mailQuery, captureMail, captureMeetings, captureTime,
-         addContact, contacts, reviewEntry, timeBoard, collectable, markCollected, localDay, autoKeep, addEntry } from '../lib/time.js';
+         addContact, contacts, reviewEntry, timeBoard, collectable, markCollected, localDay, autoKeep, addEntry, proposeContacts, fillContacts, removeContact } from '../lib/time.js';
 import { onRequestPost } from '../../functions/api/hq/sync.js';
 
 let pass = 0, fail = 0;
@@ -168,6 +168,39 @@ section('Time added by hand');
   const env = { HQ_ALLOW_UNGUARDED: 'true', HQ_DEV_USER: 'ryan@kernel-collective.example' };
   const r = await respond({ method: 'POST', body: { action: 'time-add', projectId: 'p-b', minutes: 20, title: 'Notes' }, db, env });
   eq([r.status, r.body.entry.reviewed_by, r.body.kept.length], [200, 'ryan@kernel-collective.example', 3], 'and they can be added from the board');
+}
+
+section('Client contacts fill themselves in');
+{
+  const projects = [
+    { id: 'p-feral', client: 'Lunisa Arts / Feral + Lunisa', name: 'Feral', detail: { links: [{ url: 'https://lunisaarts.com' }] } },
+    { id: 'p-mi', client: 'Mi Casita (Milena and Bianca)', name: 'Mi Casita', detail: { links: [{ url: 'https://micasita.kernel-collective.com' }, { url: 'https://www.micasitachildcarecenter.com/about' }] } },
+    { id: 'p-yes', client: 'YES Wealth Management', name: 'YES Wealth', detail: { contact: 'Bob (bob@yeswealth.com); Maddie' } },
+    { id: 'p-port', client: 'Port 2050 Coffee Roasters', name: 'Port 2050', detail: { links: [{ url: 'https://claude.ai/artifact/x' }] } },
+    { id: 'p-site', client: 'Kernel Collective', name: 'Site', detail: { links: [{ url: 'https://kernel-collective.com' }] } },
+    { id: 'p-a', client: 'Shared Co', detail: { links: [{ url: 'https://shared.com' }] } },
+    { id: 'p-b', client: 'Shared Co two', detail: { links: [{ url: 'https://shared.com' }] } },
+  ];
+  const leads = [
+    { business: 'Port 2050 Coffee Roasters', email: 'owner@gmail.com', website: '' },
+    { business: 'Something else', email: 'm@micasitachildcarecenter.com', website: 'micasitachildcarecenter.com' },
+    { business: 'Unrelated Bakery', email: 'x@bakery.com', website: 'bakery.com' },
+  ];
+  const got = Object.fromEntries(proposeContacts(projects, leads).map((c) => [c.pattern, c.projectId]));
+  eq(got, { '@lunisaarts.com': 'p-feral', '@micasitachildcarecenter.com': 'p-mi', 'm@micasitachildcarecenter.com': 'p-mi',
+            'bob@yeswealth.com': 'p-yes', 'owner@gmail.com': 'p-port' },
+     'client sites, contact lines and matching leads; never Kernel, tools, free-mail domains, or a domain two projects share');
+
+  const { db, sqlite } = fresh();
+  sqlite.prepare(`INSERT INTO tracker_projects (id, name, client, synced_at, detail) VALUES ('p-feral','Feral','Lunisa Arts','x',?)`)
+    .run(JSON.stringify({ links: [{ url: 'https://lunisaarts.com' }] }));
+  eq(await fillContacts(db), 1, 'HQ fills in the list');
+  eq((await contacts(db)).map((c) => [c.pattern, c.added_by]), [['@lunisaarts.com', 'auto']], 'marked as filled in by HQ');
+  await removeContact(db, '@lunisaarts.com');
+  await fillContacts(db);
+  eq((await contacts(db)).length, 0, 'one a person removed stays removed');
+  await addContact(db, { pattern: '@lunisaarts.com', projectId: 'p-feral', by: 'ryan@k.com' });
+  eq((await contacts(db)).length, 1, 'and adding it by hand brings it back');
 }
 
 section('Board actions and a pass with nothing connected');

@@ -9,12 +9,15 @@
 --
 -- project_contacts is what makes this narrow on purpose: HQ only asks Gmail
 -- for sent mail to these addresses and domains, and drops any meeting with
--- nobody on the list. Mail to anyone else never reaches HQ.
+-- nobody on the list. Mail to anyone else never reaches HQ. HQ fills the list
+-- in from each project's client site and the matching lead's email; anything
+-- it filled in that a person removes stays removed (muted).
 
 CREATE TABLE project_contacts (
   pattern     TEXT PRIMARY KEY,           -- lowercased address, or @domain
   project_id  TEXT NOT NULL,              -- a tracker project id
-  added_by    TEXT,
+  added_by    TEXT,                       -- a person's email, or 'auto' when HQ filled it in
+  muted       INTEGER NOT NULL DEFAULT 0, -- removed by a person; HQ won't fill it in again
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
 

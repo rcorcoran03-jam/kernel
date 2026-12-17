@@ -484,6 +484,13 @@ domains; a meeting with nobody from a project is dropped in memory. Mail
 estimates 10 minutes for the first message on a thread that day and 5 for
 each one after (max 45); a meeting counts its real length once it's over.
 
+The contact list fills itself in (`fillContacts`, `added_by = 'auto'`): each
+project's client site among its links becomes `@domain`, an email in its
+contact line is added, and a lead whose website or business matches the
+project adds its address (and its domain unless it's free mail). A domain two
+projects would share is left for a person. Removing a contact mutes it, so
+HQ never adds it back; adding it by hand unmutes it.
+
 A suggestion filed under a project counts on its own after a day
 (`KEEP_AFTER_HOURS`, marked `reviewed_by = 'auto'`) unless someone changes or
 dismisses it; one no contact rule could file waits for a person. "Add time" in

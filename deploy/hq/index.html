@@ -2065,13 +2065,13 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     s2.appendChild(ul2);
 
     var s3 = section(dr, "Client contacts by project");
-    s3.appendChild(el("p", "s", "HQ matches your sent mail and meetings to a project by these client addresses or domains. Mail to anyone else is never read."));
+    s3.appendChild(el("p", "s", "HQ matches your sent mail and meetings to a project by these client addresses or domains, and fills them in from each project's client site and lead. Remove any that are wrong and they stay removed. Mail to anyone else is never read."));
     var byP = {};
     (t.contacts || []).forEach(function (c) { (byP[c.project_id] = byP[c.project_id] || []).push(c); });
     Object.keys(byP).sort(function (a, b) { return String(projName(a)).localeCompare(String(projName(b))); }).forEach(function (pid) {
       var row = el("div", "tm-cp"); row.appendChild(el("b", null, projName(pid)));
       byP[pid].forEach(function (c) {
-        var chip = el("button", "chip", c.pattern + " ×"); chip.type = "button"; chip.title = "Remove " + c.pattern;
+        var chip = el("button", "chip", c.pattern + " ×"); chip.type = "button"; chip.title = (c.added_by === "auto" ? "Filled in by HQ. " : "") + "Remove " + c.pattern;
         chip.addEventListener("click", function () { timeCall({ action: "time-contact-remove", pattern: c.pattern }, chip); });
         row.appendChild(chip);
       });

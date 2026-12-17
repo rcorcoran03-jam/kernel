@@ -33,7 +33,7 @@ export function normPattern(raw) {
   return null;
 }
 
-export const contacts = (db) => db.all('SELECT * FROM project_contacts ORDER BY project_id, pattern');
+export const contacts = (db) => db.all('SELECT * FROM project_contacts WHERE muted = 0 ORDER BY project_id, pattern');
 
 export async function addContact(db, { pattern, projectId, by }) {
   const p = normPattern(pattern);
@@ -41,13 +41,80 @@ export async function addContact(db, { pattern, projectId, by }) {
   if (!projectId) throw new Error('Which project?');
   await db.run(
     `INSERT INTO project_contacts (pattern, project_id, added_by) VALUES (?,?,?)
-     ON CONFLICT(pattern) DO UPDATE SET project_id = excluded.project_id, added_by = excluded.added_by`,
+     ON CONFLICT(pattern) DO UPDATE SET project_id = excluded.project_id, added_by = excluded.added_by, muted = 0`,
     [p, projectId, by || null]);
   return p;
 }
 
+// Removing is remembered, so filling in the list later doesn't bring it back.
 export async function removeContact(db, pattern) {
-  await db.run('DELETE FROM project_contacts WHERE pattern = ?', [normPattern(pattern) || String(pattern)]);
+  await db.run('UPDATE project_contacts SET muted = 1 WHERE pattern = ?', [normPattern(pattern) || String(pattern)]);
+}
+
+// ---------- filling the list in ----------
+
+// Hosts that are never a client: Kernel's own, the tools links point at, and
+// free mail (a gmail.com domain rule would file half the world).
+const NOT_CLIENT = /(^|\.)(kernel-collective\.com|claude\.ai|anthropic\.com|github\.com|google\.com|pages\.dev|notion\.so|figma\.com|canva\.com|squarespace\.com|wix\.com|wixsite\.com|square\.site|instagram\.com|facebook\.com|linkedin\.com)$/;
+export const FREE_MAIL = new Set(['gmail.com', 'googlemail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com',
+  'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'comcast.net', 'proton.me', 'protonmail.com', 'att.net', 'q.com', 'usfamily.net']);
+
+export function hostOf(url) {
+  try { return new URL(/^https?:/i.test(url) ? url : 'https://' + url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return null; }
+}
+const words = (s) => String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+// "Lunisa Arts / Feral + Lunisa" → ["lunisa arts", "feral", "lunisa"]; short scraps are dropped.
+const clientNames = (p) => [p.client, p.name].flatMap((s) => String(s || '').split(/[\/+(),]| and /))
+  .map(words).filter((w) => w.length >= 5);
+
+// What HQ would put on the list for each project, from what it already holds:
+//  - the client's own site among the project's links → @domain
+//  - an email written in the project's contact line
+//  - a lead whose website is that site, or whose business is the client → the
+//    lead's address, plus @domain when it is the client's own (not free mail)
+// A pattern two projects would both claim is left out for a person to file.
+export function proposeContacts(projects, leads) {
+  const want = new Map(); // pattern -> Set(projectId)
+  const add = (pat, pid) => { const p = normPattern(pat); if (p) (want.get(p) || want.set(p, new Set()).get(p)).add(pid); };
+  for (const p of projects) {
+    if (p.stage === 'closed' || /kernel/i.test(p.client || '')) continue;
+    const d = p.detail || {};
+    const sites = new Set((d.links || []).map((l) => hostOf(l.url)).filter((h) => h && !NOT_CLIENT.test(h)));
+    sites.forEach((h) => add('@' + h, p.id));
+    for (const m of String(d.contact || '').matchAll(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)) add(m[0], p.id);
+    const names = clientNames(p);
+    for (const l of leads) {
+      const site = hostOf(l.website || '');
+      const biz = words(l.business);
+      const hit = (site && sites.has(site)) || (biz.length >= 5 && names.some((n) => biz === n || biz.includes(n) || n.includes(biz)));
+      if (!hit || !l.email) continue;
+      add(l.email, p.id);
+      const dom = String(l.email).split('@')[1]?.toLowerCase();
+      if (dom && !FREE_MAIL.has(dom) && !NOT_CLIENT.test(dom)) add('@' + dom, p.id);
+    }
+  }
+  const out = [];
+  for (const [pattern, ids] of want) if (ids.size === 1) out.push({ pattern, projectId: [...ids][0] });
+  return out;
+}
+
+// Adds what's proposed and not already there. Never touches a pattern a
+// person added, moved or removed.
+export async function fillContacts(db) {
+  const [rows, leads, have] = await Promise.all([
+    db.all('SELECT * FROM tracker_projects').catch(() => []),
+    db.all("SELECT business, email, website FROM leads WHERE email IS NOT NULL AND email != ''").catch(() => []),
+    db.all('SELECT pattern FROM project_contacts'),
+  ]);
+  const projects = rows.map((r) => { let d = null; try { d = r.detail ? JSON.parse(r.detail) : null; } catch {} return { ...r, detail: d }; });
+  const known = new Set(have.map((r) => r.pattern));
+  let added = 0;
+  for (const c of proposeContacts(projects, leads)) {
+    if (known.has(c.pattern)) continue;
+    await db.run("INSERT OR IGNORE INTO project_contacts (pattern, project_id, added_by) VALUES (?,?, 'auto')", [c.pattern, c.projectId]);
+    added++;
+  }
+  return added;
 }
 
 // An exact address beats a domain. Two projects tied on the same strength is
@@ -209,6 +276,7 @@ export async function captureTime(db, env = {}, { fetcher = fetch, nowMs = Date.
   if (!box || box.status !== 'connected') return { ran: false, reason: 'No mailbox is connected yet.' };
   const prior = await readState(db);
   const days = prior?.at ? MAIL_DAYS : FIRST_DAYS;
+  await fillContacts(db).catch((e) => console.error('hq contacts:', e.message));
   const list = await contacts(db);
   const self = [box.address, env.HQ_ACCOUNT, env.HQ_SEND_AS];
   const tz = env.HQ_TZ || 'America/Chicago';
@@ -282,6 +350,7 @@ export async function addEntry(db, { projectId, minutes, title, day, by, tz = 'A
 
 export async function timeBoard(db) {
   await autoKeep(db);
+  await fillContacts(db).catch((e) => console.error('hq contacts:', e.message));
   const [drafts, kept, list, state] = await Promise.all([
     db.all("SELECT * FROM time_entries WHERE status = 'draft' ORDER BY day DESC, at DESC"),
     db.all("SELECT * FROM time_entries WHERE status = 'kept' AND day >= date('now','-30 days') ORDER BY day DESC, at DESC LIMIT 100"),
