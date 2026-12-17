@@ -1,4 +1,4 @@
-// Time from mail and meetings: drafting, review, and the tracker's collection.
+// Time from mail and meetings: suggestions, keeping, time added by hand, and the tracker's collection.
 //   node hq/test/time.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { nodeAdapter } from '../lib/db.js';
 import { respond } from '../lib/router.js';
 import { normPattern, matchProject, mailMinutes, mailQuery, captureMail, captureMeetings, captureTime,
-         addContact, contacts, reviewEntry, timeBoard, collectable, markCollected, localDay } from '../lib/time.js';
+         addContact, contacts, reviewEntry, timeBoard, collectable, markCollected, localDay, autoKeep, addEntry } from '../lib/time.js';
 import { onRequestPost } from '../../functions/api/hq/sync.js';
 
 let pass = 0, fail = 0;
@@ -129,6 +129,45 @@ section('Tracker · collect kept entries exactly once');
   eq((await collectable(db)).length, 0, 'and it is not offered again');
   await throws(() => reviewEntry(db, { id: d1.id, status: 'draft' }), /already has/, 'a collected entry is changed in the tracker, not here');
   eq(await markCollected(db, []), 0, 'an empty list is fine');
+}
+
+section('Suggestions count on their own after a day');
+{
+  const { db, sqlite } = fresh();
+  const ins = (id, pid, at, created) => sqlite.prepare(
+    `INSERT INTO time_entries (id, source, source_ref, project_id, title, day, at, minutes, created_at)
+     VALUES (?, 'mail', ?, ?, 'Email: x', '2026-12-10', ?, 10, ?)`).run(id, 'mail:' + id, pid, at, created);
+  const nowMs = Date.parse('2026-12-17T12:00:00Z');
+  ins('old', 'p-a', '2026-12-15T10:00:00Z', '2026-12-15T10:05:00Z');
+  ins('fresh', 'p-a', '2026-12-17T09:00:00Z', '2026-12-17T09:05:00Z');
+  ins('recentmail', 'p-a', '2026-12-17T08:00:00Z', '2026-12-15T10:05:00Z');
+  ins('unfiled', null, '2026-12-14T10:00:00Z', '2026-12-14T10:05:00Z');
+  eq(await autoKeep(db, { nowMs }), 1, 'only a filed suggestion untouched for a day is kept');
+  const st = Object.fromEntries(sqlite.prepare('SELECT id, status, reviewed_by FROM time_entries').all().map((r) => [r.id, r.status + ':' + r.reviewed_by]));
+  eq(st, { old: 'kept:auto', fresh: 'draft:null', recentmail: 'draft:null', unfiled: 'draft:null' },
+     'new ones, ones with mail in the last day, and unfiled ones wait');
+  await reviewEntry(db, { id: 'fresh', status: 'dismissed' });
+  eq(await autoKeep(db, { nowMs: nowMs + 3 * 864e5 }), 1, 'a dismissed one is never kept later');
+}
+
+section('Time added by hand');
+{
+  const { db } = fresh();
+  const nowMs = Date.parse('2026-12-17T03:00:00Z'); // 9 PM on the 16th in Chicago
+  const e = await addEntry(db, { projectId: 'p-a', minutes: 45, title: 'Call from the car', by: 'ryan@k.com', tz: TZ, nowMs });
+  eq([e.source, e.status, e.day, e.estimate, e.minutes, e.reviewed_by], ['manual', 'kept', '2026-12-16', 0, 45, 'ryan@k.com'],
+     'it counts at once, on today in Chicago, as real time');
+  const back = await addEntry(db, { projectId: 'p-a', minutes: 30, title: 'Site visit', day: '2026-12-12', tz: TZ, nowMs });
+  eq(back.day, '2026-12-12', 'an earlier day can be chosen');
+  await throws(() => addEntry(db, { projectId: '', minutes: 30, title: 'x', nowMs }), /Pick a project/, 'it needs a project');
+  await throws(() => addEntry(db, { projectId: 'p-a', minutes: 0, title: 'x', nowMs }), /Minutes/, 'and some minutes');
+  await throws(() => addEntry(db, { projectId: 'p-a', minutes: 30, title: ' ', nowMs }), /short note/, 'and a note');
+  await throws(() => addEntry(db, { projectId: 'p-a', minutes: 30, title: 'x', day: '2026-12-20', tz: TZ, nowMs }), /today or earlier/, 'not a future day');
+  const got = (await collectable(db)).map((r) => [r.source, r.estimate]);
+  eq(got, [['manual', false], ['manual', false]], 'the tracker collects them like any kept entry');
+  const env = { HQ_ALLOW_UNGUARDED: 'true', HQ_DEV_USER: 'ryan@kernel-collective.example' };
+  const r = await respond({ method: 'POST', body: { action: 'time-add', projectId: 'p-b', minutes: 20, title: 'Notes' }, db, env });
+  eq([r.status, r.body.entry.reviewed_by, r.body.kept.length], [200, 'ryan@kernel-collective.example', 3], 'and they can be added from the board');
 }
 
 section('Board actions and a pass with nothing connected');

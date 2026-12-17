@@ -18,7 +18,7 @@ import { demoWatch, pullAccessLogs, registerApp } from './demo-watch.js';
 import { funnel, recordVisit, visitorFromCookie, newVisitor, COOKIE } from './track.js';
 import { trackerProjects } from './projects.js';
 import { pushStatus, subscribe, unsubscribe, notifyAll } from './push.js';
-import { timeBoard, reviewEntry, addContact, removeContact, captureTime } from './time.js';
+import { timeBoard, reviewEntry, addEntry, addContact, removeContact, captureTime } from './time.js';
 
 // GET /api/brief?id=…&t=…  — public, with the token as the only key. Kernel
 // can also open it signed in to Access, which is the page's preview banner.
@@ -204,6 +204,11 @@ export async function respond({ method, search = '', body = {}, db, env = {}, re
         if (!body.id) throw new Error('Which entry?');
         const entry = await reviewEntry(db, { id: body.id, status: body.status, projectId: body.projectId,
           minutes: body.minutes, title: body.title, remember: !!body.remember, by: who.email });
+        return { status: 200, body: { status: 'ok', entry, ...(await timeBoard(db)) } };
+      }
+      if (action === 'time-add') {
+        const entry = await addEntry(db, { projectId: body.projectId, minutes: body.minutes, title: body.title,
+          day: body.day, by: who.email, tz: env.HQ_TZ || 'America/Chicago' });
         return { status: 200, body: { status: 'ok', entry, ...(await timeBoard(db)) } };
       }
       if (action === 'time-contact-add') {

@@ -477,14 +477,18 @@ never copied in once the sync lands. Gmail keeps the mail; HQ keeps the id.
 
 ## Time from mail and meetings
 
-`hq/lib/time.js`, migration 0014. HQ drafts time entries from mail sent to,
+`hq/lib/time.js`, migration 0014. HQ suggests time entries from mail sent to,
 and meetings held with, the people on a project (Projects, "Time", "Who's on
 each project"). Gmail is only asked for sent mail to those addresses and
 domains; a meeting with nobody from a project is dropped in memory. Mail
 estimates 10 minutes for the first message on a thread that day and 5 for
 each one after (max 45); a meeting counts its real length once it's over.
 
-Nothing counts until someone keeps it. The tracker's scheduled run collects
+A suggestion filed under a project counts on its own after a day
+(`KEEP_AFTER_HOURS`, marked `reviewed_by = 'auto'`) unless someone changes or
+dismisses it; one no contact rule could file waits for a person. "Add time" in
+the same drawer records time HQ can't see (source `manual`), counted at once
+as real time. The tracker's scheduled run collects
 kept entries with `POST /api/hq/sync {time:'collect'}` and confirms with
 `{time:'collected', ids}`, so each entry reaches the tracker once.
 

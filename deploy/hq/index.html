@@ -214,6 +214,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .tm-rem{font-size:12px;color:var(--ink2);display:flex;gap:6px;align-items:center}
 .tm-cp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
 .tm-cp b{font-weight:500;font-size:13px;margin-right:4px}
+.tm-row .tag.warn{background:#d6a62e1f;color:#f6e2bd;border:1px solid #d6a62e4d}
 .heat5{display:inline-flex;gap:2px;vertical-align:middle}
 .heat5 i{width:10px;height:6px;border-radius:2px;background:var(--rule)}
 @media(max-width:760px){.proj-line{grid-template-columns:28px minmax(0,1fr) auto auto}.proj-line .nx,.proj-line .proj-hl{display:none}.proj-more{grid-template-columns:1fr;padding-left:14px}}
@@ -1798,8 +1799,8 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     hd.appendChild(el("span", "muted", d && d.syncedAt ? "From the Claude tracker · synced " + ago(d.syncedAt) : "From the Claude tracker"));
     var tm = S.extra.time;
     if (tm && tm.status === "ok") {
-      var nd = (tm.drafts || []).length;
-      var tb = el("button", "btn sm" + (nd ? "" : " q"), nd ? "Time to review · " + nd : "Time"); tb.type = "button";
+      var nd = (tm.drafts || []).filter(function (e) { return !e.project_id; }).length;
+      var tb = el("button", "btn sm" + (nd ? "" : " q"), nd ? "Time · " + nd + " to file" : "Time"); tb.type = "button";
       tb.addEventListener("click", openTime); hd.appendChild(tb);
     }
     if (S.proj && all.length) {
@@ -1952,7 +1953,8 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   }
 
   /* ---------- time from mail and meetings: drafts to keep, adjust or dismiss ---------- */
-  // Kept entries go to the Claude tracker on its next scheduled run; nothing counts until kept.
+  // Suggestions with a project count on their own after a day; kept entries go
+  // to the Claude tracker on its next scheduled run.
   function projOptions(sel, current) {
     var ps = ((S.extra.projects || {}).projects || []).filter(function (p) { return p.stage !== "closed"; })
       .slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
@@ -1968,12 +1970,22 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       S.extra.time = d; openTime(); render();
     });
   }
+  function todayLocal() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  // When an untouched suggestion will count: a day after it was made or last added to.
+  function dayAfter(e) {
+    var t = Math.max(Date.parse(e.created_at || "") || 0, Date.parse(e.at || "") || 0);
+    if (!t) return "";
+    var d = new Date(t + 864e5);
+    return d.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+  }
   function timeRow(e) {
     var li = el("li", "tm-row");
     var top = el("div", "tm-top");
     top.appendChild(el("span", "tag", e.source === "meeting" ? "Meeting" : "Email"));
     top.appendChild(el("span", "s", fmtDay(e.day)));
     if (e.estimate) top.appendChild(el("span", "s", "estimate"));
+    if (!e.project_id) top.appendChild(el("span", "tag warn", "Needs a project"));
+    else top.appendChild(el("span", "s", "counts " + (dayAfter(e) || "tomorrow")));
     li.appendChild(top);
     li.appendChild(el("div", "tm-title", e.title));
     if (e.who) li.appendChild(el("div", "s", e.who));
@@ -1981,7 +1993,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     var sel = el("select"); sel.setAttribute("aria-label", "Project"); projOptions(sel, e.project_id); ctl.appendChild(sel);
     var mn = el("input"); mn.type = "number"; mn.min = "0"; mn.max = "720"; mn.step = "5"; mn.value = e.minutes; mn.setAttribute("aria-label", "Minutes"); ctl.appendChild(mn);
     ctl.appendChild(el("span", "s", "min"));
-    var keep = el("button", "btn sm", "Keep"); keep.type = "button";
+    var keep = el("button", "btn sm", e.project_id ? "Count it now" : "File it"); keep.type = "button";
     var drop = el("button", "btn q sm", "Dismiss"); drop.type = "button";
     ctl.appendChild(keep); ctl.appendChild(drop); li.appendChild(ctl);
     var rem = null;
@@ -2001,10 +2013,10 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     var t = S.extra.time || {};
     closeDrawer();
     var scrim = el("div", "scrim"); scrim.addEventListener("click", closeDrawer); document.body.appendChild(scrim);
-    var dr = el("aside", "drawer prec"); dr.setAttribute("role", "dialog"); dr.setAttribute("aria-label", "Time to review");
+    var dr = el("aside", "drawer prec"); dr.setAttribute("role", "dialog"); dr.setAttribute("aria-label", "Time");
     var h = el("div", "dh"), hl = el("div");
-    hl.appendChild(el("h2", null, "Time to review"));
-    hl.appendChild(el("div", "muted", "Drafted from mail you sent and meetings you held with people on a project. Kept entries go to the Claude tracker on its next run."));
+    hl.appendChild(el("h2", null, "Time"));
+    hl.appendChild(el("div", "muted", "HQ suggests time from mail you sent and meetings you held with people on a project. Suggestions count on their own after a day, so you only need to step in when one looks wrong. Everything counted goes to the Claude tracker at its next 6:47 run."));
     h.appendChild(hl);
     var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", closeDrawer); h.appendChild(x);
     dr.appendChild(h);
@@ -2017,19 +2029,37 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     scan.addEventListener("click", function () { timeCall({ action: "time-scan" }, scan); });
     st.appendChild(scan);
 
-    var drafts = t.drafts || [], s1 = section(dr, "To review · " + drafts.length);
-    if (!drafts.length) s1.appendChild(el("p", "muted", (t.contacts || []).length ? "Nothing waiting." : "Add the people on each project below, and HQ will start drafting time from your mail and meetings with them."));
+    var sa = section(dr, "Add time");
+    sa.appendChild(el("p", "s", "For work HQ can't see, like a call from your phone or time at a client's site. It counts right away."));
+    var af = el("div", "tm-ctl");
+    var ap = el("select"); ap.setAttribute("aria-label", "Project"); projOptions(ap, "");
+    var am = el("input"); am.type = "number"; am.min = "5"; am.max = "720"; am.step = "5"; am.value = "30"; am.setAttribute("aria-label", "Minutes");
+    var ad = el("input"); ad.type = "date"; ad.setAttribute("aria-label", "Day"); ad.value = todayLocal(); ad.max = ad.value;
+    var an = el("input"); an.placeholder = "What it was for"; an.setAttribute("aria-label", "What it was for"); an.maxLength = 200;
+    var ab = el("button", "btn sm", "Add"); ab.type = "button";
+    ab.addEventListener("click", function () {
+      if (!ap.value) { toast("Pick a project."); ap.focus(); return; }
+      if (!an.value.trim()) { toast("Add a short note on what the time was for."); an.focus(); return; }
+      timeCall({ action: "time-add", projectId: ap.value, minutes: Number(am.value), day: ad.value, title: an.value }, ab);
+    });
+    af.appendChild(ap); af.appendChild(am); af.appendChild(el("span", "s", "min")); af.appendChild(ad); af.appendChild(an); af.appendChild(ab);
+    sa.appendChild(af);
+
+    var drafts = t.drafts || [], s1 = section(dr, "Suggested · " + drafts.length);
+    if (drafts.length) s1.appendChild(el("p", "s", "Change the project or minutes, or dismiss any that look wrong. Ones marked \u201cNeeds a project\u201d wait until you file them."));
+    else s1.appendChild(el("p", "muted", (t.contacts || []).length ? "No new suggestions." : "Add the people on each project below, and HQ will start suggesting time from your mail and meetings with them."));
     var ul = el("ul", "tm-list"); drafts.forEach(function (e) { ul.appendChild(timeRow(e)); }); s1.appendChild(ul);
 
     var waiting = (t.kept || []).filter(function (e) { return !e.collected_at; });
-    var s2 = section(dr, "Kept · waiting for the tracker · " + waiting.length);
-    if (!waiting.length) s2.appendChild(el("p", "muted", "Nothing waiting. Kept entries reach the tracker at its 6:47 runs."));
+    var s2 = section(dr, "Counted · going to the tracker · " + waiting.length);
+    if (!waiting.length) s2.appendChild(el("p", "muted", "Nothing waiting. Counted time reaches the tracker at its 6:47 runs."));
     var ul2 = el("ul", "prec-acts");
     waiting.forEach(function (e) {
       var li = el("li"); li.appendChild(el("span", "s", fmtDay(e.day)));
-      li.appendChild(el("span", null, e.title + " · " + projName(e.project_id)));
-      var u = el("button", "linky", (e.estimate ? "~" : "") + hrs(e.minutes) + " · undo"); u.type = "button";
-      u.addEventListener("click", function () { timeCall({ action: "time-review", id: e.id, status: "draft" }, u); });
+      var src = e.source === "manual" ? "you" : "suggested";
+      li.appendChild(el("span", null, e.title + " · " + projName(e.project_id) + " · " + src));
+      var u = el("button", "linky", (e.estimate ? "~" : "") + hrs(e.minutes) + " · remove"); u.type = "button";
+      u.addEventListener("click", function () { timeCall({ action: "time-review", id: e.id, status: "dismissed" }, u); });
       li.appendChild(u); ul2.appendChild(li);
     });
     s2.appendChild(ul2);

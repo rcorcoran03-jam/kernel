@@ -1,8 +1,10 @@
--- Time from mail and meetings, kept only after a person reviews it.
+-- Time from mail and meetings, plus time added by hand.
 --
--- HQ drafts an entry for mail sent to, and meetings held with, the people on
--- a project. Ryan or Kate keeps, adjusts or dismisses each draft; the tracker's
--- scheduled run collects the kept ones into the tracker, which stays the
+-- HQ suggests an entry for mail sent to, and meetings held with, the people on
+-- a project. A suggestion with a project is kept on its own after a day unless
+-- Ryan or Kate changes or dismisses it; one with no project waits for someone
+-- to file it. Entries added by hand are kept straight away. The tracker's
+-- scheduled run collects kept entries into the tracker, which stays the
 -- record of hours.
 --
 -- project_contacts is what makes this narrow on purpose: HQ only asks Gmail
@@ -18,8 +20,8 @@ CREATE TABLE project_contacts (
 
 CREATE TABLE time_entries (
   id           TEXT PRIMARY KEY,
-  source       TEXT NOT NULL CHECK (source IN ('mail','meeting')),
-  source_ref   TEXT NOT NULL UNIQUE,      -- mail:<thread>:<day> or meeting:<event>:<start>
+  source       TEXT NOT NULL CHECK (source IN ('mail','meeting','manual')),
+  source_ref   TEXT NOT NULL UNIQUE,      -- mail:<thread>:<day>, meeting:<event>:<start> or manual:<id>
   project_id   TEXT,                      -- null until someone files it
   title        TEXT NOT NULL,
   who          TEXT,                      -- the project-side people involved

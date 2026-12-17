@@ -1,13 +1,14 @@
-// Time from mail and meetings: drafts a person reviews, then the tracker keeps.
+// Time from mail and meetings, plus time added by hand.
 //
 // The idea is borrowed from legal timekeeping tools: capture the work from
-// where it already leaves a trace, and have a person sign it off rather than
-// type it in. Three rules hold it to what a two-person studio needs:
+// where it already leaves a trace, so nobody has to type it in. Three rules
+// hold it to what a two-person studio needs:
 //  1. Narrow by construction. Gmail is only ever asked for sent mail to the
 //     addresses and domains on a project, and a meeting with nobody from a
 //     project is dropped in memory. Nothing else is read or stored.
-//  2. Nothing counts until it is kept. A draft is a suggestion; the tracker
-//     only collects entries someone kept.
+//  2. Quiet by default. A suggestion filed under a project is kept on its own
+//     after a day (KEEP_AFTER_HOURS) unless someone changes or dismisses it.
+//     One that no contact rule could file waits for a person.
 //  3. Honest about guesses. Mail time is an estimate and says so; a meeting's
 //     length is real time.
 
@@ -18,6 +19,7 @@ import { newId, now } from './events.js';
 export const MAIL_DAYS = 3;          // each pass looks back this far
 export const FIRST_DAYS = 14;        // and this far the first time
 export const MAX_MESSAGES = 100;     // sent messages read per pass
+export const KEEP_AFTER_HOURS = 24;  // untouched suggestions with a project are kept after this
 const CAL = 'https://www.googleapis.com/calendar/v3/calendars';
 
 // ---------- who is on which project ----------
@@ -247,7 +249,39 @@ export async function captureIfStale(db, env, { fetcher = fetch, minutes = 60 } 
 
 // ---------- review ----------
 
+// Suggestions nobody touched for a day are kept as they are. Only ones with a
+// project: an unfiled suggestion can't count anywhere until someone files it.
+export async function autoKeep(db, { nowMs = Date.now(), hours = KEEP_AFTER_HOURS } = {}) {
+  const cutoff = new Date(nowMs - hours * 3_600_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const r = await db.run(
+    `UPDATE time_entries SET status = 'kept', reviewed_by = 'auto', reviewed_at = ?
+     WHERE status = 'draft' AND project_id IS NOT NULL AND at < ? AND created_at < ?`,
+    [now(), cutoff, cutoff]);
+  return r.changes || 0;
+}
+
+// Time Ryan or Kate adds by hand: kept at once, and real time, not a guess.
+export async function addEntry(db, { projectId, minutes, title, day, by, tz = 'America/Chicago', nowMs = Date.now() }) {
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Pick a project.');
+  const mins = Math.round(Number(minutes));
+  if (!Number.isFinite(mins) || mins <= 0 || mins > 720) throw new Error('Minutes should be between 1 and 720.');
+  const text = String(title || '').trim().slice(0, 200);
+  if (!text) throw new Error('Add a short note on what the time was for.');
+  const today = localDay(new Date(nowMs).toISOString(), tz);
+  const d = day ? String(day).slice(0, 10) : today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) throw new Error('That date doesn\'t look right.');
+  if (d > today) throw new Error('Time can only be added for today or earlier.');
+  const id = newId('te'), at = d === today ? new Date(nowMs).toISOString() : `${d}T12:00:00.000Z`, t = now();
+  await db.run(
+    `INSERT INTO time_entries (id, source, source_ref, project_id, title, who, day, at, minutes, estimate, status, reviewed_by, reviewed_at)
+     VALUES (?, 'manual', ?, ?, ?, NULL, ?, ?, ?, 0, 'kept', ?, ?)`,
+    [id, `manual:${id}`, pid, text, d, at, mins, by || null, t]);
+  return db.get('SELECT * FROM time_entries WHERE id = ?', [id]);
+}
+
 export async function timeBoard(db) {
+  await autoKeep(db);
   const [drafts, kept, list, state] = await Promise.all([
     db.all("SELECT * FROM time_entries WHERE status = 'draft' ORDER BY day DESC, at DESC"),
     db.all("SELECT * FROM time_entries WHERE status = 'kept' AND day >= date('now','-30 days') ORDER BY day DESC, at DESC LIMIT 100"),
@@ -282,6 +316,7 @@ export async function reviewEntry(db, { id, status, projectId, minutes, title, r
 // ---------- the tracker's side ----------
 
 export async function collectable(db) {
+  await autoKeep(db);
   const rows = await db.all(
     "SELECT * FROM time_entries WHERE status = 'kept' AND collected_at IS NULL ORDER BY at");
   return rows.map((r) => ({
