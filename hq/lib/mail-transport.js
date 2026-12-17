@@ -57,6 +57,14 @@ export function gmailReader({ token, fetcher = fetch } = {}) {
       return call(`/history?${q}`);
     },
 
+    // A Gmail search, ids only. Used by time capture, which asks only for
+    // sent mail to the people on a project and never lists the mailbox.
+    async search(q, { pageToken, max = 100 } = {}) {
+      const query = new URLSearchParams({ q, maxResults: String(max) });
+      if (pageToken) query.set('pageToken', pageToken);
+      return call(`/messages?${query}`);
+    },
+
     async message(id) {
       const headers = ['From', 'To', 'Cc', 'Subject', 'Date', 'Message-ID', 'In-Reply-To', 'References',
         'Auto-Submitted', 'Precedence', 'List-Id', 'List-Unsubscribe', 'Return-Path',
