@@ -478,8 +478,8 @@ never copied in once the sync lands. Gmail keeps the mail; HQ keeps the id.
 ## Time from mail and meetings
 
 `hq/lib/time.js`, migration 0014. HQ suggests time entries from mail sent to,
-and meetings held with, the people on a project (Projects, "Time", "Who's on
-each project"). Gmail is only asked for sent mail to those addresses and
+and meetings held with, the people on a project (Projects, "Time", "Client
+contacts by project"). Gmail is only asked for sent mail to those addresses and
 domains; a meeting with nobody from a project is dropped in memory. Mail
 estimates 10 minutes for the first message on a thread that day and 5 for
 each one after (max 45); a meeting counts its real length once it's over.
