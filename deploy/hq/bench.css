@@ -352,7 +352,9 @@ button.nlab:hover { color: var(--brass); text-decoration: underline; }
 
 @media (max-width: 1100px) { .band { grid-template-columns: 1fr 1fr; } .cols3 { grid-template-columns: 1fr; } }
 /* Phones: a 2 x 2 panel that fits one screen, not four full-width dials stacked. */
-@media (max-width: 680px) { .band { grid-template-columns: 1fr 1fr; gap: 4px 6px; } .inst { height: 128px; } .instrument-tray { padding: 4px 6px; } }
+.phone-only { display: none; }
+.new-count { margin: 2px 0 6px; text-align: center; font: 500 14px 'DM Sans', sans-serif; color: #f0cda8; letter-spacing: .02em; }
+@media (max-width: 680px) { .band { grid-template-columns: 1fr 1fr; gap: 4px 6px; } .inst { height: 128px; } .instrument-tray { padding: 4px 6px; } .band .wide-only { display: none; } .phone-only { display: block; } }
 
 /* The outbox: a draft is read here before anybody approves it. */
 .panel.outbox { margin-top: 12px; }

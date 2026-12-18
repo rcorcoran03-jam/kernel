@@ -1691,9 +1691,14 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     var band = el("div", "band");
     band.appendChild(instPipeline());
     band.appendChild(instConversion());
-    band.appendChild(instFunnel());
-    band.appendChild(instVials());
-    var tray = el("div", "instrument-tray"); tray.appendChild(band); wrap.appendChild(tray);
+    // Phones keep the two dials; the funnel and the weekly vials give way to one plain count.
+    var fun = instFunnel(), vi = instVials(); fun.classList.add("wide-only"); vi.classList.add("wide-only");
+    band.appendChild(fun);
+    band.appendChild(vi);
+    var tray = el("div", "instrument-tray"); tray.appendChild(band);
+    var wk = leadWeeks(1)[0].n, mo = S.leads.filter(function (l) { return dayKey(l.c || l.u) >= daysAgo(30); }).length;
+    tray.appendChild(el("p", "phone-only new-count", "New leads: " + wk + " this week · " + mo + " in the last 30 days"));
+    wrap.appendChild(tray);
     out.appendChild(projectsPanel());
     wrap = el("section", "dash"); wrap.setAttribute("aria-label", "Leads at a glance"); out.appendChild(wrap);
 
