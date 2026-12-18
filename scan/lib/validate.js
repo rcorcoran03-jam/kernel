@@ -71,6 +71,13 @@ function rating(pair) {
   if (!(n >= 1 && n <= 3)) n = 2;
   return [n, noDash(clip(Array.isArray(pair) ? pair[1] : "", 240)) || "Reasoning not given."];
 }
+/** A way to try the idea this week without Kernel: steps, and a prompt to paste. */
+function tryNow(t) {
+  if (!t || typeof t !== "object") return null;
+  const steps = noDash(clip(t.steps, 320)), prompt = noDash(clip(t.prompt, 1000));
+  return steps || prompt ? { steps, prompt } : null;
+}
+
 /**
  * The reviewer's change log is for Kernel, never the founder. Older drafts put
  * it in "notes" after "Reviewer changes:", so split it off there too.
@@ -139,6 +146,7 @@ export function normalizeBrief(raw, evidenceUrls = [], ctx = {}) {
       build: noDash(clip(o.build, 400)),
       proof: buildProof(o.kernel_build),
       experiment: noDash(clip(o.experiment, 300)),
+      try_now: tryNow(o.try_now),
       value: rating(o.value),
       complexity: rating(o.complexity || o.effort),
       tools,

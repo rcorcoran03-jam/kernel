@@ -18,13 +18,16 @@ export function briefToText(brief, input) {
     `KERNEL OPPORTUNITY SCAN: ${brief.business}`,
     input ? `From: ${input.name || "(no name)"} <${input.email || "no email"}>  Website: ${input.website || "none"}` : "",
     "", brief.summary || "", brief.notes ? `What this is based on: ${brief.notes}` : "",
-    ...(input && (brief.review_changes || []).length ? ["", "What the reviewer changed (only Kernel sees this):", ...brief.review_changes.map((c) => `- ${c}`)] : []), "",
+    ...(input && (brief.review_changes || []).length ? ["", "What the Claude review pass changed (only Kernel sees this):", ...brief.review_changes.map((c) => `- ${c}`)] : []), "",
   ];
   brief.opportunities.forEach((o, i) => {
     lines.push(`${i + 1}. ${o.title}${o.top ? "  [good place to start]" : ""}`);
     lines.push(`   ${o.category}  |  Value ${o.value[0]}/3  Complexity ${o.complexity[0]}/3`);
     o.prompted.forEach((p) => lines.push(`   [${p[0]}] ${p[1]}`));
-    lines.push(`   Why: ${o.why}`, `   Build: ${o.build}`, `   First experiment: ${o.experiment}`);
+    lines.push(`   Why: ${o.why}`);
+    if (o.try_now && o.try_now.steps) lines.push(`   Try it this week: ${o.try_now.steps}`);
+    if (o.try_now && o.try_now.prompt) lines.push(`   Prompt to paste:`, ...o.try_now.prompt.split("\n").map((l) => `     ${l}`));
+    lines.push(`   If it proves worth it, Kernel could build: ${o.build}`, `   First experiment: ${o.experiment}`);
     if (o.tools.length) lines.push(`   Tools: ${o.tools.map((t) => `${t[0]} (${t[1]})`).join(", ")}`);
     if (o.needs.length) lines.push(`   Needs first: ${o.needs.join("; ")}`);
     if (o.obstacles.length) lines.push(`   Obstacles: ${o.obstacles.join("; ")}`);
@@ -57,7 +60,8 @@ export function briefEmailHtml(env, brief, { eyebrow, heading, contact, intro, r
       <div style="font-size:13px;color:${INK2};line-height:1.5">${esc(o.why)}</div>
       <div style="margin:6px 0;font-size:11px;color:${INK2}">${dots(o.value[0], BR)} value &nbsp;&nbsp; ${dots(o.complexity[0], G)} complexity</div>
       ${o.tools.length ? `<div>${tools(o)}</div>` : ""}
-      ${o.experiment ? `<div style="font-size:12.5px;color:${INK};margin-top:4px"><b>First experiment:</b> ${esc(o.experiment)}</div>` : ""}
+      ${o.try_now && o.try_now.steps ? `<div style="font-size:12.5px;color:${INK};margin-top:6px;line-height:1.5"><b>Try it this week:</b> ${esc(o.try_now.steps)}</div>` : o.experiment ? `<div style="font-size:12.5px;color:${INK};margin-top:4px"><b>First experiment:</b> ${esc(o.experiment)}</div>` : ""}
+      ${o.try_now && o.try_now.prompt ? `<div style="margin-top:8px;background:#F2ECDD;border-radius:6px;padding:10px 12px"><div style="${mono}font-size:9px;color:${BI};margin-bottom:5px">Prompt to paste into your AI assistant</div><div style="font-family:Menlo,Consolas,monospace;font-size:12px;line-height:1.5;color:${INK};white-space:pre-wrap">${esc(o.try_now.prompt)}</div></div>` : ""}
       ${o.proof ? `<div style="margin-top:10px"><img src="${SITE(env)}${esc(o.proof.shot.replace(/\.webp$/, ".jpg"))}" width="480" alt="${esc(o.proof.name)}, shown with sample data" style="display:block;width:100%;max-width:480px;height:auto;border:1px solid #D9D4C4;border-radius:6px"><div style="${mono}font-size:9px;color:${BI};margin-top:5px">Built before &middot; ${esc(o.proof.name)}</div></div>` : ""}
     </td></tr>`;
   const list = (title, items) => items.length ? `<tr><td style="padding:14px 0 4px"><div style="${mono}color:${BI}">${title}</div><ul style="margin:6px 0 0;padding-left:18px;font-size:13px;color:${INK2};line-height:1.55">${items.map((x) => `<li>${x}</li>`).join("")}</ul></td></tr>` : "";
@@ -74,7 +78,7 @@ export function briefEmailHtml(env, brief, { eyebrow, heading, contact, intro, r
   </td></tr>
   ${review ? `<tr><td style="padding:18px 26px 0">${review}</td></tr>` : ""}
   <tr><td style="padding:6px 26px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-    <tr><td style="padding:14px 0 0"><div style="${mono}color:${BI}">A good place to start</div></td></tr>
+    <tr><td style="padding:14px 0 0"><div style="${mono}color:${BI}">A good place to start</div><div style="font-size:12.5px;color:${INK2};line-height:1.5;margin-top:6px">Each idea has something you can try this week on your own, with a prompt for the AI assistant you already use. Treat what comes back as a first draft, and leave names, health details and payment information out of general AI tools.</div></td></tr>
     ${top.map(row).join("")}
     ${rest.length ? `<tr><td style="padding:14px 0 0"><div style="${mono}color:${BI}">More possibilities</div></td></tr>${rest.map((o) => `<tr><td style="padding:7px 0;border-bottom:1px solid #E4DFD0;font-size:13.5px;color:${INK}">${esc(o.title)} <span style="font-size:11px;color:${INK2}">&nbsp;${dots(o.value[0], BR)} ${dots(o.complexity[0], G)}</span></td></tr>`).join("")}` : ""}
     ${list("Inspiration from businesses you admire", (insp.themes || []).map((t) => `<b style="color:${INK}">${esc(t.theme)}.</b> ${esc(t.detail)}`))}
@@ -127,7 +131,7 @@ export async function notifyKernel(env, { id, brief, input, problems, approveTok
   const changes = brief.review_changes || [];
   const review = brief.notes || changes.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F2ECDD;border-left:3px solid #D2AA5A;border-radius:4px"><tr><td style="padding:14px 16px;font-size:13px;line-height:1.55;color:#4A564E">
       ${brief.notes ? `<div style="${mono}">What this is based on</div><div style="margin:5px 0 0">${esc(brief.notes)}</div>` : ""}
-      ${changes.length ? `<div style="${mono}margin-top:${brief.notes ? 14 : 0}px">What the reviewer changed <span style="color:#9A8F74;letter-spacing:1px">&middot; only you see this</span></div><ul style="margin:6px 0 0;padding-left:18px">${changes.map((c) => `<li style="margin:0 0 3px">${esc(c)}</li>`).join("")}</ul>` : ""}
+      ${changes.length ? `<div style="${mono}margin-top:${brief.notes ? 14 : 0}px">What the Claude review pass changed <span style="color:#9A8F74;letter-spacing:1px">&middot; only you see this</span></div><ul style="margin:6px 0 0;padding-left:18px">${changes.map((c) => `<li style="margin:0 0 3px">${esc(c)}</li>`).join("")}</ul>` : ""}
     </td></tr></table>` : "";
   const text = briefToText(brief, input) + (problems && problems.length ? `\nAutomatic fixes: ${problems.join(" ")}\n` : "") + `\nPreview: ${preview}\nApprove and send: ${approve}\nScan id: ${id}\n`;
   const html = briefEmailHtml(env, brief, {

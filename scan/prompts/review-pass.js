@@ -18,8 +18,9 @@ Your job is to make the brief trustworthy. Check every opportunity and fix it:
 9. Tools. A "have" tool must appear in the founder's answers or the site's tools_seen; otherwise change it to "add" or remove it. Remove tools that are not real, widely known products, and any stated prices or unsupported feature claims.
 10. Inspiration. Every profile must match a researched peer. "seen" items must be visible in the peer evidence; anything else is "inferred". A moat must rest on something visible. Remove claims about a peer's results, revenue, or size.
 11. Back-office builds. "kernel_build" must be one of these ids or null: ${KERNEL_BUILDS.map((b) => b.id).join(", ")}. "build" tools may use those builds' names. Keep a build when the evidence supports it; set "kernel_build" to null only if the build does not fit the pain it is attached to. Make sure no other client is named.
-12. Foundations and pitfalls. Keep them short, specific to this brief, and free of invented numbers.
-13. Shape. Keep the exact JSON shape of the draft. Categories must be "Products & Offerings", "Programs & Workflows", or "Admin & Operations". Value and complexity are whole numbers from 1 to 3.
+12. Try now. Every opportunity has "try_now" with plain "steps" and, unless no AI is needed, a ready-to-paste "prompt" written for this business with [placeholders]. Prompts must never ask the founder to paste children's names, health or allergy details, or payment details into a general AI tool. Remove any claim that a tool has a feature unless it is widely known. Words like back office, workflow and streamline should be rewritten in plain language.
+13. Foundations and pitfalls. Keep them short, specific to this brief, and free of invented numbers.
+14. Shape. Keep the exact JSON shape of the draft. Categories must be "Products & Offerings", "Programs & Workflows", or "Admin & Operations". Value and complexity are whole numbers from 1 to 3.
 
 Leave "notes" for the founder: only what they should know about the limits of this brief. Never describe your own edits there.
 Add a "review_changes" array to the JSON: one short sentence for each significant change you made, so the Kernel reviewer can see what you changed. The founder never sees it. Use an empty array if you changed nothing significant.
