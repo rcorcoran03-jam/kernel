@@ -68,7 +68,8 @@
     var d = el("div", "kb-detail");
     var pr = el("ul", "kb-pr"); o.prompted.forEach(function (p) { var li = el("li"); li.appendChild(el("span", "ev " + EV[p[0]][0], EV[p[0]][1])); li.appendChild(document.createTextNode(p[1])); pr.appendChild(li); });
     d.appendChild(field("What prompted it", pr));
-    d.appendChild(field("What Kernel could build", o.build));
+    if (o.try_now && o.try_now.steps) d.appendChild(field("Try it this week", o.try_now.steps));
+    d.appendChild(field("If it proves worth it, Kernel could build", o.build));
     if (o.proof) {
       var pw = el("div", "kb-proof-row"); pw.appendChild(proofFig(o.proof, opts));
       if (o.proof.points && o.proof.points.length) pw.appendChild(field("Already built, ready to shape", list(o.proof.points)));
@@ -132,11 +133,46 @@
         if (o.proof) bd.appendChild(proofFig(o.proof, opts));
         bd.appendChild(rates(o, true));
         if (o.tools.length) bd.appendChild(chips(o.tools, 3));
-        var ex = el("p", "kb-exp"); ex.appendChild(el("b", null, "First experiment ")); ex.appendChild(document.createTextNode(o.experiment)); bd.appendChild(ex);
+        var tn = o.try_now && o.try_now.steps;
+        var ex = el("p", "kb-exp"); ex.appendChild(el("b", null, tn ? "Try it this week " : "First experiment ")); ex.appendChild(document.createTextNode(tn || o.experiment)); bd.appendChild(ex);
         c.appendChild(hd); c.appendChild(bd);
         g.appendChild(c);
       });
       s1.appendChild(g);
+    }
+
+    // try these this week: the generous part. Steps and prompts the founder
+    // can use on their own, before anything is built.
+    var tries = opps.filter(function (o) { return o.try_now && (o.try_now.prompt || o.try_now.steps); });
+    if (tries.length) {
+      var st = section("Try these this week, on your own", "No sign-up needed");
+      st.classList.add("kb-try-s");
+      st.appendChild(el("p", "kb-try-intro", "You don't need us for these. Paste a prompt into the AI assistant you already use (ChatGPT, Claude, Gemini or Copilot), fill in the brackets, and treat what comes back as a first draft. Keep a person on anything that goes out, and leave names, health details and payment information out of general AI tools."));
+      var tl = el("div", "kb-try");
+      tries.forEach(function (o) {
+        var it = el("article", "kb-try-i");
+        it.appendChild(el("h5", null, o.title));
+        if (o.try_now.steps) it.appendChild(el("p", null, o.try_now.steps));
+        if (o.try_now.prompt) {
+          var pb = el("div", "kb-prompt");
+          var lab = el("div", "kb-prompt-h"); lab.appendChild(el("span", "kb-m", "Prompt to paste"));
+          var cp = el("button", "kb-copy kb-m", "Copy"); cp.type = "button"; cp.setAttribute("aria-label", "Copy the prompt for " + o.title);
+          cp.addEventListener("click", function () {
+            var done = function () { cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1600); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.try_now.prompt).then(done, function () {});
+          });
+          lab.appendChild(cp); pb.appendChild(lab);
+          pb.appendChild(el("pre", null, o.try_now.prompt));
+          if (o.top) it.appendChild(pb);
+          else {
+            // keep the section short: only the starting ideas show their prompt open
+            var fold = el("details", "kb-prompt-fold"); fold.appendChild(el("summary", "kb-m", "Show the prompt"));
+            fold.appendChild(pb); it.appendChild(fold);
+          }
+        }
+        tl.appendChild(it);
+      });
+      st.appendChild(tl);
     }
 
     // optional fold: everything after the starting three sits behind "see more"

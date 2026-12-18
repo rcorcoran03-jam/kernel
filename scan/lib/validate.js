@@ -71,6 +71,35 @@ function rating(pair) {
   if (!(n >= 1 && n <= 3)) n = 2;
   return [n, noDash(clip(Array.isArray(pair) ? pair[1] : "", 240)) || "Reasoning not given."];
 }
+/** A way to try the idea this week without Kernel: steps, and a prompt to paste. */
+function tryNow(t) {
+  if (!t || typeof t !== "object") return null;
+  const steps = noDash(clip(t.steps, 320)), prompt = noDash(clip(t.prompt, 1000));
+  return steps || prompt ? { steps, prompt } : null;
+}
+
+/**
+ * The reviewer's change log is for Kernel, never the founder. Older drafts put
+ * it in "notes" after "Reviewer changes:", so split it off there too.
+ */
+export function splitReviewNotes(raw) {
+  let notes = String(raw || "");
+  const changes = [];
+  const cut = notes.search(/\b(?:reviewer|review) changes?\s*:/i);
+  if (cut >= 0) {
+    notes.slice(cut).replace(/^[^:]*:\s*/, "").split(/(?<=\.)\s+(?=[A-Z])/)
+      .map((t) => noDash(clip(t.trim(), 240))).filter(Boolean).slice(0, 8).forEach((t) => changes.push(t));
+    notes = notes.slice(0, cut).trim();
+  }
+  return { notes, changes };
+}
+
+/** The brief as the founder may see it: no reviewer change log. */
+export function founderBrief(brief) {
+  const { review_changes, ...rest } = brief || {};
+  return { ...rest, notes: splitReviewNotes(rest.notes).notes };
+}
+
 const strList = (v, n, len) => (Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && x.trim()).map((x) => noDash(clip(x, len))).slice(0, n);
 const basisList = (v, n) => (Array.isArray(v) ? v : [])
   .map((x) => (Array.isArray(x) ? x : x && typeof x === "object" ? [x.text, x.basis] : [x, "inferred"]))
@@ -117,6 +146,7 @@ export function normalizeBrief(raw, evidenceUrls = [], ctx = {}) {
       build: noDash(clip(o.build, 400)),
       proof: buildProof(o.kernel_build),
       experiment: noDash(clip(o.experiment, 300)),
+      try_now: tryNow(o.try_now),
       value: rating(o.value),
       complexity: rating(o.complexity || o.effort),
       tools,
@@ -155,13 +185,18 @@ export function normalizeBrief(raw, evidenceUrls = [], ctx = {}) {
     .filter((f) => f && typeof f.item === "string" && f.item.trim()).slice(0, 6)
     .map((f) => ({ item: noDash(clip(f.item, 120)), for: noDash(clip(f.for, 80)) }));
 
+  const { notes, changes: fromNotes } = splitReviewNotes(raw && raw.notes);
+  const listed = strList(raw && raw.review_changes, 8, 240);
+  const reviewChanges = listed.length ? listed : fromNotes;
+
   return {
     brief: {
       version: 2,
       sample: false,
       business: noDash(clip(raw && raw.business, 120)) || "Your business",
       summary: noDash(clip(raw && raw.summary, 500)),
-      notes: noDash(clip(raw && raw.notes, 1200)),
+      notes: noDash(clip(notes, 1200)),
+      review_changes: reviewChanges,
       opportunities: opps,
       foundations,
       pitfalls: strList(raw && raw.pitfalls, 5, 220),
