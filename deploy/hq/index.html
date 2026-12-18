@@ -292,7 +292,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 @media (max-width:700px){.pz-g{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:700px){.grid2{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.who{flex-basis:100%;font-size:12px}.top-in{padding:10px 12px}main{padding:12px}}
 </style>
-<link rel="stylesheet" href="/hq/bench.css?v=2026-12-18b">
+<link rel="stylesheet" href="/hq/bench.css?v=2026-12-18c">
 </head>
 <body>
 <header class="top">
@@ -520,6 +520,10 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   // The header strip is retired: "Needs you" now sits between the gauges and Projects (needsCard).
   function renderToday() { var t = $("#today"); if (t) { t.innerHTML = ""; t.hidden = true; } }
 
+  function needsGone(v) {
+    try { if (v) { localStorage.setItem("hq_needs_gone", JSON.stringify(v)); return v; } return JSON.parse(localStorage.getItem("hq_needs_gone") || "{}") || {}; }
+    catch (e) { return v || {}; }
+  }
   // Needs you: one clean list, newest untouched leads first, then overdue, due today and briefs to review.
   function needsList() {
     var fresh = S.leads.filter(isFresh).sort(function (a, b) { return (b.u || "").localeCompare(a.u || ""); });
@@ -533,18 +537,37 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       if (d === "today") return { l: l, k: "today", s: "Due today · " + (l.nx || "next step"), w: "today" };
       return { l: l, k: "review", s: "Brief to review", w: "" };
     }));
-    var c = el("section", "needs"); c.setAttribute("aria-label", "Needs you");
+    // Dismissed rows are remembered on this device by lead and reason; if the lead changes
+    // (new due date, new activity), the key changes and the row comes back on its own.
+    var gone = needsGone(), dismissed = 0;
+    items = items.filter(function (it) { it.key = it.k + "|" + (it.l.d || "") + "|" + (it.l.u || ""); if (gone[it.l.id] === it.key && !S.needsShowGone) { dismissed++; return false; } return true; });
+    var c = el("section", "needs" + (S.needsHide ? " closed" : "")); c.setAttribute("aria-label", "Needs you");
     var h = el("div", "needs-h"); h.appendChild(el("h2", null, "Needs you"));
-    h.appendChild(el("span", "ct", items.length ? plural(items.length, "thing") : "all clear")); c.appendChild(h);
-    if (!items.length) { c.appendChild(el("p", "needs-empty", "Nothing waiting on you.")); return c; }
+    var right = el("span", "needs-r");
+    right.appendChild(el("span", "ct", items.length ? plural(items.length, "thing") : "all clear"));
+    var hb = el("button", "btn q sm", S.needsHide ? "Show" : "Hide"); hb.type = "button"; hb.setAttribute("aria-expanded", String(!S.needsHide));
+    hb.addEventListener("click", function () { S.needsHide = !S.needsHide; try { localStorage.setItem("hq_needs_hide", S.needsHide ? "1" : "0"); } catch (e) {} render(); });
+    right.appendChild(hb); h.appendChild(right); c.appendChild(h);
+    if (S.needsHide) return c;
+    if (!items.length) c.appendChild(el("p", "needs-empty", "Nothing waiting on you."));
     var max = S.needsAll ? items.length : 6;
     items.slice(0, max).forEach(function (it) {
+      var row = el("div", "nd-row");
       var r = el("button", "nd " + it.k); r.type = "button";
       r.appendChild(el("span", "dot"));
       var m = el("span", "nm"); m.appendChild(el("span", "t", it.l.b || it.l.n || it.l.e)); m.appendChild(el("span", "s", it.s)); r.appendChild(m);
       r.appendChild(el("span", "w", it.w));
-      r.addEventListener("click", function () { openLead(it.l.id); }); c.appendChild(r);
+      r.addEventListener("click", function () { openLead(it.l.id); }); row.appendChild(r);
+      var x = el("button", "nd-x", gone[it.l.id] === it.key ? "\u21BA" : "\u00D7"); x.type = "button";
+      x.setAttribute("aria-label", (gone[it.l.id] === it.key ? "Bring back " : "Dismiss ") + (it.l.b || it.l.n || "this"));
+      x.title = gone[it.l.id] === it.key ? "Bring back" : "Dismiss";
+      x.addEventListener("click", function () { var g = needsGone(); if (g[it.l.id] === it.key) delete g[it.l.id]; else g[it.l.id] = it.key; needsGone(g); render(); });
+      row.appendChild(x); c.appendChild(row);
     });
+    if (dismissed || S.needsShowGone) {
+      var sg = el("button", "nd-more", S.needsShowGone ? "Hide dismissed" : "Show " + plural(dismissed, "dismissed item")); sg.type = "button";
+      sg.addEventListener("click", function () { S.needsShowGone = !S.needsShowGone; render(); }); c.appendChild(sg);
+    }
     if (items.length > 6) {
       var mo = el("button", "nd-more", S.needsAll ? "Show fewer" : "Show all " + items.length); mo.type = "button";
       mo.addEventListener("click", function () { S.needsAll = !S.needsAll; render(); }); c.appendChild(mo);
@@ -2346,6 +2369,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   $("#v-board").addEventListener("click", function () { setView("board"); });
   $("#v-list").addEventListener("click", function () { setView("list"); });
   try { if (localStorage.getItem("hq_dash") === "0") S.dash = false; } catch (e) {}
+  try { if (localStorage.getItem("hq_needs_hide") === "1") S.needsHide = true; } catch (e) {}
   S.proj = true; try { if (localStorage.getItem("hq_proj") === "0") S.proj = false; var ps = localStorage.getItem("hq_psort"); if (ps && PSORTS[ps]) S.psort = ps; } catch (e) {}
   try { if (localStorage.getItem("hq_view") === "list") { S.view = "list"; $("#v-board").setAttribute("aria-pressed", "false"); $("#v-list").setAttribute("aria-pressed", "true"); } } catch (e) {}
   load();
