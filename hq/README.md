@@ -474,3 +474,34 @@ HQ is a system of record about other people — their words from the scan, their
 money, their contact details. Two habits worth keeping: what goes in the notes
 stays factual, because this screen gets shown in demos, and mail bodies are
 never copied in once the sync lands. Gmail keeps the mail; HQ keeps the id.
+
+## Time from mail and meetings
+
+`hq/lib/time.js`, migration 0014. HQ suggests time entries from mail sent to,
+and meetings held with, the people on a project (Projects, "Time", "Client
+contacts by project"). Gmail is only asked for sent mail to those addresses and
+domains; a meeting with nobody from a project is dropped in memory. Mail
+estimates 10 minutes for the first message on a thread that day and 5 for
+each one after (max 45); a meeting counts its real length once it's over.
+
+The contact list fills itself in (`fillContacts`, `added_by = 'auto'`): each
+project's client site among its links becomes `@domain`, an email in its
+contact line is added, and a lead whose website or business matches the
+project adds its address (and its domain unless it's free mail). A domain two
+projects would share is left for a person. Removing a contact mutes it, so
+HQ never adds it back; adding it by hand unmutes it.
+
+A suggestion filed under a project counts on its own after a day
+(`KEEP_AFTER_HOURS`, marked `reviewed_by = 'auto'`) unless someone changes or
+dismisses it; one no contact rule could file waits for a person. "Add time" in
+the same drawer records time HQ can't see (source `manual`), counted at once
+as real time. The tracker's scheduled run collects
+kept entries with `POST /api/hq/sync {time:'collect'}` and confirms with
+`{time:'collected', ids}`, so each entry reaches the tracker once.
+
+Capture runs after a board load (at most hourly, `HQ_TIME_MINUTES`), on the
+two-hourly mailbox ping, and from "Check now". Meetings need the
+`calendar.events.readonly` scope: reconnect Google in HQ setup once. Set
+`HQ_CALENDARS` (comma-separated calendar ids, default `primary`) to read a
+calendar shared with the connected account, and `HQ_TZ` for the day boundary
+(default America/Chicago).

@@ -35,9 +35,14 @@
 //
 // Adding this scope to an already connected mailbox does not widen it: Google
 // grants what was consented to. Reconnect the mailbox from HQ to consent again.
+//
+// calendar.events.readonly (sensitive, not restricted) lets time capture see
+// meetings with the people on a project. A mailbox connected before it was
+// added keeps working for mail; meetings start once it is reconnected.
 export const SCOPES = [
   'https://www.googleapis.com/auth/gmail.readonly',
   'https://www.googleapis.com/auth/gmail.send',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
   'openid',
   'email'
 ];

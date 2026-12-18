@@ -133,7 +133,7 @@ export async function finishConnect(db, env, { code, state, redirectUri }, fetch
   return mailStatus(db, env);
 }
 
-async function accessTokenFor(db, env, box, fetcher) {
+export async function accessTokenFor(db, env, box, fetcher) {
   if (!box?.refresh_token) throw new MailNotConnected('This mailbox has no refresh token; connect it from HQ.');
   const clientSecret = await decryptSecret(env, box.client_secret);
   const refreshToken = await decryptSecret(env, box.refresh_token);
