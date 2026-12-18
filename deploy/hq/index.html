@@ -49,6 +49,7 @@ h1,h2,h3{font-family:'Bitter',serif;font-weight:400;margin:0}
 .today .m{color:var(--maroon)}
 .pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--rule);background:#fff;border-radius:100px;padding:4px 10px;font-size:12.5px;cursor:pointer}
 .pill.late{border-color:rgba(155,44,44,.5);color:var(--maroon)}
+.btn.refresh{padding-left:12px;padding-right:12px;font-size:17px;line-height:1}
 .pill.fresh{border-color:#3B6FB0;background:#EEF3FA;color:#1F3F6B;font-weight:500}
 .muted{color:var(--ink2)}
 /* board */
@@ -301,6 +302,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     <div class="seg" role="group" aria-label="View"><button type="button" id="v-board" disabled aria-pressed="true">Board</button><button type="button" id="v-list" disabled aria-pressed="false">List</button></div>
     <button type="button" class="btn" id="add" disabled>+ Add lead</button>
     <button type="button" class="btn q" id="csv" disabled>Export CSV</button>
+    <button type="button" class="btn q refresh" id="refresh" aria-label="Refresh" title="Refresh" onclick="location.reload()">&#8635;</button>
     <button type="button" class="btn q" id="alerts" hidden>Turn on alerts</button>
     <span class="who" id="who" hidden><span id="who-e"></span> &middot; <a href="/cdn-cgi/access/logout">Sign out</a></span>
   </div>
