@@ -292,7 +292,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 @media (max-width:700px){.pz-g{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:700px){.grid2{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.who{flex-basis:100%;font-size:12px}.top-in{padding:10px 12px}main{padding:12px}}
 </style>
-<link rel="stylesheet" href="/hq/bench.css?v=2026-12-18">
+<link rel="stylesheet" href="/hq/bench.css?v=2026-12-18b">
 </head>
 <body>
 <header class="top">
@@ -517,24 +517,39 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     api("POST", { action: "update", id: id, fields: { stage: stage } }).then(function (d) { if (d.status !== "ok") { toast(d.message || "Couldn't move it."); load(); } else toast("Moved to " + label(stage)); });
   }
 
-  function renderToday() {
-    // A new lead nobody has touched yet (still in New, no next step, no brief waiting) goes first,
-    // so a website inquiry is the first thing on the page rather than a card in the New column.
-    var fresh = S.leads.filter(isFresh)
-      .sort(function (a, b) { return (b.u || "").localeCompare(a.u || ""); });
-    var t = $("#today"), list = S.leads.filter(function (l) { return due(l) || l.bs === "pending"; });
-    t.innerHTML = ""; t.hidden = !list.length && !fresh.length; if (t.hidden) return;
-    t.appendChild(el("span", "m", "Needs you"));
-    fresh.slice(0, 8).forEach(function (l) {
-      var p = el("button", "pill fresh"); p.type = "button";
-      p.textContent = (l.src === "manual" || !SRC[l.src] ? "New lead" : "New " + SRC[l.src].toLowerCase()) + ": " + (l.b || l.n || l.e) + " · " + ago(l.u);
-      p.addEventListener("click", function () { openLead(l.id); }); t.appendChild(p);
+  // The header strip is retired: "Needs you" now sits between the gauges and Projects (needsCard).
+  function renderToday() { var t = $("#today"); if (t) { t.innerHTML = ""; t.hidden = true; } }
+
+  // Needs you: one clean list, newest untouched leads first, then overdue, due today and briefs to review.
+  function needsList() {
+    var fresh = S.leads.filter(isFresh).sort(function (a, b) { return (b.u || "").localeCompare(a.u || ""); });
+    var rest = S.leads.filter(function (l) { return !isFresh(l) && (due(l) || l.bs === "pending"); })
+      .sort(function (a, b) { return (a.d || "9") < (b.d || "9") ? -1 : 1; });
+    var items = fresh.map(function (l) {
+      return { l: l, k: "new", s: (l.src === "manual" || !SRC[l.src] ? "New lead" : "New " + SRC[l.src].toLowerCase()), w: ago(l.u) };
+    }).concat(rest.map(function (l) {
+      var d = due(l);
+      if (d === "late") return { l: l, k: "late", s: "Overdue · " + (l.nx || "next step"), w: l.d.slice(5).replace("-", "/") };
+      if (d === "today") return { l: l, k: "today", s: "Due today · " + (l.nx || "next step"), w: "today" };
+      return { l: l, k: "review", s: "Brief to review", w: "" };
+    }));
+    var c = el("section", "needs"); c.setAttribute("aria-label", "Needs you");
+    var h = el("div", "needs-h"); h.appendChild(el("h2", null, "Needs you"));
+    h.appendChild(el("span", "ct", items.length ? plural(items.length, "thing") : "all clear")); c.appendChild(h);
+    if (!items.length) { c.appendChild(el("p", "needs-empty", "Nothing waiting on you.")); return c; }
+    var max = S.needsAll ? items.length : 6;
+    items.slice(0, max).forEach(function (it) {
+      var r = el("button", "nd " + it.k); r.type = "button";
+      r.appendChild(el("span", "dot"));
+      var m = el("span", "nm"); m.appendChild(el("span", "t", it.l.b || it.l.n || it.l.e)); m.appendChild(el("span", "s", it.s)); r.appendChild(m);
+      r.appendChild(el("span", "w", it.w));
+      r.addEventListener("click", function () { openLead(it.l.id); }); c.appendChild(r);
     });
-    list.sort(function (a, b) { return (a.d || "9") < (b.d || "9") ? -1 : 1; }).slice(0, Math.max(0, 8 - Math.min(fresh.length, 8))).forEach(function (l) {
-      var p = el("button", "pill" + (due(l) === "late" ? " late" : "")); p.type = "button";
-      p.textContent = (l.b || l.n) + " · " + (l.bs === "pending" && !l.d ? "review brief" : (due(l) === "late" ? "overdue: " : "today: ") + (l.nx || "next step"));
-      p.addEventListener("click", function () { openLead(l.id); }); t.appendChild(p);
-    });
+    if (items.length > 6) {
+      var mo = el("button", "nd-more", S.needsAll ? "Show fewer" : "Show all " + items.length); mo.type = "button";
+      mo.addEventListener("click", function () { S.needsAll = !S.needsAll; render(); }); c.appendChild(mo);
+    }
+    return c;
   }
 
   /* ---------- dashboard ---------- */
@@ -1559,7 +1574,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     ];
     var total = rows.reduce(function (a, r) { return a + r[2]; }, 0);
     var c = el("div", "kpi notes");
-    var h = el("div", "kt"); h.appendChild(el("span", "kl", "Needs you"));
+    var h = el("div", "kt"); h.appendChild(el("span", "kl", "Queues"));
     h.appendChild(el("span", "kn", total ? plural(total, "thing") : "all clear")); c.appendChild(h);
     rows.forEach(function (r) {
       var row = el("div", "nrow" + (r[0] && r[2] ? " act" : ""));
@@ -1693,7 +1708,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     hd.appendChild(tg); wrap.appendChild(hd);
     // Instruments first, then the projects, then everything else on the bench.
     var out = document.createDocumentFragment(); out.appendChild(wrap);
-    if (!S.dash) { out.appendChild(projectsPanel()); return out; }
+    if (!S.dash) { out.appendChild(needsList()); out.appendChild(projectsPanel()); return out; }
 
     var band = el("div", "band");
     band.appendChild(instPipeline());
@@ -1706,6 +1721,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     var wk = leadWeeks(1)[0].n, mo = S.leads.filter(function (l) { return dayKey(l.c || l.u) >= daysAgo(30); }).length;
     tray.appendChild(el("p", "phone-only new-count", "New leads: " + wk + " this week · " + mo + " in the last 30 days"));
     wrap.appendChild(tray);
+    out.appendChild(needsList());
     out.appendChild(projectsPanel());
     wrap = el("section", "dash"); wrap.setAttribute("aria-label", "Leads at a glance"); out.appendChild(wrap);
 
