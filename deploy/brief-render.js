@@ -4,6 +4,8 @@
 (function () {
   var EV = { site: ["ev-site", "Website"], told: ["ev-told", "You told us"], peer: ["ev-peer", "Peer"], hyp: ["ev-hyp", "Hypothesis"] };
   var KIND = { have: "have", add: "add", build: "build", write: "write" };
+  var PATH = { diy: ["Do it yourself", "is-diy", "The free step below is the whole answer. Nothing to build."], start: ["Start yourself", "is-start", "Start with the free step today; build it in once it sticks."], build: ["Worth building", "is-build", "Needs connected records or rules a prompt can't hold. The free step is a first look."] };
+  function pathTag(o) { var p = PATH[o.path]; if (!p) return null; var t = el("span", "kb-path " + p[1], p[0]); t.title = p[2]; return t; }
   var SHORT = { "Products & Offerings": "Offerings", "Programs & Workflows": "Workflows", "Admin & Operations": "Admin" };
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function dots(n, kind, label) {
@@ -69,7 +71,8 @@
     var pr = el("ul", "kb-pr"); o.prompted.forEach(function (p) { var li = el("li"); li.appendChild(el("span", "ev " + EV[p[0]][0], EV[p[0]][1])); li.appendChild(document.createTextNode(p[1])); pr.appendChild(li); });
     d.appendChild(field("What prompted it", pr));
     if (o.try_now && o.try_now.steps) d.appendChild(field("Try it this week", o.try_now.steps));
-    d.appendChild(field("If it proves worth it, Kernel could build", o.build));
+    if (PATH[o.path]) d.appendChild(field("Who does it", PATH[o.path][0] + ". " + PATH[o.path][2]));
+    if (o.build) d.appendChild(field(o.path === "build" ? "What Kernel could build" : "If it proves worth it, Kernel could build", o.build));
     if (o.proof) {
       var pw = el("div", "kb-proof-row"); pw.appendChild(proofFig(o.proof, opts));
       if (o.proof.points && o.proof.points.length) pw.appendChild(field("Already built, ready to shape", list(o.proof.points)));
@@ -111,7 +114,8 @@
 
     var st = el("div", "kb-strip kb-m");
     var proven = opps.filter(function (o) { return o.proof; }).length;
-    [[opps.length, opps.length === 1 ? "opportunity" : "opportunities"], [top.length, "to start"]].concat(proven ? [[proven, "already built"]] : []).concat([[profiles.length, profiles.length === 1 ? "business compared" : "businesses compared"]]).forEach(function (x) { var s = el("span"); s.appendChild(el("b", null, String(x[0]))); s.appendChild(document.createTextNode(" " + x[1])); st.appendChild(s); });
+    var diy = opps.filter(function (o) { return o.path === "diy"; }).length, worth = opps.filter(function (o) { return o.path === "build"; }).length;
+    [[opps.length, opps.length === 1 ? "opportunity" : "opportunities"], [top.length, "to start"]].concat(diy ? [[diy, "you can do yourself"]] : []).concat(worth ? [[worth, "worth building"]] : []).concat(proven ? [[proven, "already built"]] : []).concat([[profiles.length, profiles.length === 1 ? "business compared" : "businesses compared"]]).forEach(function (x) { var s = el("span"); s.appendChild(el("b", null, String(x[0]))); s.appendChild(document.createTextNode(" " + x[1])); st.appendChild(s); });
     if (opts.date) st.appendChild(el("span", null, opts.date));
     root.appendChild(st);
 
@@ -127,7 +131,7 @@
         // doesn't push its screenshot below the others (rows align via subgrid)
         var c = el("article", "kb-card");
         var hd = el("div", "kb-card-hd"), bd = el("div", "kb-card-bd");
-        hd.appendChild(el("span", "kb-m kb-cat", o.category));
+        var cl = el("div", "kb-cat-row"); cl.appendChild(el("span", "kb-m kb-cat", o.category)); var pt = pathTag(o); if (pt) cl.appendChild(pt); hd.appendChild(cl);
         hd.appendChild(el("h5", null, o.title));
         hd.appendChild(el("p", null, o.why));
         if (o.proof) bd.appendChild(proofFig(o.proof, opts));
@@ -151,7 +155,7 @@
       var tl = el("div", "kb-try");
       tries.forEach(function (o) {
         var it = el("article", "kb-try-i");
-        it.appendChild(el("h5", null, o.title));
+        var th = el("div", "kb-try-hd"); th.appendChild(el("h5", null, o.title)); var pt3 = pathTag(o); if (pt3) th.appendChild(pt3); it.appendChild(th);
         if (o.try_now.steps) it.appendChild(el("p", null, o.try_now.steps));
         if (o.try_now.prompt) {
           var pb = el("div", "kb-prompt");
@@ -197,7 +201,7 @@
         t.appendChild(cb);
       }
       var tt = el("span", "kb-tt"); tt.appendChild(el("span", "kb-tn", o.title));
-      var meta = el("span", "kb-m kb-meta", (o.top ? "Start here · " : "") + (SHORT[o.category] || o.category)); tt.appendChild(meta); tt.appendChild(evs(o));
+      var meta = el("span", "kb-m kb-meta", (o.top ? "Start here · " : "") + (SHORT[o.category] || o.category)); tt.appendChild(meta); var pt2 = pathTag(o); if (pt2) tt.appendChild(pt2); tt.appendChild(evs(o));
       t.appendChild(tt); sm.appendChild(t);
       var v = el("span", "kb-cv kb-cv-v"); v.appendChild(dots(o.value[0], "v", "Value")); sm.appendChild(v);
       var cx = el("span", "kb-cv kb-cv-c"); cx.appendChild(dots(o.complexity[0], "c", "Complexity")); sm.appendChild(cx);
@@ -253,7 +257,7 @@
     if (opts.cta) { var ca = el("a", "kb-btn", opts.cta[0]); ca.href = opts.cta[1]; ft.appendChild(ca); }
     root.appendChild(ft);
     var fine = el("p", "kb-fine");
-    fine.innerHTML = '<span class="ev ev-site">Website</span>seen on the public site <span class="ev ev-told">You told us</span>from your answers <span class="ev ev-peer">Peer</span>seen at a comparable business <span class="ev ev-hyp">Hypothesis</span>a guess to validate. Tool tags: <b>have</b> already in use, <b>add</b> a new tool, <b>build</b> made with Kernel, <b>write</b> an asset you create. Tools are examples to confirm, not endorsements. Dotted chips are inferred. No figures here estimate your results.';
+    fine.innerHTML = '<span class="ev ev-site">Website</span>seen on the public site <span class="ev ev-told">You told us</span>from your answers <span class="ev ev-peer">Peer</span>seen at a comparable business <span class="ev ev-hyp">Hypothesis</span>a guess to validate. Tool tags: <b>have</b> already in use, <b>add</b> a new tool, <b>build</b> made with Kernel, <b>write</b> an asset you create. Tools are examples to confirm, not endorsements. Dotted chips are inferred. Paths: do it yourself means the free step is the whole answer; start yourself means try it now and build it in once it sticks; worth building means it needs records or rules a prompt can&rsquo;t hold. No figures here estimate your results.';
     root.appendChild(fine);
   }
 

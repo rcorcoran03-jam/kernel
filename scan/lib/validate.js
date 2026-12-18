@@ -127,6 +127,8 @@ export function normalizeBrief(raw, evidenceUrls = [], ctx = {}) {
     let id = String(o.id || o.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "opp";
     while (seen.has(id)) id += "-2";
     seen.add(id);
+    // who does what: diy (the free step is the answer), start (try it, then build it in), build (needs building)
+    const path = ["diy", "start", "build"].includes(o.path) ? o.path : (typeof o.build === "string" && o.build.trim() ? (o.kernel_build ? "build" : "start") : "diy");
     const sources = (Array.isArray(o.sources) ? o.sources : []).filter((s) => typeof s === "string" && (allowed.size === 0 ? /^https?:\/\//.test(s) : allowed.has(s)));
     if (Array.isArray(o.sources) && sources.length < o.sources.length) problems.push(`Removed unverified sources from "${o.title}".`);
     const tools = (Array.isArray(o.tools) ? o.tools : [])
@@ -143,8 +145,9 @@ export function normalizeBrief(raw, evidenceUrls = [], ctx = {}) {
       title: noDash(clip(o.title, 120)),
       why: noDash(clip(o.why, 400)),
       prompted,
-      build: noDash(clip(o.build, 400)),
-      proof: buildProof(o.kernel_build),
+      path,
+      build: path === "diy" ? "" : noDash(clip(o.build, 400)),
+      proof: path === "diy" ? null : buildProof(o.kernel_build),
       experiment: noDash(clip(o.experiment, 300)),
       try_now: tryNow(o.try_now),
       value: rating(o.value),
