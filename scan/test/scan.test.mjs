@@ -287,3 +287,16 @@ test("a matched build carries its screenshot; an unknown id carries nothing", ()
   assert.equal(brief.opportunities[0].proof.shot, "/assets/builds/inbox.webp");
   assert.equal(brief.opportunities[1].proof, null);
 });
+
+test("the reviewer's change log stays with Kernel, out of the founder's brief", async () => {
+  const { normalizeBrief, founderBrief } = await import("../lib/validate.js");
+  const { brief } = normalizeBrief({ business: "B", summary: "S", notes: "Based on your site. Reviewer changes: Reworded the why. Removed a tool.", opportunities: [] }, [], {});
+  assert.equal(brief.notes, "Based on your site.");
+  assert.deepEqual(brief.review_changes, ["Reworded the why.", "Removed a tool."]);
+  const listed = normalizeBrief({ business: "B", notes: "Limits.", review_changes: ["Cut a claim."], opportunities: [] }, [], {}).brief;
+  assert.deepEqual(listed.review_changes, ["Cut a claim."]);
+  // briefs stored before the split still carry the log in notes
+  const old = founderBrief({ business: "B", notes: "Limits. Reviewer changes: Cut a claim.", review_changes: ["x"] });
+  assert.equal(old.notes, "Limits.");
+  assert.equal("review_changes" in old, false);
+});

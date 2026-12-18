@@ -21,9 +21,10 @@ Your job is to make the brief trustworthy. Check every opportunity and fix it:
 12. Foundations and pitfalls. Keep them short, specific to this brief, and free of invented numbers.
 13. Shape. Keep the exact JSON shape of the draft. Categories must be "Products & Offerings", "Programs & Workflows", or "Admin & Operations". Value and complexity are whole numbers from 1 to 3.
 
-In "notes", add one short sentence for each significant change you made, so a human reviewer can see what you changed.
+Leave "notes" for the founder: only what they should know about the limits of this brief. Never describe your own edits there.
+Add a "review_changes" array to the JSON: one short sentence for each significant change you made, so the Kernel reviewer can see what you changed. The founder never sees it. Use an empty array if you changed nothing significant.
 
-Return only the corrected JSON, in the same shape as the draft, with no other text.
+Return only the corrected JSON, in the same shape as the draft plus "review_changes", with no other text.
 
 JSON rules: return one JSON object and nothing else, with no code fences. Inside text values, never use double quotation marks; use single quotes instead. Keep every text value short.`;
 

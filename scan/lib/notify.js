@@ -1,6 +1,7 @@
 // Human review: store the brief, email Kernel a branded copy with an approve
 // link, and (after approval) email the founder a private link to their brief.
 // Email uses Resend (https://resend.com) when RESEND_API_KEY is set.
+import { founderBrief } from "./validate.js";
 
 const SITE = (env) => (env.SITE_URL || "https://kernel-collective.com").replace(/\/$/, "");
 const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -16,7 +17,8 @@ export function briefToText(brief, input) {
   const lines = [
     `KERNEL OPPORTUNITY SCAN: ${brief.business}`,
     input ? `From: ${input.name || "(no name)"} <${input.email || "no email"}>  Website: ${input.website || "none"}` : "",
-    "", brief.summary || "", brief.notes ? `Notes: ${brief.notes}` : "", "",
+    "", brief.summary || "", brief.notes ? `What this is based on: ${brief.notes}` : "",
+    ...(input && (brief.review_changes || []).length ? ["", "What the reviewer changed (only Kernel sees this):", ...brief.review_changes.map((c) => `- ${c}`)] : []), "",
   ];
   brief.opportunities.forEach((o, i) => {
     lines.push(`${i + 1}. ${o.title}${o.top ? "  [good place to start]" : ""}`);
@@ -43,7 +45,7 @@ export function briefToText(brief, input) {
 }
 
 /** A compact, Kernel-branded HTML email of the brief. Table layout and inline styles for email clients. */
-export function briefEmailHtml(env, brief, { eyebrow, heading, intro, ctaHref, ctaLabel, secondary }) {
+export function briefEmailHtml(env, brief, { eyebrow, heading, contact, intro, review, ctaHref, ctaLabel, secondary }) {
   const G = "#2F3F36", BR = "#D2AA5A", BI = "#7A5C24", INK = "#23302A", INK2 = "#4A564E", IV = "#FBF8EF";
   const mono = "font-family:'DM Mono',Menlo,Consolas,monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;";
   const top = brief.opportunities.filter((o) => o.top);
@@ -66,9 +68,11 @@ export function briefEmailHtml(env, brief, { eyebrow, heading, intro, ctaHref, c
   <tr><td style="background:${G};padding:22px 26px">
     <img src="${SITE(env)}/assets/kernel-lab-wordmark.png" width="132" alt="Kernel Lab" style="display:block;margin-bottom:14px">
     <div style="${mono}color:#D9B872">${esc(eyebrow)}</div>
-    <div style="font-family:Georgia,serif;font-size:24px;color:#fff;margin:6px 0 6px">${esc(heading)}</div>
-    <div style="font-size:14px;color:#E6E1D1;line-height:1.55">${intro}</div>
+    <div style="font-family:Georgia,serif;font-size:26px;line-height:1.2;color:#fff;margin:8px 0 0">${esc(heading)}</div>
+    ${contact ? `<div style="font-size:12.5px;line-height:1.7;color:#C9C3B0;margin-top:8px">${contact}</div>` : ""}
+    <div style="font-size:15px;color:#EFEADB;line-height:1.6;margin-top:16px;padding-top:16px;border-top:1px solid rgba(217,184,114,.28)">${intro}</div>
   </td></tr>
+  ${review ? `<tr><td style="padding:18px 26px 0">${review}</td></tr>` : ""}
   <tr><td style="padding:6px 26px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
     <tr><td style="padding:14px 0 0"><div style="${mono}color:${BI}">A good place to start</div></td></tr>
     ${top.map(row).join("")}
@@ -112,11 +116,23 @@ export async function notifyKernel(env, { id, brief, input, problems, approveTok
   if (!env.NOTIFY_EMAIL) return false;
   const approve = `${SITE(env)}/api/brief-approve?id=${id}&t=${approveToken || ""}`;
   const preview = `${SITE(env)}/brief.html?id=${id}&t=${approveToken || ""}`;
-  const who = `${esc(input.name || "No name")} &lt;${esc(input.email || "no email")}&gt;${input.website ? ` · ${esc(input.website)}` : ""}`;
+  const link = (href, label) => `<a href="${esc(href)}" style="color:#D9B872;text-decoration:none">${esc(label)}</a>`;
+  const site = input.website ? (/^https?:\/\//i.test(input.website) ? input.website : `https://${input.website}`) : "";
+  const contact = [
+    `<span style="color:#fff">${esc(input.name || "No name")}</span>`,
+    input.email ? link(`mailto:${input.email}`, input.email) : "no email",
+    site ? link(site, site.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")) : "",
+  ].filter(Boolean).join(`<span style="color:#7F8A80">&nbsp;&nbsp;·&nbsp;&nbsp;</span>`);
+  const mono = "font-family:'DM Mono',Menlo,Consolas,monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#7A5C24;";
+  const changes = brief.review_changes || [];
+  const review = brief.notes || changes.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F2ECDD;border-left:3px solid #D2AA5A;border-radius:4px"><tr><td style="padding:14px 16px;font-size:13px;line-height:1.55;color:#4A564E">
+      ${brief.notes ? `<div style="${mono}">What this is based on</div><div style="margin:5px 0 0">${esc(brief.notes)}</div>` : ""}
+      ${changes.length ? `<div style="${mono}margin-top:${brief.notes ? 14 : 0}px">What the reviewer changed <span style="color:#9A8F74;letter-spacing:1px">&middot; only you see this</span></div><ul style="margin:6px 0 0;padding-left:18px">${changes.map((c) => `<li style="margin:0 0 3px">${esc(c)}</li>`).join("")}</ul>` : ""}
+    </td></tr></table>` : "";
   const text = briefToText(brief, input) + (problems && problems.length ? `\nAutomatic fixes: ${problems.join(" ")}\n` : "") + `\nPreview: ${preview}\nApprove and send: ${approve}\nScan id: ${id}\n`;
   const html = briefEmailHtml(env, brief, {
     eyebrow: "Opportunity Scan to review", heading: brief.business,
-    intro: `${who}<br>${esc(brief.summary)}${brief.notes ? `<br><i>${esc(brief.notes)}</i>` : ""}`,
+    contact, intro: esc(brief.summary), review,
     ctaHref: approve, ctaLabel: "Review and send",
     secondary: `<a href="${esc(preview)}" style="color:#3E5045">Preview the full brief</a>${problems && problems.length ? ` · Automatic fixes: ${esc(problems.join(" "))}` : ""}`,
   });
@@ -125,7 +141,8 @@ export async function notifyKernel(env, { id, brief, input, problems, approveTok
 
 /** After approval: email the founder a private link to their brief. */
 export async function sendToFounder(env, { id, record }, fetchImpl = fetch) {
-  const { brief, input, viewToken } = record;
+  const { input, viewToken } = record;
+  const brief = founderBrief(record.brief);
   if (!input.email) return false;
   const link = `${SITE(env)}/brief.html?id=${id}&t=${viewToken}`;
   const first = (input.name || "").split(" ")[0];
