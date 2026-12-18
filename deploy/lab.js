@@ -139,7 +139,7 @@ var SAMPLE_BRIEF = {
    "proof": {
     "id": "site-content",
     "name": "Client-editable site content",
-    "does": "The owner edits hours, prices, copy and listings from the back office, with a live preview, without calling anyone.",
+    "does": "The owner edits hours, prices, copy and listings from one simple screen, with a live preview, without calling anyone.",
     "points": [
      "Edit and publish with a live preview",
      "Website inquiries land as records",
@@ -338,7 +338,7 @@ var SAMPLE_BRIEF = {
    ],
    "complexity": [
     1,
-    "Part of the back office from day one."
+    "Built in from day one."
    ],
    "tools": [
     [
