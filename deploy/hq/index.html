@@ -166,6 +166,14 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .proj-pipe button{border:1px solid var(--rule);background:var(--paper);border-radius:100px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
 .proj-pipe button b{font-weight:500;margin-left:4px}
 .proj-pipe button[aria-pressed=true]{border-color:var(--maroon);box-shadow:0 0 0 1px var(--maroon) inset}
+.proj-show{display:inline-flex;border:1px solid var(--rule);border-radius:100px;overflow:hidden;margin:0 0 10px}
+.proj-show button{border:0;background:var(--paper);padding:5px 12px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.proj-show button+button{border-left:1px solid var(--rule)}
+.proj-show button b{font-weight:500;margin-left:4px}
+.proj-show button[aria-pressed=true]{background:var(--maroon);color:#fff}
+.proj-item.lead .tag{background:#3B6FB0;color:#fff;border-color:#3B6FB0}
+.proj-item.lead .proj-x{visibility:hidden}
+.proj-item.lead .proj-hl{font-size:12px;color:var(--ink2)}
 .proj-sort{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--ink2)}
 .proj-sort select{border:1px solid var(--rule);border-radius:100px;background:var(--paper);color:var(--ink);padding:4px 10px;font-size:12.5px}
 .proj-rows{display:grid;gap:4px}
@@ -341,7 +349,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 
 <script>
 (function () {
-  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "", psort: "stage", pstage: "", popen: {}, sk: false, compose: false, reconnect: false, replying: null, addThread: null, extra: {} };
+  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "", psort: "stage", pstage: "", pshow: "all", popen: {}, sk: false, compose: false, reconnect: false, replying: null, addThread: null, extra: {} };
   var MAIN = ["new", "sent", "call", "negotiation", "signed", "discovery", "lab1", "lab2", "handoff", "alumni"], SIDE = ["nofit", "paused"];
   var SRC = { scan: "Lab scan", "lab-inquiry": "Lab inquiry", "core-inquiry": "Suite inquiry", contact: "General inquiry", referral: "Referral", manual: "Added by hand" };
   // Which part of Kernel a source belongs to: Lab (scans + Lab page), Suite (Suite page), or general.
@@ -1840,12 +1848,38 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   function projStepsText(p) {
     return [p.steps_open + " open", p.steps_doing ? p.steps_doing + " doing" : "", p.steps_blocked ? p.steps_blocked + " waiting" : "", p.steps_done ? p.steps_done + " done" : ""].filter(Boolean).join(" · ");
   }
+  var PSHOW = { all: 1, projects: 1, leads: 1 };
+  // A new lead, laid out like a project row so the two read as one list.
+  function leadRow(l) {
+    var item = el("div", "proj-item lead"); item.style.setProperty("--lc", "#3B6FB0");
+    var line = el("div", "proj-line"), who = l.b || l.n || l.e || "Untitled";
+    var x = el("span", "proj-x"); x.setAttribute("aria-hidden", "true"); line.appendChild(x);
+    line.tabIndex = 0; line.setAttribute("role", "button"); line.setAttribute("aria-label", "Open lead " + who);
+    line.addEventListener("click", function () { openLead(l.id); });
+    line.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target === line) openLead(l.id); });
+    var go = el("div", "proj-go"); go.appendChild(el("div", "t", who)); if (l.b && l.n) go.appendChild(el("div", "s", l.n));
+    line.appendChild(go);
+    line.appendChild(el("div", "proj-go")).appendChild(el("span", "tag", "Lead"));
+    line.appendChild(el("div", "proj-go proj-hl", SRC[l.src] || ""));
+    line.appendChild(el("div", "proj-go nx", l.nx ? "Next: " + l.nx : "Not touched yet"));
+    line.appendChild(el("div", "proj-open", ago(l.c || l.u)));
+    item.appendChild(line);
+    return item;
+  }
   function projectsPanel() {
     var d = S.extra.projects, wrap = el("section", "proj"); wrap.setAttribute("aria-label", "Projects");
     var hd = el("div", "list-h"); hd.appendChild(el("h2", null, "Projects"));
     var all = d && d.status === "ok" ? (d.projects || []).filter(function (p) { return p.stage !== "closed"; }) : [];
+    // New leads sit in the same list as "Lead" rows until they become a project in the tracker.
+    // A lead whose business or name already matches a project is left out, so it isn't listed twice.
+    var pkeys = {};
+    all.forEach(function (p) { [p.name, p.client].forEach(function (v) { if (v) pkeys[String(v).trim().toLowerCase()] = 1; }); });
+    var leads = S.leads.filter(function (l) {
+      if (l.s !== "new") return false;
+      return ![l.b, l.n].some(function (v) { return v && pkeys[String(v).trim().toLowerCase()]; });
+    }).sort(function (a, b) { return String(b.c || b.u || "").localeCompare(String(a.c || a.u || "")); });
     hd.appendChild(el("span", "muted", d && d.syncedAt ? "From the Claude tracker · synced " + ago(d.syncedAt) : "From the Claude tracker"));
-    if (S.proj && all.length) {
+    if (S.proj && all.length && S.pshow !== "leads") {
       var sl = el("label", "proj-sort"); sl.appendChild(document.createTextNode("Sort by"));
       var sel = el("select"); sel.setAttribute("aria-label", "Sort projects");
       Object.keys(PSORTS).forEach(function (k) { var o = el("option", null, PSORTS[k]); o.value = k; if (k === S.psort) o.selected = true; sel.appendChild(o); });
@@ -1856,9 +1890,23 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     tg.addEventListener("click", function () { S.proj = !S.proj; try { localStorage.setItem("hq_proj", S.proj ? "1" : "0"); } catch (e) {} render(); });
     hd.appendChild(tg); wrap.appendChild(hd);
     if (!S.proj) return wrap;
-    if (!d) { wrap.appendChild(el("p", "muted", "Loading…")); return wrap; }
-    if (d.status !== "ok") { wrap.appendChild(el("p", "muted", d.message || "Couldn't load the project list.")); return wrap; }
-    if (!all.length) { wrap.appendChild(el("p", "muted", "Nothing has been pushed from the tracker yet.")); return wrap; }
+
+    // Projects, leads, or both.
+    var show = el("div", "proj-show"); show.setAttribute("role", "group"); show.setAttribute("aria-label", "Show projects, leads or both");
+    [["all", "All", all.length + leads.length], ["projects", "Projects", all.length], ["leads", "Leads", leads.length]].forEach(function (o) {
+      var b = el("button", null, o[1]); b.type = "button"; b.appendChild(el("b", null, String(o[2])));
+      b.setAttribute("aria-pressed", String(S.pshow === o[0]));
+      b.addEventListener("click", function () { S.pshow = o[0]; try { localStorage.setItem("hq_pshow", S.pshow); } catch (e) {} render(); });
+      show.appendChild(b);
+    });
+    wrap.appendChild(show);
+    var wantP = S.pshow !== "leads", wantL = S.pshow !== "projects";
+    var rows = el("div", "proj-rows");
+    if (wantL) leads.forEach(function (l) { rows.appendChild(leadRow(l)); });
+    if (wantL && !leads.length && S.pshow === "leads") wrap.appendChild(el("p", "muted", "No new leads waiting."));
+    if (!wantP) { wrap.appendChild(rows); return wrap; }
+    var pmsg = !d ? "Loading projects…" : d.status !== "ok" ? (d.message || "Couldn't load the project list.") : !all.length ? "Nothing has been pushed from the tracker yet." : "";
+    if (pmsg) { wrap.appendChild(rows); wrap.appendChild(el("p", "muted", pmsg)); return wrap; }
 
     // Pipeline status: how many projects sit in each stage. Click one to show only that stage.
     var pipe = el("div", "proj-pipe"); pipe.setAttribute("role", "group"); pipe.setAttribute("aria-label", "Projects by stage");
@@ -1873,7 +1921,6 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     wrap.appendChild(pipe);
 
     var list = all.filter(function (p) { return !S.pstage || p.stage === S.pstage; }).sort(projSort);
-    var rows = el("div", "proj-rows");
     list.forEach(function (p) {
       var open = !!S.popen[p.id], item = el("div", "proj-item" + (open ? " open" : ""));
       item.style.setProperty("--lc", PARM[p.arm] || "#9C8A7D");
@@ -1908,7 +1955,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       rows.appendChild(item);
     });
     wrap.appendChild(rows);
-    var cap = el("p", "muted cap", "“Open” is the project's steps in the tracker that aren't done yet (backlog, next, doing and waiting). Click a project to open its record; the arrow shows a quick summary.");
+    var cap = el("p", "muted cap", "“Open” is the project's steps in the tracker that aren't done yet (backlog, next, doing and waiting). Click a project to open its record; the arrow shows a quick summary." + (wantL && leads.length ? " “Lead” rows are new inquiries that aren't a project yet; click one to open the lead." : ""));
     cap.style.fontSize = "12px"; cap.style.margin = "8px 0 0"; wrap.appendChild(cap);
     return wrap;
   }
@@ -2370,7 +2417,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   $("#v-list").addEventListener("click", function () { setView("list"); });
   try { if (localStorage.getItem("hq_dash") === "0") S.dash = false; } catch (e) {}
   try { if (localStorage.getItem("hq_needs_hide") === "1") S.needsHide = true; } catch (e) {}
-  S.proj = true; try { if (localStorage.getItem("hq_proj") === "0") S.proj = false; var ps = localStorage.getItem("hq_psort"); if (ps && PSORTS[ps]) S.psort = ps; } catch (e) {}
+  S.proj = true; try { if (localStorage.getItem("hq_proj") === "0") S.proj = false; var ps = localStorage.getItem("hq_psort"); if (ps && PSORTS[ps]) S.psort = ps; var sh = localStorage.getItem("hq_pshow"); if (sh && PSHOW[sh]) S.pshow = sh; } catch (e) {}
   try { if (localStorage.getItem("hq_view") === "list") { S.view = "list"; $("#v-board").setAttribute("aria-pressed", "false"); $("#v-list").setAttribute("aria-pressed", "true"); } } catch (e) {}
   load();
 })();
