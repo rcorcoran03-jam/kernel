@@ -300,3 +300,17 @@ test("the reviewer's change log stays with Kernel, out of the founder's brief", 
   assert.equal(old.notes, "Limits.");
   assert.equal("review_changes" in old, false);
 });
+
+test("every idea carries a path; diy ideas carry no build or screenshot", async () => {
+  const { normalizeBrief } = await import("../lib/validate.js");
+  const base = { category: "Admin & Operations", prompted: [["told", "x"]], value: [2, "r"], complexity: [1, "r"] };
+  const { brief } = normalizeBrief({ business: "B", opportunities: [
+    { ...base, id: "a", title: "A", path: "diy", build: "Something", kernel_build: "inbox" },
+    { ...base, id: "b", title: "B", path: "build", build: "Built in", kernel_build: "inbox" },
+    { ...base, id: "c", title: "C", build: "Built in" },
+  ] }, [], {});
+  const [a, b, c] = brief.opportunities;
+  assert.equal(a.path, "diy"); assert.equal(a.build, ""); assert.equal(a.proof, null);
+  assert.equal(b.path, "build"); assert.ok(b.proof);
+  assert.equal(c.path, "start");
+});

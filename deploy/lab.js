@@ -25,6 +25,7 @@ var SAMPLE_BRIEF = {
    "id": "close",
    "top": true,
    "category": "Admin & Operations",
+   "path": "start",
    "title": "Close each day as it happens, not at month end",
    "why": "Card, cash, check and insurer payments land on different days, so differences surface weeks later when nobody remembers why.",
    "prompted": [
@@ -39,7 +40,10 @@ var SAMPLE_BRIEF = {
    ],
    "build": "A daily close screen: takings by channel, what has settled and what is still on its way, and a reason required for any difference before a reviewer signs off.",
    "experiment": "For two weeks, write down each day's expected total by channel and check it against what lands.",
-   "try_now": {"steps": "Each evening, copy the day's totals by payment type into a shared spreadsheet next to what the bank shows, and ask an AI assistant to help you set it up.", "prompt": "I run the front desk at a small family medicine clinic. Help me set up a simple daily close spreadsheet. Columns: date, payment type (card, cash, check, insurer transfer), amount taken, fees, amount expected, date it settled, and a reason when the two differ. Add a formula that flags any day where expected and settled don't match. Keep it simple enough for a busy front desk. Our payment types are: [list yours]."},
+   "try_now": {
+    "steps": "Each evening, copy the day's totals by payment type into a shared spreadsheet next to what the bank shows, and ask an AI assistant to help you set it up.",
+    "prompt": "I run the front desk at a small family medicine clinic. Help me set up a simple daily close spreadsheet. Columns: date, payment type (card, cash, check, insurer transfer), amount taken, fees, amount expected, date it settled, and a reason when the two differ. Add a formula that flags any day where expected and settled don't match. Keep it simple enough for a busy front desk. Our payment types are: [list yours]."
+   },
    "value": [
     3,
     "Touches money every day, and you named the month-end evening directly."
@@ -89,6 +93,7 @@ var SAMPLE_BRIEF = {
    "id": "hours",
    "top": true,
    "category": "Products & Offerings",
+   "path": "start",
    "title": "Change hours and notices once, everywhere",
    "why": "Your hours appear on four pages and Google, and a closure notice means editing each one, so the site drifts out of date.",
    "prompted": [
@@ -103,7 +108,10 @@ var SAMPLE_BRIEF = {
    ],
    "build": "Front-desk settings for accepting new patients, hours, phone and a notice bar, published to every page and to Google's structured data at once, with a log of who changed what.",
    "experiment": "List every place your hours appear today, including Google, and time how long one change takes.",
-   "try_now": {"steps": "List every place your hours and phone number appear, then ask an assistant to write one current version you can paste into each.", "prompt": "We are a small family medicine clinic. Here are our current hours, phone number and a notice we need to post: [paste hours, phone and notice]. Write: 1) a short hours block for our website, 2) a Google Business Profile update under 750 characters, 3) a one-line notice for the top of our site, and 4) a voicemail greeting under 30 seconds. Keep the tone warm and plain."},
+   "try_now": {
+    "steps": "List every place your hours and phone number appear, then ask an assistant to write one current version you can paste into each.",
+    "prompt": "We are a small family medicine clinic. Here are our current hours, phone number and a notice we need to post: [paste hours, phone and notice]. Write: 1) a short hours block for our website, 2) a Google Business Profile update under 750 characters, 3) a one-line notice for the top of our site, and 4) a voicemail greeting under 30 seconds. Keep the tone warm and plain."
+   },
    "value": [
     3,
     "Every patient sees it, and wrong hours cost calls."
@@ -152,6 +160,7 @@ var SAMPLE_BRIEF = {
    "id": "inbox",
    "top": true,
    "category": "Programs & Workflows",
+   "path": "start",
    "title": "Draft replies to routine email inside the thread",
    "why": "Most messages to the front desk ask the same few things, and each reply is typed from scratch between phone calls.",
    "prompted": [
@@ -166,7 +175,10 @@ var SAMPLE_BRIEF = {
    ],
    "build": "Reply drafts written inside the email thread from your own answers and the site's current settings; the front desk reads, edits and approves each one. No health details are stored in the drafts.",
    "experiment": "Tag a week of front-desk email by topic and count the five most common.",
-   "try_now": {"steps": "Pick the five questions the front desk answers most and have an assistant draft a reply for each in your voice. Keep them in a shared document to start from.", "prompt": "I work at the front desk of a small family medicine clinic. Draft short, friendly email replies to these common questions: [paste 5 questions, with no patient names or health details]. Use these facts: [hours, phone, address, whether we are accepting new patients, what to bring to a first visit]. Each reply under 100 words, ending with how to reach us by phone. Mark anything you are unsure of with [check]."},
+   "try_now": {
+    "steps": "Pick the five questions the front desk answers most and have an assistant draft a reply for each in your voice. Keep them in a shared document to start from.",
+    "prompt": "I work at the front desk of a small family medicine clinic. Draft short, friendly email replies to these common questions: [paste 5 questions, with no patient names or health details]. Use these facts: [hours, phone, address, whether we are accepting new patients, what to bring to a first visit]. Each reply under 100 words, ending with how to reach us by phone. Mark anything you are unsure of with [check]."
+   },
    "value": [
     2,
     "Saves minutes many times a day at the busiest desk."
@@ -215,6 +227,7 @@ var SAMPLE_BRIEF = {
    "id": "bills",
    "top": false,
    "category": "Admin & Operations",
+   "path": "build",
    "title": "Supplier bills entered by one person, approved by another",
    "why": "Bills arrive by mail and email and are paid when someone notices them, so late fees and double payments both happen.",
    "prompted": [
@@ -225,7 +238,10 @@ var SAMPLE_BRIEF = {
    ],
    "build": "A bills list where the front desk enters each bill and the owner approves it, with due dates surfaced and approved bills locked.",
    "experiment": "Keep one folder for every bill for a month and note who paid each.",
-   "try_now": {"steps": "Keep one folder for every bill this month and a short list of who approved and paid each one. No AI needed yet.", "prompt": ""},
+   "try_now": {
+    "steps": "Keep one folder for every bill this month and a short list of who approved and paid each one. No AI needed yet.",
+    "prompt": ""
+   },
    "value": [
     2,
     "Fewer surprises, clearer cash."
@@ -270,6 +286,7 @@ var SAMPLE_BRIEF = {
    "id": "monthend",
    "top": false,
    "category": "Admin & Operations",
+   "path": "diy",
    "title": "Hand the accountant one clean file each month",
    "why": "The accountant asks the same questions every month because differences and missing references are found too late.",
    "prompted": [
@@ -278,21 +295,24 @@ var SAMPLE_BRIEF = {
      "Our accountant spends the first week of each month emailing us questions."
     ]
    ],
-   "build": "A month-end checklist that shows what is still open, and one export with totals by category and day and a reason for every difference.",
+   "build": "",
    "experiment": "Ask the accountant which three questions they ask most and what file would answer them.",
-   "try_now": {"steps": "Ask your accountant what they ask for every month, then have an assistant turn that into a checklist.", "prompt": "Our accountant asks for these things every month: [paste their list or email]. Turn this into a month-end checklist for a small clinic front desk, in the order we should do them, with who is responsible for each step and what file or total each one produces. Add a final check that every difference between expected and received money has a reason written next to it."},
+   "try_now": {
+    "steps": "Ask your accountant what they ask for every month, then have an assistant turn that into a checklist.",
+    "prompt": "Our accountant asks for these things every month: [paste their list or email]. Turn this into a month-end checklist for a small clinic front desk, in the order we should do them, with who is responsible for each step and what file or total each one produces. Add a final check that every difference between expected and received money has a reason written next to it."
+   },
    "value": [
     2,
     "Shorter month ends and a happier accountant."
    ],
    "complexity": [
     1,
-    "Builds on the daily close."
+    "A checklist and a habit, built on the daily close."
    ],
    "tools": [
     [
-     "Month-end handoff",
-     "build"
+     "Month-end checklist",
+     "write"
     ]
    ],
    "needs": [
@@ -305,22 +325,13 @@ var SAMPLE_BRIEF = {
    "validate": [
     "The accountant's format"
    ],
-   "proof": {
-    "id": "month-end",
-    "name": "Month-end handoff",
-    "does": "A month-end checklist and one export for the accountant, with every difference explained.",
-    "points": [
-     "See what's still outstanding",
-     "Totals by category and day",
-     "One file for the accountant"
-    ],
-    "shot": "/assets/builds/month-end.webp"
-   }
+   "proof": null
   },
   {
    "id": "roles",
    "top": false,
    "category": "Admin & Operations",
+   "path": "build",
    "title": "Give each person exactly the access they need",
    "why": "Everyone shares one login to the website and payment tools, so there is no record of who changed what.",
    "prompted": [
@@ -331,7 +342,10 @@ var SAMPLE_BRIEF = {
    ],
    "build": "Owner, manager, front desk and read-only roles, checked on the server, with every change kept in a log that shows who, when and what it was before.",
    "experiment": "List every shared login and who uses it.",
-   "try_now": {"steps": "List every shared login and who uses it, then ask an assistant to sort them into a simple access plan.", "prompt": "Here is a list of the logins our small clinic shares and who uses each one: [paste list, with no passwords]. Suggest a simple access plan with four levels: owner, manager, front desk, read-only. For each system, say which level each person needs and why, and list the shared logins we should replace with individual ones first."},
+   "try_now": {
+    "steps": "List every shared login and who uses it, then ask an assistant to sort them into a simple access plan.",
+    "prompt": "Here is a list of the logins our small clinic shares and who uses each one: [paste list, with no passwords]. Suggest a simple access plan with four levels: owner, manager, front desk, read-only. For each system, say which level each person needs and why, and list the shared logins we should replace with individual ones first."
+   },
    "value": [
     2,
     "Safer, and answers 'who changed that?' in seconds."
@@ -376,6 +390,7 @@ var SAMPLE_BRIEF = {
    "id": "brand",
    "top": false,
    "category": "Products & Offerings",
+   "path": "build",
    "title": "A rebrand that feels like the neighborhood clinic you are",
    "why": "The site looks like a template and does not say what makes a small, independent practice different from the systems nearby.",
    "prompted": [
@@ -390,7 +405,10 @@ var SAMPLE_BRIEF = {
    ],
    "build": "A brand and site refresh built around the practice's own story and landmarks, with a mark, palette and signage that carry from the website to the front desk.",
    "experiment": "Ask five long-time patients why they stay, in their own words.",
-   "try_now": {"steps": "Ask five long-time patients why they stay, then have an assistant pull out the words they use.", "prompt": "Here are short notes from five conversations with long-time patients of our family clinic about why they keep coming back: [paste notes, with no names or health details]. Pull out the words and ideas they repeat, the three strongest reasons in their own language, and two short lines we could test on our website."},
+   "try_now": {
+    "steps": "Ask five long-time patients why they stay, then have an assistant pull out the words they use.",
+    "prompt": "Here are short notes from five conversations with long-time patients of our family clinic about why they keep coming back: [paste notes, with no names or health details]. Pull out the words and ideas they repeat, the three strongest reasons in their own language, and two short lines we could test on our website."
+   },
    "value": [
     2,
     "Helps new patients choose you over a large system."
@@ -429,6 +447,7 @@ var SAMPLE_BRIEF = {
    "id": "prepare",
    "top": false,
    "category": "Products & Offerings",
+   "path": "diy",
    "title": "A 'prepare for your visit' page that answers the calls before they happen",
    "why": "New patients call to ask what to bring, where to park and which forms to fill, which ties up the phone line.",
    "prompted": [
@@ -441,9 +460,12 @@ var SAMPLE_BRIEF = {
      "There is no page about what to expect at a first visit."
     ]
    ],
-   "build": "One page on what to bring, parking, forms and what happens at a first visit, kept current from the same front-desk settings.",
+   "build": "",
    "experiment": "Track the topic of every new-patient call for one week.",
-   "try_now": {"steps": "Track the topic of every new-patient call for a week, then have an assistant draft a first-visit page from the list.", "prompt": "We are a small family medicine clinic. New patients most often ask about: [paste the topics you heard this week]. Draft a 'Your first visit' page: what to bring, parking, forms, how long it takes, and what happens in the room. Under 350 words, plain and reassuring, with [check] next to any fact we need to confirm."},
+   "try_now": {
+    "steps": "Track the topic of every new-patient call for a week, then have an assistant draft a first-visit page from the list.",
+    "prompt": "We are a small family medicine clinic. New patients most often ask about: [paste the topics you heard this week]. Draft a 'Your first visit' page: what to bring, parking, forms, how long it takes, and what happens in the room. Under 350 words, plain and reassuring, with [check] next to any fact we need to confirm."
+   },
    "value": [
     2,
     "Fewer calls, calmer first visits."
