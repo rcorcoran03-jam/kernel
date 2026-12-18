@@ -48,45 +48,55 @@ export function briefToText(brief, input) {
 }
 
 /** A compact, Kernel-branded HTML email of the brief. Table layout and inline styles for email clients. */
-export function briefEmailHtml(env, brief, { eyebrow, heading, contact, intro, review, ctaHref, ctaLabel, secondary }) {
-  const G = "#2F3F36", BR = "#D2AA5A", BI = "#7A5C24", INK = "#23302A", INK2 = "#4A564E", IV = "#FBF8EF";
+export function briefEmailHtml(env, brief, { eyebrow, heading, contact, intro, review, briefHref, briefLabel, ctaHref, ctaLabel, secondary }) {
+  const G = "#2F3F36", BR = "#D2AA5A", BI = "#7A5C24", INK = "#23302A", INK2 = "#4A564E", IV = "#FBF8EF", RULE = "#E4DFD0";
   const mono = "font-family:'DM Mono',Menlo,Consolas,monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;";
-  const top = brief.opportunities.filter((o) => o.top);
-  const rest = brief.opportunities.filter((o) => !o.top);
+  const opps = brief.opportunities || [];
+  const top = opps.filter((o) => o.top);
+  const rest = opps.filter((o) => !o.top);
+  const built = opps.filter((o) => o.proof).length;
   const tools = (o) => o.tools.map((t) => `<span style="display:inline-block;font-size:11px;padding:2px 7px;margin:0 4px 4px 0;border:1px solid #D9D4C4;border-radius:10px;background:#fff;color:${INK}">${esc(t[0])} <span style="${mono}font-size:8px;color:${BI}">${KIND[t[1]] || ""}</span></span>`).join("");
-  const row = (o) => `<tr><td style="padding:10px 0;border-bottom:1px solid #E4DFD0">
-      <div style="${mono}font-size:9px;color:${BI}">${esc(o.category)}</div>
-      <div style="font-family:Georgia,serif;font-size:16px;color:${INK};margin:3px 0 4px">${esc(o.title)}</div>
-      <div style="font-size:13px;color:${INK2};line-height:1.5">${esc(o.why)}</div>
-      <div style="margin:6px 0;font-size:11px;color:${INK2}">${dots(o.value[0], BR)} value &nbsp;&nbsp; ${dots(o.complexity[0], G)} complexity</div>
+  const rates = (o) => `<div style="margin:8px 0 6px;font-size:11px;color:${INK2}">${dots(o.value[0], BR)} value &nbsp;&nbsp; ${dots(o.complexity[0], G)} complexity</div>`;
+  const prompt = (o) => o.try_now && o.try_now.prompt ? `<div style="margin-top:8px;background:#F4EFE2;border-radius:6px;padding:10px 12px"><div style="${mono}font-size:9px;color:${BI};margin-bottom:5px">Prompt to paste into your AI assistant</div><div style="font-family:Menlo,Consolas,monospace;font-size:11.5px;line-height:1.55;color:${INK};white-space:pre-wrap">${esc(o.try_now.prompt)}</div></div>` : "";
+  const tryLine = (o) => o.try_now && o.try_now.steps ? `<div style="font-size:13px;color:${INK};margin-top:8px;line-height:1.5"><b style="color:${G}">Try it this week.</b> ${esc(o.try_now.steps)}</div>` : o.experiment ? `<div style="font-size:13px;color:${INK};margin-top:8px;line-height:1.5"><b style="color:${G}">First experiment.</b> ${esc(o.experiment)}</div>` : "";
+  const proof = (o) => o.proof ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr><td><img src="${SITE(env)}${esc(o.proof.shot.replace(/\.webp$/, ".jpg"))}" width="300" alt="${esc(o.proof.name)}, shown with sample data" style="display:block;width:300px;max-width:100%;height:auto;border:1px solid #D9D4C4;border-radius:6px"></td></tr><tr><td style="padding-top:6px;font-size:11.5px;color:${INK2}"><span style="${mono}font-size:9px;color:${BI}">Built before</span> &nbsp;${esc(o.proof.name)}. If it proves worth it, Kernel can shape this for you.</td></tr></table>` : "";
+  const card = (o, i) => `<tr><td style="padding:0 0 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFDF7;border:1px solid #E2D4B0;border-top:3px solid ${BR};border-radius:8px"><tr><td style="padding:14px 16px 16px">
+      <div style="${mono}font-size:9px;color:${BI}">${i + 1} of ${top.length} &nbsp;·&nbsp; ${esc(o.category)}</div>
+      <div style="font-family:Georgia,serif;font-size:18px;line-height:1.3;color:${INK};margin:6px 0 5px">${esc(o.title)}</div>
+      <div style="font-size:13.5px;color:${INK2};line-height:1.55">${esc(o.why)}</div>
+      ${rates(o)}
       ${o.tools.length ? `<div>${tools(o)}</div>` : ""}
-      ${o.try_now && o.try_now.steps ? `<div style="font-size:12.5px;color:${INK};margin-top:6px;line-height:1.5"><b>Try it this week:</b> ${esc(o.try_now.steps)}</div>` : o.experiment ? `<div style="font-size:12.5px;color:${INK};margin-top:4px"><b>First experiment:</b> ${esc(o.experiment)}</div>` : ""}
-      ${o.try_now && o.try_now.prompt ? `<div style="margin-top:8px;background:#F2ECDD;border-radius:6px;padding:10px 12px"><div style="${mono}font-size:9px;color:${BI};margin-bottom:5px">Prompt to paste into your AI assistant</div><div style="font-family:Menlo,Consolas,monospace;font-size:12px;line-height:1.5;color:${INK};white-space:pre-wrap">${esc(o.try_now.prompt)}</div></div>` : ""}
-      ${o.proof ? `<div style="margin-top:10px"><img src="${SITE(env)}${esc(o.proof.shot.replace(/\.webp$/, ".jpg"))}" width="480" alt="${esc(o.proof.name)}, shown with sample data" style="display:block;width:100%;max-width:480px;height:auto;border:1px solid #D9D4C4;border-radius:6px"><div style="${mono}font-size:9px;color:${BI};margin-top:5px">Built before &middot; ${esc(o.proof.name)}</div></div>` : ""}
-    </td></tr>`;
-  const list = (title, items) => items.length ? `<tr><td style="padding:14px 0 4px"><div style="${mono}color:${BI}">${title}</div><ul style="margin:6px 0 0;padding-left:18px;font-size:13px;color:${INK2};line-height:1.55">${items.map((x) => `<li>${x}</li>`).join("")}</ul></td></tr>` : "";
+      ${tryLine(o)}
+      ${prompt(o)}
+      ${proof(o)}
+    </td></tr></table></td></tr>`;
+  const list = (title, items) => items.length ? `<tr><td style="padding:16px 0 4px"><div style="${mono}color:${BI}">${title}</div><ul style="margin:8px 0 0;padding-left:18px;font-size:13px;color:${INK2};line-height:1.55">${items.map((x) => `<li style="margin:0 0 4px">${x}</li>`).join("")}</ul></td></tr>` : "";
+  const button = (href, label, light) => `<a href="${esc(href)}" style="display:inline-block;background:${light ? "transparent" : BR};color:${light ? "#EFEADB" : G};border:1px solid ${light ? "rgba(239,234,219,.5)" : BR};text-decoration:none;border-radius:30px;padding:${light ? "9px 18px" : "12px 22px"};font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">${esc(label)}</a>`;
+  const stat = (n, label) => `<td style="padding:0 18px 0 0;font-size:12px;color:#C9C3B0;white-space:nowrap"><span style="font-family:Georgia,serif;font-size:20px;color:#fff">${n}</span>&nbsp; ${label}</td>`;
   const insp = brief.inspiration || {};
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#E9E4D6;font-family:Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#E9E4D6;padding:24px 0"><tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:${IV};border-radius:10px;overflow:hidden">
-  <tr><td style="background:${G};padding:22px 26px">
+  <tr><td style="background:${G};padding:22px 26px 24px">
     <img src="${SITE(env)}/assets/kernel-lab-wordmark.png" width="132" alt="Kernel Lab" style="display:block;margin-bottom:14px">
     <div style="${mono}color:#D9B872">${esc(eyebrow)}</div>
     <div style="font-family:Georgia,serif;font-size:26px;line-height:1.2;color:#fff;margin:8px 0 0">${esc(heading)}</div>
     ${contact ? `<div style="font-size:12.5px;line-height:1.7;color:#C9C3B0;margin-top:8px">${contact}</div>` : ""}
     <div style="font-size:15px;color:#EFEADB;line-height:1.6;margin-top:16px;padding-top:16px;border-top:1px solid rgba(217,184,114,.28)">${intro}</div>
+    ${opps.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr>${stat(opps.length, opps.length === 1 ? "idea" : "ideas")}${stat(top.length, "to start with")}${built ? stat(built, "built before") : ""}</tr></table>` : ""}
+    ${briefHref ? `<div style="margin-top:18px">${button(briefHref, briefLabel || "Open the full brief", true)}</div>` : ""}
   </td></tr>
   ${review ? `<tr><td style="padding:18px 26px 0">${review}</td></tr>` : ""}
   <tr><td style="padding:6px 26px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-    <tr><td style="padding:14px 0 0"><div style="${mono}color:${BI}">A good place to start</div><div style="font-size:12.5px;color:${INK2};line-height:1.5;margin-top:6px">Each idea has something you can try this week on your own, with a prompt for the AI assistant you already use. Treat what comes back as a first draft, and leave names, health details and payment information out of general AI tools.</div></td></tr>
-    ${top.map(row).join("")}
-    ${rest.length ? `<tr><td style="padding:14px 0 0"><div style="${mono}color:${BI}">More possibilities</div></td></tr>${rest.map((o) => `<tr><td style="padding:7px 0;border-bottom:1px solid #E4DFD0;font-size:13.5px;color:${INK}">${esc(o.title)} <span style="font-size:11px;color:${INK2}">&nbsp;${dots(o.value[0], BR)} ${dots(o.complexity[0], G)}</span></td></tr>`).join("")}` : ""}
+    <tr><td style="padding:16px 0 12px"><div style="${mono}color:${BI}">A good place to start</div><div style="font-size:13px;color:${INK2};line-height:1.55;margin-top:6px">Each idea has something you can try this week on your own, with a prompt for the AI assistant you already use. Treat what comes back as a first draft, and leave names, health details and payment information out of general AI tools.</div></td></tr>
+    ${top.map(card).join("")}
+    ${rest.length ? `<tr><td style="padding:10px 0 4px"><div style="${mono}color:${BI}">More ideas in the full brief</div></td></tr>${rest.map((o) => `<tr><td style="padding:10px 0;border-bottom:1px solid ${RULE}"><div style="font-size:14px;color:${INK};line-height:1.4">${esc(o.title)}</div>${o.try_now && o.try_now.steps ? `<div style="font-size:12.5px;color:${INK2};line-height:1.5;margin-top:3px">${esc(o.try_now.steps)}</div>` : ""}</td></tr>`).join("")}` : ""}
     ${list("Inspiration from businesses you admire", (insp.themes || []).map((t) => `<b style="color:${INK}">${esc(t.theme)}.</b> ${esc(t.detail)}`))}
     ${list("Foundations to put in place", (brief.foundations || []).map((f) => esc(f.item) + (f.for ? ` <span style="color:${BI}">· ${esc(f.for)}</span>` : "")))}
     ${list("Watch for", (brief.pitfalls || []).map(esc))}
   </table></td></tr>
-  <tr><td style="padding:18px 26px 22px" align="left">
-    <a href="${esc(ctaHref)}" style="display:inline-block;background:${BR};color:${G};text-decoration:none;border-radius:30px;padding:12px 22px;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">${esc(ctaLabel)}</a>
+  <tr><td style="padding:20px 26px 24px" align="left">
+    ${button(ctaHref, ctaLabel)}
     ${secondary ? `<div style="font-size:12px;color:${INK2};margin-top:12px">${secondary}</div>` : ""}
   </td></tr>
   <tr><td style="background:#F4EFE2;padding:12px 26px;font-size:11px;color:${INK2};line-height:1.5">A first draft to validate, drawn only from your answers, your public website, and public pages of other businesses. Tools are examples to confirm, not endorsements. kernel-collective.com</td></tr>
@@ -136,9 +146,9 @@ export async function notifyKernel(env, { id, brief, input, problems, approveTok
   const text = briefToText(brief, input) + (problems && problems.length ? `\nAutomatic fixes: ${problems.join(" ")}\n` : "") + `\nPreview: ${preview}\nApprove and send: ${approve}\nScan id: ${id}\n`;
   const html = briefEmailHtml(env, brief, {
     eyebrow: "Opportunity Scan to review", heading: brief.business,
-    contact, intro: esc(brief.summary), review,
+    contact, intro: esc(brief.summary), review, briefHref: preview, briefLabel: "Preview the full brief",
     ctaHref: approve, ctaLabel: "Review and send",
-    secondary: `<a href="${esc(preview)}" style="color:#3E5045">Preview the full brief</a>${problems && problems.length ? ` · Automatic fixes: ${esc(problems.join(" "))}` : ""}`,
+    secondary: `Nothing reaches the founder until you approve it. <a href="${esc(preview)}" style="color:#3E5045">Preview the full brief</a>${problems && problems.length ? ` · Automatic fixes: ${esc(problems.join(" "))}` : ""}`,
   });
   return send(env, { to: [env.NOTIFY_EMAIL], reply_to: input.email || undefined, subject: `Opportunity Scan to review: ${brief.business}`, text, html }, fetchImpl);
 }
@@ -153,6 +163,7 @@ export async function sendToFounder(env, { id, record }, fetchImpl = fetch) {
   const html = briefEmailHtml(env, brief, {
     eyebrow: "Your Opportunity Scan", heading: brief.business,
     intro: `${first ? esc(first) + ", h" : "H"}ere&rsquo;s your brief from the Kernel Opportunity Scan. It&rsquo;s a first draft to check against what you know, not a verdict.`,
+    briefHref: link, briefLabel: "Open your full brief",
     ctaHref: link, ctaLabel: "Open your full brief",
     secondary: `Reply to this email to book your free follow&#8209;up call. We&rsquo;ll pick one idea and talk it through.`,
   });

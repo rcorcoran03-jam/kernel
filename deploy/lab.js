@@ -473,7 +473,7 @@ var SAMPLE_BRIEF = {
  ],
  "foundations": [
   {
-   "item": "A clear line on what the back office may and may not hold",
+   "item": "A clear line on what the new tools may and may not hold",
    "for": "every build here"
   },
   {
