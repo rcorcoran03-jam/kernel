@@ -972,3 +972,12 @@
   @keyframes ir-ghost-a{0%{opacity:0;transform:translate(-50%,-50%) rotate(75deg) scale(.72)}20%,94%{opacity:.45}100%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(1)}}
   @keyframes ir-ghost-b{0%{opacity:0;transform:translate(-50%,-50%) rotate(-60deg) scale(1.3)}20%,94%{opacity:.35}100%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(1)}}
 }
+
+/* scan: what you get */
+.scan-gets{margin:0 0 30px;padding:22px 24px;border:1px solid var(--brass-rule);border-radius:10px;background:rgba(239,234,219,0.04)}
+.scan-gets-title{font-family:'DM Mono',monospace;font-size:11px;font-weight:400;letter-spacing:.18em;text-transform:uppercase;color:var(--brass-t);margin:0 0 14px}
+.scan-gets ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.scan-gets li{position:relative;padding-left:20px;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.82)}
+.scan-gets li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--brass)}
+.scan-gets b{display:block;font-weight:500;color:#F7F1E8}
+@media (max-width:760px){.scan-gets{padding:18px}.scan-gets ul{grid-template-columns:1fr}}

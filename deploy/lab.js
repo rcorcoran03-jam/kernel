@@ -632,7 +632,7 @@ var SAMPLE_BRIEF = {
   if (LIVE) {
     document.querySelectorAll(".live-only").forEach(function (n) { n.hidden = false; });
     var bt = document.getElementById("banner-text");
-    if (bt) bt.innerHTML = "<strong>Your scan reads your public website and the businesses and category you name.</strong> It can&rsquo;t see how your business runs inside, so every point is labeled by where it came from, and anything we&rsquo;re guessing is labeled a hypothesis. <a href=\"#examples\">Review the examples below</a> to see what the scan can produce.";
+    if (bt) bt.innerHTML = "<strong>Your scan reads your public website and the businesses and category you name.</strong> It can&rsquo;t see how your business runs inside, so every point is labeled by where it came from, and anything we&rsquo;re guessing is labeled a hypothesis. Someone at Kernel reads every brief before it&rsquo;s emailed to you. <a href=\"#examples\">Review the examples below</a> to see what the scan can produce.";
     if (submitBtn) submitBtn.textContent = "Run my scan";
     if (TURNSTILE_SITE_KEY) {
       var ts = document.createElement("script");
