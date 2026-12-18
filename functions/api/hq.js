@@ -7,6 +7,7 @@
 import { d1Adapter } from '../../hq/lib/db.js';
 import { respond } from '../../hq/lib/router.js';
 import { syncIfStale } from '../../hq/lib/mail-sync.js';
+import { captureIfStale } from '../../hq/lib/time.js';
 import { pullIfStale } from '../../hq/lib/demo-watch.js';
 import { deliverOutbox } from '../../hq/lib/mail-outbox.js';
 
@@ -30,6 +31,7 @@ async function run(request, env, waitUntil) {
   if (request.method === 'GET' && db && waitUntil) {
     waitUntil(syncIfStale(db, env, { minutes: Number(env.HQ_SYNC_MINUTES || 10) }));
     waitUntil(pullIfStale(db, env, { minutes: Number(env.HQ_LOGS_MINUTES || 30) }));
+    waitUntil(captureIfStale(db, env, { minutes: Number(env.HQ_TIME_MINUTES || 60) }));
     // Anything a person approved that could not go at the time, usually
     // because the mailbox had dropped, goes now. Approving already tries once,
     // so this is the catch-up rather than the normal path.
