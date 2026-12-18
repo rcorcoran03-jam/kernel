@@ -49,6 +49,7 @@ h1,h2,h3{font-family:'Bitter',serif;font-weight:400;margin:0}
 .today .m{color:var(--maroon)}
 .pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--rule);background:#fff;border-radius:100px;padding:4px 10px;font-size:12.5px;cursor:pointer}
 .pill.late{border-color:rgba(155,44,44,.5);color:var(--maroon)}
+.pill.fresh{border-color:#3B6FB0;background:#EEF3FA;color:#1F3F6B;font-weight:500}
 .muted{color:var(--ink2)}
 /* board */
 main{padding:16px 20px 40px}
@@ -515,10 +516,19 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   }
 
   function renderToday() {
+    // A new lead nobody has touched yet (still in New, no next step, no brief waiting) goes first,
+    // so a website inquiry is the first thing on the page rather than a card in the New column.
+    var fresh = S.leads.filter(isFresh)
+      .sort(function (a, b) { return (b.u || "").localeCompare(a.u || ""); });
     var t = $("#today"), list = S.leads.filter(function (l) { return due(l) || l.bs === "pending"; });
-    t.innerHTML = ""; t.hidden = !list.length; if (!list.length) return;
+    t.innerHTML = ""; t.hidden = !list.length && !fresh.length; if (t.hidden) return;
     t.appendChild(el("span", "m", "Needs you"));
-    list.sort(function (a, b) { return (a.d || "9") < (b.d || "9") ? -1 : 1; }).slice(0, 8).forEach(function (l) {
+    fresh.slice(0, 8).forEach(function (l) {
+      var p = el("button", "pill fresh"); p.type = "button";
+      p.textContent = (l.src === "manual" || !SRC[l.src] ? "New lead" : "New " + SRC[l.src].toLowerCase()) + ": " + (l.b || l.n || l.e) + " · " + ago(l.u);
+      p.addEventListener("click", function () { openLead(l.id); }); t.appendChild(p);
+    });
+    list.sort(function (a, b) { return (a.d || "9") < (b.d || "9") ? -1 : 1; }).slice(0, Math.max(0, 8 - Math.min(fresh.length, 8))).forEach(function (l) {
       var p = el("button", "pill" + (due(l) === "late" ? " late" : "")); p.type = "button";
       p.textContent = (l.b || l.n) + " · " + (l.bs === "pending" && !l.d ? "review brief" : (due(l) === "late" ? "overdue: " : "today: ") + (l.nx || "next step"));
       p.addEventListener("click", function () { openLead(l.id); }); t.appendChild(p);
@@ -715,9 +725,12 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     gauge.appendChild(sv("text", { x: 96, y: 77, class: "dial-value", "text-anchor": "middle" }, hasLeads ? rate + "%" : "–"));
     return gauge;
   }
-  var FOCUS = { due: "Follow-ups due", review: "Briefs to review", quiet: "Going quiet" };
+  // A new lead nobody has touched yet: still in New, no next step, no due date, no brief waiting.
+  function isFresh(l) { return l.s === "new" && !l.nx && !l.d && l.bs !== "pending"; }
+  var FOCUS = { fresh: "New leads", due: "Follow-ups due", review: "Briefs to review", quiet: "Going quiet" };
   function focusMatch(l) {
     var f = S.focus, t = today();
+    if (f === "fresh") return isFresh(l);
     if (f === "due") return isOpen(l) && l.d && l.d <= t;
     if (f === "review") return l.bs === "pending";
     if (f === "quiet") return isOpen(l) && dayKey(l.u) < daysAgo(14);
@@ -1524,6 +1537,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     function names(list) {
       return list.slice(0, 2).map(function (l) { return l.b || l.n; }).join(", ") + (list.length > 2 ? " and " + (list.length - 2) + " more" : "");
     }
+    var fresh = L.filter(isFresh);
     var due = open.filter(function (l) { return l.d && l.d <= t; });
     var late = due.filter(function (l) { return l.d < t; });
     var review = L.filter(function (l) { return l.bs === "pending"; });
@@ -1532,6 +1546,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     var triage = ((S.extra.threads || {}).threads) || [];
     var drafts = (((S.extra.outbox || {}).outbox) || []).filter(function (m) { return m.status === "draft"; });
     var rows = [
+      ["fresh", "New leads", fresh.length, fresh.length ? names(fresh) + " · no next step yet" : "No new leads waiting", 0],
       ["due", "Follow-ups due", due.length, due.length ? names(due) + (late.length ? " · " + late.length + " overdue" : "") : "Nothing due", late.length],
       ["review", "Briefs to review", review.length, review.length ? names(review) : "Nothing waiting", 0],
       ["quiet", "Going quiet", quietL.length, quietL.length ? names(quietL) + " · 14 days or more" : "Everyone heard from recently", quietL.length],
@@ -1681,9 +1696,14 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     var band = el("div", "band");
     band.appendChild(instPipeline());
     band.appendChild(instConversion());
-    band.appendChild(instFunnel());
-    band.appendChild(instVials());
-    var tray = el("div", "instrument-tray"); tray.appendChild(band); wrap.appendChild(tray);
+    // Phones keep the two dials; the funnel and the weekly vials give way to one plain count.
+    var fun = instFunnel(), vi = instVials(); fun.classList.add("wide-only"); vi.classList.add("wide-only");
+    band.appendChild(fun);
+    band.appendChild(vi);
+    var tray = el("div", "instrument-tray"); tray.appendChild(band);
+    var wk = leadWeeks(1)[0].n, mo = S.leads.filter(function (l) { return dayKey(l.c || l.u) >= daysAgo(30); }).length;
+    tray.appendChild(el("p", "phone-only new-count", "New leads: " + wk + " this week · " + mo + " in the last 30 days"));
+    wrap.appendChild(tray);
     out.appendChild(projectsPanel());
     wrap = el("section", "dash"); wrap.setAttribute("aria-label", "Leads at a glance"); out.appendChild(wrap);
 
