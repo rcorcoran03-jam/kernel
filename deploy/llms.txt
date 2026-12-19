@@ -4,7 +4,7 @@
 
 Kernel works in two ways:
 
-- **Kernel Lab** is applied AI and business systems for small businesses. It builds the tools, systems and AI behind a small business alongside the owner, then hands over the keys. The method is "See one. Do one. Teach one": Kernel builds while the owner watches, the owner's team leads while Kernel coaches, then the team teaches the playbook forward. Work stays inside tools the business already uses where possible. Lab starts with a short Discovery step and a free Opportunity Scan.
+- **Kernel Lab** is applied AI and business systems for small businesses. It builds the tools, systems and AI behind a small business alongside the owner, then hands over the keys. The idea is "Move in. Make it yours.": Kernel builds the whole house, front door to back office, in accounts the business owns, then hands over the keys so the owner can rearrange it as the business grows. Work stays inside tools the business already uses where possible. Lab starts with a short Discovery step and a free Opportunity Scan.
 - **Kernel Suite** is an embedded partnership for founder-led businesses: strategy, design, operations and execution over a longer stretch, rooted in what is essential to the business.
 
 Who it's for: founder-led and owner-operated small businesses, often creative, lifestyle, service and social ventures, in Minneapolis, Saint Paul and greater Minnesota.

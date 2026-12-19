@@ -1011,3 +1011,65 @@ var SAMPLE_BRIEF = {
     if (!form.querySelector("[name=interest]")) { var h = document.createElement("input"); h.type = "hidden"; h.name = "interest"; h.value = "Class"; form.appendChild(h); }
   });
 })();
+
+/* ---------- Opportunity Scan: starts small, opens into the full form once someone begins ---------- */
+(function () {
+  var sec = document.getElementById("scan"), form = document.getElementById("scan-form");
+  var begin = document.getElementById("scan-begin"), site = document.getElementById("scan-site");
+  if (!sec || !form || !begin) return;
+  sec.classList.add("is-compact");
+  begin.hidden = false;
+  function open(focusNext) {
+    if (!sec.classList.contains("is-compact")) return;
+    sec.classList.remove("is-compact");
+    begin.setAttribute("aria-expanded", "true");
+    if (focusNext) {
+      var f = site && !site.value.trim() && !site.disabled ? site : document.getElementById("scan-describe");
+      if (f) f.focus();
+    }
+  }
+  begin.addEventListener("click", function () { open(true); });
+  if (site) site.addEventListener("input", function () { if (site.value.trim()) open(false); });
+  site && site.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); open(true); } });
+  // capture phase, so the form is open before "no website yet" moves focus into it
+  form.addEventListener("change", function (e) { if (e.target.id === "scan-nosite") open(false); }, true);
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href="#scan-form"]');
+    if (a) open(false);
+  });
+  if (location.hash === "#scan-form") open(false);
+})();
+
+/* ---------- Sample brief: a short preview, opened on request ---------- */
+(function () {
+  var panel = document.getElementById("panel-sample"), btn = document.getElementById("ex-open");
+  if (!panel || !btn) return;
+  btn.hidden = false;
+  btn.addEventListener("click", function () {
+    panel.classList.remove("is-preview");
+    btn.hidden = true;
+    btn.setAttribute("aria-expanded", "true");
+  });
+})();
+
+/* ---------- Learn more: links into a closed row open it ---------- */
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".learn-row"));
+  if (!rows.length) return;
+  function reveal(id, scroll) {
+    var t = id && document.getElementById(id);
+    if (!t) return false;
+    var row = t.closest(".learn-row");
+    if (!row) return false;
+    if (!row.open) row.open = true;
+    if (scroll) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    return true;
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    if (reveal(a.getAttribute("href").slice(1), true)) e.preventDefault();
+  });
+  window.addEventListener("hashchange", function () { reveal(location.hash.slice(1), true); });
+  if (location.hash) reveal(location.hash.slice(1), true);
+})();
