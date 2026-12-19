@@ -351,7 +351,7 @@
 
       <div class="sample-banner scan-rest" role="note">
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="currentColor"/><path d="M9 5v5M9 12.5v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <p id="banner-text"><strong>The live scan is still in development.</strong> Your answers are not analyzed on this page. They travel with your inquiry, so our first conversation starts from your business. The examples below show a sample brief built for a fictional studio.</p>
+        <p id="banner-text"><strong>The live scan is still in development.</strong> Your answers are not analyzed on this page. They travel with your inquiry, so our first conversation starts from your business. <a href="/Scan">See a sample brief</a> built for a fictional clinic.</p>
       </div>
 
       <div class="scan-grid">
@@ -370,6 +370,8 @@
             <label for="scan-nosite">I don&rsquo;t have a website yet</label>
           </div>
           <p class="scan-teaser">Free. Up to ten ideas for your business, each with a step you can try this week on your own. A person reads every brief before it reaches&nbsp;you.</p>
+          <p class="scan-help">Pressing Start opens a few more questions right here: what you want more room for and what keeps slipping. Most are optional, and nothing is sent until you say&nbsp;so.</p>
+          <p class="scan-sample"><a class="textlink" href="/Scan">See a sample brief <span aria-hidden="true">&rarr;</span></a></p>
 
           <div class="scan-rest" id="scan-rest">
           <div class="field" id="field-describe">
@@ -476,7 +478,7 @@
             <p class="live-only" hidden><span class="ev ev-peer">Peer research</span> seen at a comparable business</p>
             <p><span class="ev ev-hyp">Hypothesis</span> our best guess, still to validate</p>
           </div>
-          <a class="arc-sample" id="show-sample" href="#examples">See a sample brief <span aria-hidden="true">&darr;</span></a>
+          <a class="arc-sample" href="/Scan">See a sample brief <span aria-hidden="true">&rarr;</span></a>
         </aside>
       </div>
 
@@ -489,21 +491,6 @@
           <button type="button" class="btn-sm btn-sm-quiet" id="download-brief">Download as text</button>
         </div>
         <div id="brief-root"></div>
-      </div>
-      <div id="examples" class="examples" aria-labelledby="ex-title">
-      <header class="sec-head on-green ex-head">
-        <div>
-          <p class="eyebrow">Example &middot; what a scan produces</p>
-          <h3 id="ex-title" class="ex-title">A sample brief.</h3>
-        </div>
-        <p>A first look at a brief for Linden Family Medicine, an invented clinic. The screenshots are real Kernel builds, shown with sample&nbsp;data.</p>
-      </header>
-
-      <!-- SAMPLE BRIEF (read-only, condensed; cards rendered by lab.js from SAMPLE_BRIEF) -->
-      <div class="ex-panel ex-panel-solo is-preview" id="panel-sample">
-        <div id="sb-root" aria-labelledby="sb-title"></div>
-      </div>
-      <button type="button" class="ex-open" id="ex-open" aria-controls="panel-sample" aria-expanded="false" hidden>Read the whole sample <span aria-hidden="true">&darr;</span></button>
       </div>
     </div>
   </section>
