@@ -651,10 +651,10 @@ var SAMPLE_BRIEF = {
   var submitBtn = document.getElementById("scan-submit");
   ["brief-tag", "brief-title", "brief-intro", "brief-inputs", "brief-close"].forEach(function (id) { var n = document.getElementById(id); if (n) sampleHead[id] = n.innerHTML; });
 
-  if (LIVE) {
+  if (LIVE && form) {
     document.querySelectorAll(".live-only").forEach(function (n) { n.hidden = false; });
     var bt = document.getElementById("banner-text");
-    if (bt) bt.innerHTML = "<strong>Your scan reads your public website and the businesses and category you name.</strong> It can&rsquo;t see how your business runs inside, so every point is labeled by where it came from, and anything we&rsquo;re guessing is labeled a hypothesis. Someone at Kernel reads every brief before it&rsquo;s emailed to you. <a href=\"#examples\">Review the examples below</a> to see what the scan can produce.";
+    if (bt) bt.innerHTML = "<strong>Your scan reads your public website and the businesses and category you name.</strong> It can&rsquo;t see how your business runs inside, so every point is labeled by where it came from, and anything we&rsquo;re guessing is labeled a hypothesis. Someone at Kernel reads every brief before it&rsquo;s emailed to you. <a href=\"/Scan\">See a sample brief</a> to see what the scan can produce.";
     if (submitBtn) submitBtn.textContent = "Run my scan";
     if (TURNSTILE_SITE_KEY) {
       var ts = document.createElement("script");
@@ -805,7 +805,7 @@ var SAMPLE_BRIEF = {
     var root = document.getElementById("sb-root");
     if (!root || !window.KernelBrief) return;
     window.KernelBrief.render(root, SAMPLE_BRIEF, {
-      sample: true, idPrefix: "sb", cta: ["Run your own scan", "#scan-form"], more: ["See the full sample brief", "5 more ideas \u00b7 peers \u00b7 before you build"],
+      sample: true, idPrefix: "sb", cta: ["Run your own scan", form ? "#scan-form" : "/Lab#scan-form"],
       input: { website: "lindenfamilymedicine.example (fictional)", room: "Time with patients", stuck: "Reconciling the month in one long evening, keeping hours right on the website, answering the same front-desk emails." }
     });
   }
@@ -848,7 +848,7 @@ var SAMPLE_BRIEF = {
     carryField.hidden = false;
     return true;
   }
-  document.getElementById("carry").addEventListener("click", function () {
+  var _carry = document.getElementById("carry"); if (_carry) _carry.addEventListener("click", function () {
     if (!selectedOpps().length) { document.getElementById("sel-count").textContent = "Select at least one idea first"; return; }
     updateCarry();
     document.getElementById("inquiry").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -857,13 +857,13 @@ var SAMPLE_BRIEF = {
   updateCarry();
 
   /* ---------- keep a copy ---------- */
-  document.getElementById("download-brief").addEventListener("click", function () {
+  var _download_brief = document.getElementById("download-brief"); if (_download_brief) _download_brief.addEventListener("click", function () {
     if (!brief) return;
     var blob = new Blob([window.KernelBrief.toText(brief)], { type: "text/plain" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "kernel-opportunity-brief.txt";
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
-  document.getElementById("print-brief").addEventListener("click", function () {
+  var _print_brief = document.getElementById("print-brief"); if (_print_brief) _print_brief.addEventListener("click", function () {
     var closed = Array.prototype.slice.call(document.querySelectorAll("#brief .kb-item:not([open])"));
     closed.forEach(function (d) { d.open = true; });
     window.print();
@@ -1010,4 +1010,55 @@ var SAMPLE_BRIEF = {
     if (msg && !msg.value.trim()) msg.value = "I'd like to hear about the next Your Friendly Neighborhood AI Guy class.";
     if (!form.querySelector("[name=interest]")) { var h = document.createElement("input"); h.type = "hidden"; h.name = "interest"; h.value = "Class"; form.appendChild(h); }
   });
+})();
+
+/* ---------- Opportunity Scan: starts small, opens into the full form once someone begins ---------- */
+(function () {
+  var sec = document.getElementById("scan"), form = document.getElementById("scan-form");
+  var begin = document.getElementById("scan-begin"), site = document.getElementById("scan-site");
+  if (!sec || !form || !begin) return;
+  sec.classList.add("is-compact");
+  begin.hidden = false;
+  function open(focusNext) {
+    if (!sec.classList.contains("is-compact")) return;
+    sec.classList.remove("is-compact");
+    begin.setAttribute("aria-expanded", "true");
+    if (focusNext) {
+      var f = site && !site.value.trim() && !site.disabled ? site : document.getElementById("scan-describe");
+      if (f) f.focus();
+    }
+  }
+  begin.addEventListener("click", function () { open(true); });
+  if (site) site.addEventListener("input", function () { if (site.value.trim()) open(false); });
+  site && site.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); open(true); } });
+  // capture phase, so the form is open before "no website yet" moves focus into it
+  form.addEventListener("change", function (e) { if (e.target.id === "scan-nosite") open(false); }, true);
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href="#scan-form"]');
+    if (a) open(false);
+  });
+  if (location.hash === "#scan-form") open(false);
+})();
+
+
+/* ---------- Learn more: links into a closed row open it ---------- */
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".learn-row"));
+  if (!rows.length) return;
+  function reveal(id, scroll) {
+    var t = id && document.getElementById(id);
+    if (!t) return false;
+    var row = t.closest(".learn-row");
+    if (!row) return false;
+    if (!row.open) row.open = true;
+    if (scroll) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    return true;
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    if (reveal(a.getAttribute("href").slice(1), true)) e.preventDefault();
+  });
+  window.addEventListener("hashchange", function () { reveal(location.hash.slice(1), true); });
+  if (location.hash) reveal(location.hash.slice(1), true);
 })();
