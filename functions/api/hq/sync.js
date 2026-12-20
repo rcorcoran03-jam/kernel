@@ -3,6 +3,7 @@
 //                     list instead (see hq/lib/projects.js).
 // POST /api/hq/sync   { time: 'collect' }  kept time entries not yet in the tracker
 // POST /api/hq/sync   { time: 'collected', ids: [...] }  the tracker stored these
+// POST /api/hq/sync   { brief: { day, text, headline? } }  the morning brief: kept, and alerted once
 //
 // Cloudflare Pages has no cron trigger, so there are two ways in and neither
 // is required: HQ syncs itself after a board load when the last sync is stale
@@ -14,6 +15,7 @@ import { identify } from '../../../hq/lib/access.js';
 import { syncMailbox } from '../../../hq/lib/mail-sync.js';
 import { ingestProjects } from '../../../hq/lib/projects.js';
 import { captureTime, collectable, markCollected } from '../../../hq/lib/time.js';
+import { receiveMorningBrief, alertFollowUps } from '../../../hq/lib/reminders.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -54,16 +56,24 @@ async function run({ request, env }) {
     if (body && body.time === 'collected') {
       return json({ status: 'ok', collected: await markCollected(d1Adapter(env.DB), body.ids) });
     }
+    // The tracker's morning run hands over its brief: HQ keeps it and alerts.
+    if (body && body.brief) {
+      return json({ status: 'ok', brief: await receiveMorningBrief(d1Adapter(env.DB), env, body.brief) });
+    }
     if (body && Array.isArray(body.projects)) {
       return json({ status: 'ok', projects: await ingestProjects(d1Adapter(env.DB), body.projects) });
     }
     const db = d1Adapter(env.DB);
+    // The daily follow-ups alert rides the same pinger: the first ping after
+    // 7 AM local sends it. First, so a mailbox problem can't hold it up.
+    let due;
+    try { due = await alertFollowUps(db, env); } catch (e) { due = { sent: 0, error: e.message }; }
     const sync = await syncMailbox(db, env);
     // Time capture rides the same pinger. Its failures are reported, not thrown:
     // the mailbox sync above already happened and must not look failed.
     let time;
     try { time = await captureTime(db, env); } catch (e) { time = { ran: false, error: e.message }; }
-    return json({ status: 'ok', sync, time });
+    return json({ status: 'ok', sync, time, due });
   } catch (e) {
     console.error(body && Array.isArray(body.projects) ? 'hq projects push:' : 'hq mail sync:', e.message);
     return json({ status: 'error', message: e.message }, 400);
