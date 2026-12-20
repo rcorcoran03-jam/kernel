@@ -24,7 +24,7 @@ const deviceRow = (r) => ({ endpoint: r.endpoint, label: r.label, user: r.user_e
 export async function pushStatus(db, env) {
   const rows = await db.all('SELECT * FROM push_subscriptions ORDER BY created_at');
   return { configured: pushConfigured(env), publicKey: env.VAPID_PUBLIC_KEY ? String(env.VAPID_PUBLIC_KEY).trim() : null,
-           devices: rows.map(deviceRow) };
+           devices: rows.map(deviceRow), lastLeadAlert: await lastLeadAlert(db).catch(() => null) };
 }
 
 export async function subscribe(db, { subscription, label, user }) {
@@ -116,5 +116,23 @@ export async function alertNewLead(db, env, leadOrId, { fetcher = fetch } = {}) 
      ON CONFLICT(source, source_key) DO NOTHING`,
     [newId('ev'), 'alert.sent', 'push', `lead:${lead.id}`, lead.id, now()]);
   if (!claimed.changes) return { configured: true, sent: 0, skipped: 'already alerted' };
-  return notifyAll(db, env, leadMessage(lead), { fetcher });
+  const out = await notifyAll(db, env, leadMessage(lead), { fetcher });
+  // What happened, kept on the log so Setup can show the last lead alert's
+  // outcome: a missed alert should be explainable without reading Worker logs.
+  await db.run(
+    `INSERT INTO events (id, kind, source, source_key, lead_id, occurred_at, payload_json) VALUES (?,?,?,?,?,?,?)
+     ON CONFLICT(source, source_key) DO NOTHING`,
+    [newId('ev'), 'alert.result', 'push', `lead-result:${lead.id}`, lead.id, now(),
+     JSON.stringify({ sent: out.sent, failed: out.failed, removed: out.removed, errors: (out.errors || []).slice(0, 3) })]).catch(() => {});
+  return out;
+}
+
+async function lastLeadAlert(db) {
+  const r = await db.get(
+    `SELECT e.occurred_at, e.payload_json, l.business, l.name FROM events e LEFT JOIN leads l ON l.id = e.lead_id
+     WHERE e.source = 'push' AND e.kind = 'alert.result' ORDER BY e.occurred_at DESC LIMIT 1`);
+  if (!r) return null;
+  let p = {}; try { p = JSON.parse(r.payload_json || '{}') || {}; } catch {}
+  return { at: r.occurred_at, who: r.business || r.name || null, sent: p.sent || 0, failed: p.failed || 0,
+           removed: p.removed || 0, errors: p.errors || [] };
 }

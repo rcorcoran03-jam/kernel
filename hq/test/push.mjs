@@ -184,8 +184,10 @@ section('New lead alerts · what it says, and only once');
   eq(JSON.parse(sent[0].text).title, 'New Lab scan', 'and the phone decrypts the lead message');
   const second = await alertNewLead(db, env, lead.id, { fetcher });
   eq([second.sent, second.skipped, sent.length], [0, 'already alerted', 1], 'a retry does not alert twice');
-  const ev = await db.get("SELECT kind FROM events WHERE source = 'push' AND lead_id = ?", [lead.id]);
+  const ev = await db.get("SELECT kind FROM events WHERE source = 'push' AND lead_id = ? AND kind = 'alert.sent'", [lead.id]);
   eq(ev?.kind, 'alert.sent', 'the alert is on the lead\'s event log');
+  const st = await pushStatus(db, env);
+  eq([st.lastLeadAlert.who, st.lastLeadAlert.sent, st.lastLeadAlert.failed], ['Mi Casita', 1, 0], 'Setup can show how the last lead alert went');
 
   const inquiry = await create(db, { name: 'Sam', business: 'sam', source: 'core-inquiry' }, 'web');
   const im = leadMessage(await db.get('SELECT * FROM leads WHERE id = ?', [inquiry.id]));

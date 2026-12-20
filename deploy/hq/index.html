@@ -352,6 +352,15 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   </form>
 </dialog>
 
+<dialog id="dlg-brief" aria-labelledby="brief-t">
+  <div class="setup">
+    <div class="setup-h"><h2 id="brief-t">Morning brief</h2>
+      <button class="btn q sm" type="button" id="brief-close">Close</button></div>
+    <p class="muted sm" id="brief-when"></p>
+    <div id="brief-body" style="white-space:pre-wrap;line-height:1.5"></div>
+  </div>
+</dialog>
+
 <dialog id="dlg-setup" aria-labelledby="setup-t">
   <div class="setup">
     <div class="setup-h"><h2 id="setup-t">Set up the back office</h2>
@@ -1124,16 +1133,29 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   var KP = window.KernelPush;
   if (KP) {
     KP.register("/hq/sw.js", "/hq/");
-    KP.onOpen(function (url) { var id = new URL(url, location.href).searchParams.get("lead"); if (id) openLead(id); });
+    KP.onOpen(function (url) { var q = new URL(url, location.href).searchParams; if (q.get("lead")) openLead(q.get("lead")); else if (q.get("brief")) openBrief(q.get("brief")); });
   }
   var deepLinked = false;
   function openFromAddress() {
     if (deepLinked) return; deepLinked = true;
-    var id = new URLSearchParams(location.search).get("lead");
-    if (!id) return;
+    var qs = new URLSearchParams(location.search), id = qs.get("lead"), brief = qs.get("brief");
+    if (!id && !brief) return;
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
-    openLead(id);
+    if (brief) openBrief(brief); else openLead(id);
   }
+  // The tracker's morning brief, kept in HQ so the alert opens straight to it.
+  function openBrief(day) {
+    var dlg = $("#dlg-brief"); if (!dlg) return;
+    $("#brief-when").textContent = "loading…"; $("#brief-body").textContent = "";
+    if (!dlg.open) dlg.showModal();
+    api("POST", { action: "morning-brief", day: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "" }).then(function (d) {
+      var b = d && d.brief;
+      if (!b) { $("#brief-when").textContent = (d && d.message) || "No morning brief has arrived yet."; return; }
+      $("#brief-when").textContent = b.day ? new Date(b.day + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "";
+      $("#brief-body").textContent = b.text || "";
+    });
+  }
+  if ($("#brief-close")) $("#brief-close").addEventListener("click", function () { $("#dlg-brief").close(); });
   function pushInfo() { return ((S.extra["push-status"] || {}).push) || null; }
   function alertsButton() {
     var b = $("#alerts"); if (!KP || !b) return;
@@ -1261,13 +1283,52 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     });
     sec.appendChild(out);
 
+    var last = info.lastLeadAlert;
+    if (last) {
+      var lw = (last.who || "A lead") + ", " + ago(last.at) + ": ";
+      sec.appendChild(last.sent && !last.failed ? note("ok", "Last lead alert: " + lw + "reached " + plural(last.sent, "device") + ".")
+        : note("warn", "Last lead alert: " + lw + (last.sent ? "reached " + plural(last.sent, "device") + ", " : "")
+          + (last.failed ? plural(last.failed, "device") + " failed (" + (last.errors[0] || "no reason given") + ")"
+             : last.removed ? "the only subscription had expired" : "no devices were subscribed then") + "."));
+    }
     var devices = info.devices || [];
     if (devices.length) {
-      sec.appendChild(el("p", "muted sm", "Devices getting alerts"));
+      sec.appendChild(el("p", "muted sm", "Devices getting alerts. Test one from here: lock it, set its Focus, then send now or in a minute. Keep this window open for the delayed one."));
       sec.appendChild(miniList(devices.map(function (d) {
         var when = d.lastError ? "last try failed" : d.lastOk ? "last alert " + ago(d.lastOk) : "since " + ago(d.since);
         return [(d.label || "Device") + (d.user ? " · " + d.user : ""), when, !!d.lastError];
       })));
+      var dout = el("div", "sresult"), dl = el("div");
+      devices.forEach(function (d) {
+        var row = el("div", "row");
+        row.appendChild(el("span", "muted sm", d.label || "Device"));
+        var now = el("button", "btn q sm", "Test now"); now.type = "button";
+        var fuse = el("button", "btn q sm", "Test in 1 min"); fuse.type = "button";
+        function fire(btns) {
+          return api("POST", { action: "push-test", endpoint: d.endpoint }).then(function (r) {
+            btns.forEach(function (b) { b.disabled = false; });
+            fuse.textContent = "Test in 1 min";
+            var x = r.sent || {};
+            if (r.status === "ok" && x.sent) dout.replaceChildren(note("ok", "Sent to " + (d.label || "that device") + ". It should arrive within a minute."));
+            else if (r.status === "ok" && x.removed) dout.replaceChildren(note("warn", "That device's subscription had expired, so HQ removed it. Turn alerts on again there."));
+            else dout.replaceChildren(note("warn", (x.errors || [])[0] || r.message || "That didn't send."));
+          });
+        }
+        now.addEventListener("click", function () { now.disabled = fuse.disabled = true; fire([now, fuse]); });
+        fuse.addEventListener("click", function () {
+          now.disabled = fuse.disabled = true;
+          var left = 60;
+          fuse.textContent = "Sending in " + left + "s";
+          var t = setInterval(function () {
+            left--;
+            if (left > 0) { fuse.textContent = "Sending in " + left + "s"; return; }
+            clearInterval(t); fuse.textContent = "Sending…"; fire([now, fuse]);
+          }, 1000);
+        });
+        row.appendChild(now); row.appendChild(fuse);
+        dl.appendChild(row);
+      });
+      sec.appendChild(dl); sec.appendChild(dout);
     }
     return sec;
   }

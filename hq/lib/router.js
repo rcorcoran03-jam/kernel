@@ -18,6 +18,8 @@ import { demoWatch, pullAccessLogs, registerApp } from './demo-watch.js';
 import { funnel, recordVisit, visitorFromCookie, newVisitor, COOKIE } from './track.js';
 import { trackerProjects } from './projects.js';
 import { pushStatus, subscribe, unsubscribe, notifyAll } from './push.js';
+import { morningBrief, followUpsDue } from './reminders.js';
+import { localDay } from './time.js';
 import { timeBoard, reviewEntry, addEntry, addContact, removeContact, captureTime } from './time.js';
 
 // GET /api/brief?id=…&t=…  — public, with the token as the only key. Kernel
@@ -193,6 +195,13 @@ export async function respond({ method, search = '', body = {}, db, env = {}, re
           title: 'Kernel HQ', body: 'Alerts are on. New leads will show up here.', url: '/hq/', tag: 'hq-test',
         }, { only: body.endpoint, fetcher: fetchImpl });
         return { status: 200, body: { status: 'ok', sent, push: await pushStatus(db, env) } };
+      }
+      if (action === 'morning-brief') {
+        return { status: 200, body: { status: 'ok', brief: await morningBrief(db, body.day) } };
+      }
+      if (action === 'follow-ups') {
+        const today = localDay(new Date().toISOString(), env.HQ_TZ || 'America/Chicago');
+        return { status: 200, body: { status: 'ok', today, ...(await followUpsDue(db, today)) } };
       }
       if (action === 'projects') {
         return { status: 200, body: { status: 'ok', ...(await trackerProjects(db)) } };
