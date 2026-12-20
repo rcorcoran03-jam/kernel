@@ -1293,11 +1293,42 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     }
     var devices = info.devices || [];
     if (devices.length) {
-      sec.appendChild(el("p", "muted sm", "Devices getting alerts"));
+      sec.appendChild(el("p", "muted sm", "Devices getting alerts. Test one from here: lock it, set its Focus, then send now or in a minute. Keep this window open for the delayed one."));
       sec.appendChild(miniList(devices.map(function (d) {
         var when = d.lastError ? "last try failed" : d.lastOk ? "last alert " + ago(d.lastOk) : "since " + ago(d.since);
         return [(d.label || "Device") + (d.user ? " · " + d.user : ""), when, !!d.lastError];
       })));
+      var dout = el("div", "sresult"), dl = el("div");
+      devices.forEach(function (d) {
+        var row = el("div", "row");
+        row.appendChild(el("span", "muted sm", d.label || "Device"));
+        var now = el("button", "btn q sm", "Test now"); now.type = "button";
+        var fuse = el("button", "btn q sm", "Test in 1 min"); fuse.type = "button";
+        function fire(btns) {
+          return api("POST", { action: "push-test", endpoint: d.endpoint }).then(function (r) {
+            btns.forEach(function (b) { b.disabled = false; });
+            fuse.textContent = "Test in 1 min";
+            var x = r.sent || {};
+            if (r.status === "ok" && x.sent) dout.replaceChildren(note("ok", "Sent to " + (d.label || "that device") + ". It should arrive within a minute."));
+            else if (r.status === "ok" && x.removed) dout.replaceChildren(note("warn", "That device's subscription had expired, so HQ removed it. Turn alerts on again there."));
+            else dout.replaceChildren(note("warn", (x.errors || [])[0] || r.message || "That didn't send."));
+          });
+        }
+        now.addEventListener("click", function () { now.disabled = fuse.disabled = true; fire([now, fuse]); });
+        fuse.addEventListener("click", function () {
+          now.disabled = fuse.disabled = true;
+          var left = 60;
+          fuse.textContent = "Sending in " + left + "s";
+          var t = setInterval(function () {
+            left--;
+            if (left > 0) { fuse.textContent = "Sending in " + left + "s"; return; }
+            clearInterval(t); fuse.textContent = "Sending…"; fire([now, fuse]);
+          }, 1000);
+        });
+        row.appendChild(now); row.appendChild(fuse);
+        dl.appendChild(row);
+      });
+      sec.appendChild(dl); sec.appendChild(dout);
     }
     return sec;
   }
