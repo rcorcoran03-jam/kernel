@@ -28,6 +28,7 @@ hq/lib/track.js                  the visit beacon and the funnel
 hq/lib/events.js                 append-only log, idempotent
 hq/lib/webpush.js                Web Push (VAPID + aes128gcm) on WebCrypto, no dependencies
 hq/lib/push.js                   push subscriptions, new-lead alerts
+hq/lib/reminders.js              morning brief and follow-ups-due alerts
 hq/lib/db.js                     node:sqlite and D1 behind one interface
 hq/server.mjs                    local dev: API + the real board from ../deploy
 hq/test/api.mjs                  65 checks
@@ -462,6 +463,21 @@ With neither key set, nothing is sent and nothing fails. Setup's "Make a key
 pair" generates both in the browser; `node -e "import('./hq/lib/webpush.js').then(m => m.generateVapidKeys()).then(console.log)"`
 does the same from a terminal. Changing the keys invalidates every existing
 subscription; each device just turns alerts on again.
+
+**More than new leads.** `hq/lib/reminders.js` adds two alerts on the same
+devices, with no migration (both are rows in the events log):
+
+- *Morning brief.* The tracker's morning run POSTs `/api/hq/sync` with
+  `{ brief: { day, text, headline? } }`. HQ keeps the text and alerts once per
+  day; tapping opens it in HQ (`/hq/?brief=<day>`).
+- *Follow-ups due.* Each scheduled `/api/hq/sync` ping checks for leads whose
+  next step is due today or earlier (not paused, not a fit, not alumni) and
+  tracker projects whose next touch is due. The first ping at or after
+  `HQ_ALERT_HOUR` (default 7) in `HQ_TZ` (default America/Chicago) sends one
+  digest; nothing due sends nothing.
+
+Setup also shows how the last lead alert went (reached N devices, failed and
+why, or no devices subscribed), so a missed alert can be explained.
 
 **Reusing it.** `hq/lib/webpush.js`, `deploy/hq/sw.js` and
 `deploy/hq/alerts.js` know nothing about HQ: copy them into Studio Desk or a
