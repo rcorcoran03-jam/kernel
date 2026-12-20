@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="lab.css?v=20261219">
+<link rel="stylesheet" href="lab.css?v=20261220">
 <link rel="stylesheet" href="brief.css?v=20261218">
 <script src="site.js" defer></script>
 <script src="brief-render.js?v=20261218" defer></script>
@@ -226,16 +226,19 @@
       </header>
 
       <div class="work-tabs" role="tablist" aria-label="Case studies" hidden>
-        <button type="button" role="tab" id="tab-lunisa" aria-controls="case-lunisa" aria-selected="true"><span class="wt-num">01</span><span class="wt-name">Lunisa Arts</span><span class="wt-kind">Brand + operations build</span></button>
+        <button type="button" role="tab" id="tab-lunisa" aria-controls="case-lunisa" aria-selected="true"><span class="wt-num">01</span><span class="wt-name">Feral + Lunisa</span><span class="wt-kind">Two brands, one back office</span></button>
         <button type="button" role="tab" id="tab-fd" aria-controls="case-fd" aria-selected="false" tabindex="-1"><span class="wt-num">02</span><span class="wt-name">French Detours</span><span class="wt-kind">Product + app prototype</span></button>
       </div>
 
       <article class="case" id="case-lunisa" role="tabpanel" aria-labelledby="case1-title">
         <div class="case-media media-lunisa">
-          <div class="m-art">
-            <figure class="m-hero"><img src="assets/work/lunisa-hero-art.jpg" width="1400" height="544" loading="lazy" alt="Lunisa Arts Studios homepage hero: Rocky's own painting of layered mountains in teal, plum and gold under a coral sky"></figure>
-            <figure class="m-founder"><img src="assets/work/lunisa-founder-studio.jpg" width="1100" height="734" loading="lazy" alt="Rocky, Lunisa's founder, sorting wood panels in her studio"></figure>
-          </div>
+          <figure class="m-split">
+            <div class="m-duo">
+              <a class="m-site" href="https://lunisaarts.com/feral" target="_blank" rel="noopener"><img src="assets/work/feral-home.webp" width="1100" height="689" loading="lazy" alt="Feral Art Studio home page: Untamed curiosity. Intentional craft. A winged cat inside a gold crescent moon"><span class="m-site-k">Feral Art Studio<span class="sr-only"> (opens in a new tab)</span></span></a>
+              <a class="m-site" href="https://lunisaarts.com" target="_blank" rel="noopener"><img src="assets/work/lunisa-release-days-home.webp" width="1100" height="689" loading="lazy" alt="Lunisa Arts home page: School Release Days and Summer 2027 Art Labs, with a gold paper moon over torn-paper hills in coral, lilac and blue"><span class="m-site-k">Lunisa Arts<span class="sr-only"> (opens in a new tab)</span></span></a>
+            </div>
+            <figcaption class="m-cap">Two brands, two live sites &middot; one back office behind both</figcaption>
+          </figure>
           <figure class="m-main"><img src="assets/work/lunisa-studio-desk.jpg" width="1400" height="760" loading="lazy" alt="Studio Desk overview with demo data: requests to confirm, forms still owed, tuition expected and collected, and seats filled for each of the twelve camp weeks"></figure>
           <div class="m-row">
             <figure class="m-reg"><div class="phone"><img src="assets/work/lunisa-today-board.jpg" width="540" height="1060" loading="lazy" alt="Today Board on a phone with demo data: the week's theme, then a card per child with allergy flags, support notes and check-in and check-out buttons"></div></figure>
@@ -246,11 +249,11 @@
         </div>
         <div class="case-body">
           <div class="case-meta">
-            <span>01 &middot; Brand + operations build</span>
-            <span class="status-row"><span class="status status-live">Website live</span><span class="status status-proto">Studio Desk: working preview</span></span>
+            <span>01 &middot; Two brands, one back office</span>
+            <span class="status-row"><span class="status status-live">Both sites live</span><span class="status status-live">Studio Desk live</span></span>
           </div>
-          <h3 id="case1-title">Lunisa Arts</h3>
-          <p class="case-sub">A founder-led summer art camp in Minneapolis, given its operating structure from the ground up, then a new master brand that opens the door to the founder&rsquo;s wider art, with one back office that runs registration, families, forms and the camp day behind&nbsp;both.</p>
+          <h3 id="case1-title">Feral Art Studio + Lunisa&nbsp;Arts</h3>
+          <p class="case-sub">One Minneapolis artist, a summer camp taking shape, and an art practice that reached well beyond it. We made it two brands, Feral for her paintings, murals and commissions and Lunisa as its camp, and built one back office behind both that she runs&nbsp;herself.</p>
           <div class="case-block">
             <h4>The challenge</h4>
             <p>A new camp with a clear creative vision needed the business underneath it: defined offerings and prices, a way to enroll families, and a rhythm beyond summer. Once camp was running, the work still lived in too many places: registrations in the inbox, forms on paper, payments in notes, pickups on a clipboard, and no way to tell which posts or flyers filled weeks. And the founder&rsquo;s art reaches well beyond a kids&rsquo; camp, with no home for the rest of her&nbsp;work.</p>
@@ -258,25 +261,26 @@
           <details class="case-more" data-desktop-open>
             <summary><h4>What we built</h4></summary>
             <ul class="ticks">
-              <li>Offering structure and pricing for camp, small-group lessons, birthday and private parties, plus a recurring events framework</li>
-              <li>A new master brand for the founder&rsquo;s studio, with Lunisa as its camp, making room for adult workshops, commissions and her own art</li>
-              <li>Studio Desk, a built-in CRM: enrollments and waitlist, a record for every family, camp weeks that update the public site, and one inquiry board for both brands</li>
+              <li>Two brands from one artist: Feral Art Studio for her paintings, murals, installations and grown-up workshops, with Lunisa Arts as its camp</li>
+              <li>Two live sites on one database: Lunisa for School Release Days and Summer Art Labs, and Feral with a path from first inquiry to commission</li>
+              <li>Offering structure and pricing for camp, release days, small-group lessons, birthday and private parties</li>
+              <li>Studio Desk, a built-in CRM: enrollments and waitlist, a record for every family, camp weeks and release days that update the public site, and one inquiry board for both brands</li>
+              <li>Commissions: from her story to options, price and deposit, tracked on the same desk as camp</li>
               <li>Online forms with e-signatures that freeze the exact text signed, plus automatic reminders</li>
               <li>The Today Board: tablet check-in, checkout only to approved adults, headcounts that name who&rsquo;s missing, and incident reports parents acknowledge</li>
-              <li>The digital front doors: the live camp site today, and new sites for both brands on the same database, with private family pages</li>
-              <li>Online payments with deposits, discounts, promo codes and refunds, or pay on arrival, all in one ledger; lead-source reporting&nbsp;next&nbsp;<span class="note">(planned)</span></li>
+                            <li>Online payments with deposits, discounts, promo codes and refunds, or pay on arrival, all in one ledger; lead-source reporting&nbsp;next&nbsp;<span class="note">(planned)</span></li>
               <li>A staff training video, one short chapter per task, so new helpers learn check-in, headcounts and pickups before their first camp&nbsp;day</li>
             </ul>
           </details>
         </div>
         <div class="case-how">
           <details class="case-more" data-desktop-open>
-            <summary><h4>How it works</h4></summary>
-            <p>A family registers once and gets a private page for forms and pickups, with no account or password. The founder confirms a spot in one click, and the confirmation email handles the follow-up. On camp days, staff run the day from one screen with allergies and support notes in view, and every check-in, payment and incident lands back in Studio Desk. New helpers learn the day from the training video and can rewatch any chapter. The camp site is live today. Studio Desk runs as a working preview with demo data and replaces the inbox once the founder signs&nbsp;off.</p>
+            <summary><h4>What it changed for her</h4></summary>
+            <p>Registrations used to live in the inbox, forms on paper, payments in notes and pickups on a clipboard. Now a family registers once and gets a private page for forms and pickups, with no account or password. The founder confirms a spot in one click, and the confirmation email handles the follow-up. On camp days, staff run the day from one screen with allergies and support notes in view, and every check-in, payment and incident lands back in Studio Desk. New helpers learn the day from the training video. Commission inquiries for Feral land on the same board as camp requests, and she changes prices, dates and weeks herself, with no service call. Her own art now has a front door of its&nbsp;own.</p>
           </details>
           <div class="case-foot">
-            <div class="chips"><span>Brand architecture</span><span>Operations design</span><span>Pricing</span><span>CRM</span><span>Forms + e-signature</span><span>Camp-day tool</span><span>Staff training</span></div>
-            <a class="textlink" href="/#contact">Ask for a Studio Desk walkthrough <span aria-hidden="true">&rarr;</span></a>
+            <div class="chips"><span>Two brands</span><span>Two websites</span><span>Operations design</span><span>Pricing</span><span>CRM</span><span>Commissions</span><span>Forms + e-signature</span><span>Camp-day tool</span><span>Staff training</span></div>
+            <span class="case-links"><a class="textlink" href="https://lunisaarts.com" target="_blank" rel="noopener">Lunisa Arts <span aria-hidden="true">&#8599;</span><span class="sr-only"> (opens in a new tab)</span></a> <a class="textlink" href="https://lunisaarts.com/feral" target="_blank" rel="noopener">Feral Art Studio <span aria-hidden="true">&#8599;</span><span class="sr-only"> (opens in a new tab)</span></a> <a class="textlink" href="/#contact">Ask for a Studio Desk walkthrough <span aria-hidden="true">&rarr;</span></a></span>
           </div>
         </div>
       </article>
