@@ -27,6 +27,7 @@ hq/lib/demo-watch.js             who opened which demo, from Access logs
 hq/lib/track.js                  the visit beacon and the funnel
 hq/lib/events.js                 append-only log, idempotent
 hq/lib/webpush.js                Web Push (VAPID + aes128gcm) on WebCrypto, no dependencies
+hq/lib/pushover.js               Pushover alerts (high or emergency priority), no dependencies
 hq/lib/push.js                   push subscriptions, new-lead alerts
 hq/lib/db.js                     node:sqlite and D1 behind one interface
 hq/server.mjs                    local dev: API + the real board from ../deploy
@@ -462,6 +463,24 @@ With neither key set, nothing is sent and nothing fails. Setup's "Make a key
 pair" generates both in the browser; `node -e "import('./hq/lib/webpush.js').then(m => m.generateVapidKeys()).then(console.log)"`
 does the same from a terminal. Changing the keys invalidates every existing
 subscription; each device just turns alerts on again.
+
+**Pushover, alongside.** `hq/lib/pushover.js` sends the same new-lead alert
+through the Pushover app, on the same once-per-lead claim. It needs no device
+sign-up in HQ, and it does what browser push can't: a high-priority alert
+always sounds and skips Pushover's quiet hours; at priority 2 it repeats every
+minute (for up to 30 minutes) until acknowledged, and with Critical Alerts
+allowed in the iPhone app it sounds through silent mode and Focus. Setup has a
+"Pushover alerts" section with a test button.
+
+```
+PUSHOVER_TOKEN      the application's API token (pushover.net, Create an Application)
+PUSHOVER_USER       user key, group key, or several user keys comma-separated
+PUSHOVER_PRIORITY   optional; -1, 0, 1 or 2 (default 1, high)
+PUSHOVER_SOUND      optional; a Pushover sound name
+```
+
+With no token or user it's a quiet no-op. Like `webpush.js` it knows nothing
+about HQ and can be copied as-is.
 
 **Reusing it.** `hq/lib/webpush.js`, `deploy/hq/sw.js` and
 `deploy/hq/alerts.js` know nothing about HQ: copy them into Studio Desk or a
