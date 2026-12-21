@@ -17,7 +17,7 @@ Contact: hello@kernel-collective.com
 
 ## Pages
 
-- [Home](https://kernel-collective.com/): what Kernel is and the two ways to work together
+- [Home](https://kernel-collective.com/): what Kernel is, its philosophy, and its services (business strategy; brand and marketing; systems and operations)
 - [Kernel Lab](https://kernel-collective.com/Lab): applied AI and business systems and AI for small businesses, client work (Lunisa Arts, French Detours), how Kernel uses AI, FAQ, and the free Opportunity Scan
 - [Kernel Suite](https://kernel-collective.com/Suite): the embedded partnership
 - [About](https://kernel-collective.com/About): Kate Kepple Corcoran and Ryan Corcoran
