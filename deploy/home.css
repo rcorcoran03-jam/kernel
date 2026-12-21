@@ -133,8 +133,8 @@
 .hh-copy{max-width:600px}
 .hh-title{font-family:'Bitter',serif;font-weight:400;font-size:62px;line-height:1.14;letter-spacing:-0.02em;color:#9B2C2C;text-wrap:pretty;margin-bottom:28px}
 .hh-rule{width:56px;height:1px;background:#C97B5A;margin-bottom:28px}
-.hh-lede{font-family:'Bitter',serif;font-weight:400;font-size:21px;line-height:1.5;color:#3A2A22;max-width:500px;text-wrap:pretty;margin-bottom:18px}
-.hh-body{font-size:16.5px;line-height:1.8;color:#5b453a;max-width:470px;text-wrap:pretty;margin-bottom:40px}
+.hh-lede{font-family:'Bitter',serif;font-weight:400;font-size:21px;line-height:1.5;color:#3A2A22;max-width:560px;text-wrap:balance;margin-bottom:18px}
+.hh-body{font-size:16.5px;line-height:1.8;color:#5b453a;max-width:540px;text-wrap:pretty;margin-bottom:40px}
 .hh-actions{display:flex;gap:14px;flex-wrap:wrap}
 .hh-btn{padding:15px 30px;border-radius:100px;background:#4A1A22;color:#FDF9F3;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;font-weight:500}
 @media (max-width:1020px){
