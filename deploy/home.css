@@ -131,7 +131,6 @@
   filter:drop-shadow(0 1.2px 0 rgba(255,255,255,0.95)) drop-shadow(-0.6px -1.6px 0.8px rgba(110,28,34,0.34)) drop-shadow(0 -3px 6px rgba(110,28,34,0.10)) drop-shadow(0 0 10px rgba(110,28,34,0.05))}
 .hh-inner{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:104px 40px 108px}
 .hh-copy{max-width:600px}
-.hh-eyebrow{font-size:11.5px;letter-spacing:0.26em;text-transform:uppercase;color:#C0603A;font-weight:500;margin-bottom:26px}
 .hh-title{font-family:'Bitter',serif;font-weight:400;font-size:62px;line-height:1.14;letter-spacing:-0.02em;color:#9B2C2C;text-wrap:pretty;margin-bottom:28px}
 .hh-rule{width:56px;height:1px;background:#C97B5A;margin-bottom:28px}
 .hh-lede{font-family:'Bitter',serif;font-weight:400;font-size:21px;line-height:1.5;color:#3A2A22;max-width:500px;text-wrap:pretty;margin-bottom:18px}
