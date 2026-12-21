@@ -7,6 +7,8 @@
 
 import { sendPush, checkEndpoint } from './webpush.js';
 import { newId, now } from './events.js';
+import { pushoverConfigured, pushoverPriority, sendPushover } from './pushover.js';
+import { siteUrl } from './brief.js';
 
 export const pushConfigured = (env = {}) => !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
 
@@ -24,7 +26,8 @@ const deviceRow = (r) => ({ endpoint: r.endpoint, label: r.label, user: r.user_e
 export async function pushStatus(db, env) {
   const rows = await db.all('SELECT * FROM push_subscriptions ORDER BY created_at');
   return { configured: pushConfigured(env), publicKey: env.VAPID_PUBLIC_KEY ? String(env.VAPID_PUBLIC_KEY).trim() : null,
-           devices: rows.map(deviceRow), lastLeadAlert: await lastLeadAlert(db).catch(() => null) };
+           devices: rows.map(deviceRow), lastLeadAlert: await lastLeadAlert(db).catch(() => null),
+           pushover: { configured: pushoverConfigured(env), priority: pushoverPriority(env) } };
 }
 
 export async function subscribe(db, { subscription, label, user }) {
@@ -106,8 +109,11 @@ export function leadMessage(lead) {
 
 // Alert once per lead, however often the caller retries: the events log is
 // unique on (source, source_key) and append-only, so the insert is the lock.
+// Both channels go out on the one claim: browser push to every subscribed
+// device, and Pushover (if its secrets are set) to everyone on PUSHOVER_USER.
 export async function alertNewLead(db, env, leadOrId, { fetcher = fetch } = {}) {
-  if (!pushConfigured(env)) return { configured: false, sent: 0 };
+  const web = pushConfigured(env), po = pushoverConfigured(env);
+  if (!web && !po) return { configured: false, sent: 0 };
   const lead = typeof leadOrId === 'string'
     ? await db.get('SELECT * FROM leads WHERE id = ?', [leadOrId]) : leadOrId;
   if (!lead) return { configured: true, sent: 0, skipped: 'no lead' };
@@ -116,15 +122,28 @@ export async function alertNewLead(db, env, leadOrId, { fetcher = fetch } = {}) 
      ON CONFLICT(source, source_key) DO NOTHING`,
     [newId('ev'), 'alert.sent', 'push', `lead:${lead.id}`, lead.id, now()]);
   if (!claimed.changes) return { configured: true, sent: 0, skipped: 'already alerted' };
-  const out = await notifyAll(db, env, leadMessage(lead), { fetcher });
+  const msg = leadMessage(lead);
+  const [out, pushover] = await Promise.all([
+    web ? notifyAll(db, env, msg, { fetcher }) : { configured: false, sent: 0, removed: 0, failed: 0 },
+    po ? sendPushover(env, { ...msg, urlTitle: 'Open in HQ' }, { fetcher, base: siteUrl(env) }) : { configured: false, sent: false },
+  ]);
+  if (pushover.configured && !pushover.sent) console.error('pushover lead alert failed', pushover.error);
   // What happened, kept on the log so Setup can show the last lead alert's
   // outcome: a missed alert should be explainable without reading Worker logs.
   await db.run(
     `INSERT INTO events (id, kind, source, source_key, lead_id, occurred_at, payload_json) VALUES (?,?,?,?,?,?,?)
      ON CONFLICT(source, source_key) DO NOTHING`,
     [newId('ev'), 'alert.result', 'push', `lead-result:${lead.id}`, lead.id, now(),
-     JSON.stringify({ sent: out.sent, failed: out.failed, removed: out.removed, errors: (out.errors || []).slice(0, 3) })]).catch(() => {});
-  return out;
+     JSON.stringify({ sent: out.sent, failed: out.failed, removed: out.removed, errors: (out.errors || []).slice(0, 3),
+       pushover: pushover.configured ? (pushover.sent ? 'sent' : pushover.error || 'failed') : null })]).catch(() => {});
+  return { ...out, configured: true, pushover };
+}
+
+// A Pushover test from Setup. High priority unless PUSHOVER_PRIORITY says
+// otherwise, so the test sounds the way a real lead would.
+export async function pushoverTest(env, { fetcher = fetch } = {}) {
+  return sendPushover(env, { title: 'Kernel HQ', body: 'Pushover is on. New leads will show up here too.', url: '/hq/', urlTitle: 'Open HQ' },
+    { fetcher, base: siteUrl(env) });
 }
 
 async function lastLeadAlert(db) {

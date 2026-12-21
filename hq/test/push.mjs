@@ -11,6 +11,8 @@ import { leadFromScan } from '../lib/intake.js';
 import { generateVapidKeys, vapidAuthorization, encryptPayload, sendPush, checkEndpoint,
          b64urlEncode, b64urlDecode } from '../lib/webpush.js';
 import { alertNewLead, leadMessage, notifyAll, pushStatus } from '../lib/push.js';
+import { pushoverForm, sendPushover, pushoverPriority, PUSHOVER_API } from '../lib/pushover.js';
+import { receiveMorningBrief } from '../lib/reminders.js';
 
 let pass = 0, fail = 0;
 const ok = (c, label) => { if (c) { pass++; console.log(`  ok   ${label}`); } else { fail++; console.log(`  FAIL ${label}`); } };
@@ -196,6 +198,36 @@ section('New lead alerts · what it says, and only once');
   const quiet = fresh();
   const none = await alertNewLead(quiet.db, {}, lead.id);
   eq(none.configured, false, 'without keys nothing happens, and nothing is claimed');
+}
+
+section('Pushover · the form, the answer, and riding along with a lead alert');
+{
+  const po = { ...env, VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '', PUSHOVER_TOKEN: ' atoken ', PUSHOVER_USER: 'ukey1, ukey2', SITE_URL: 'https://kernel-collective.com/' };
+  const f = pushoverForm(po, { title: 'New Lab scan', body: 'Mi Casita', url: '/hq/?lead=l1', urlTitle: 'Open in HQ' }, { base: 'https://kernel-collective.com' });
+  eq([f.get('token'), f.get('user'), f.get('priority')], ['atoken', 'ukey1,ukey2', '1'], 'trimmed token, users without spaces, high priority by default');
+  eq([f.get('url'), f.get('url_title')], ['https://kernel-collective.com/hq/?lead=l1', 'Open in HQ'], 'the link is made absolute');
+  const em = pushoverForm({ ...po, PUSHOVER_PRIORITY: '2' }, { body: 'x' });
+  eq([em.get('priority'), em.get('retry'), em.get('expire')], ['2', '60', '1800'], 'emergency carries retry and expire');
+  eq([pushoverPriority({ PUSHOVER_PRIORITY: '7' }), pushoverPriority({ PUSHOVER_PRIORITY: '0' })], [1, 0], 'a bad priority falls back to high');
+  eq(await sendPushover({}, { body: 'x' }), { configured: false, sent: false }, 'no secrets: a quiet no-op');
+  const bad = await sendPushover(po, { body: 'x' }, { fetcher: async () => new Response(JSON.stringify({ status: 0, errors: ['user identifier is invalid'] }), { status: 400 }) });
+  eq([bad.sent, bad.error], [false, 'user identifier is invalid'], "Pushover's own reason comes back");
+
+  const { db } = fresh();
+  const lead = await leadFromScan(db, { id: 'brief-po', input: { name: 'Lu', email: 'lu@x.example', website: 'https://lu.example' }, brief: { business: 'Lu Studio' } });
+  const calls = [];
+  const fetcher = async (url, init) => { calls.push({ url, form: new URLSearchParams(init.body) }); return new Response(JSON.stringify({ status: 1, request: 'r1' }), { status: 200 }); };
+  const r = await alertNewLead(db, po, lead.id, { fetcher });
+  eq([r.configured, r.pushover.sent, calls.length, calls[0].url], [true, true, 1, PUSHOVER_API], 'Pushover alone is enough to alert a lead');
+  eq(calls[0].form.get('url'), `https://kernel-collective.com/hq/?lead=${lead.id}`, 'and its link opens the lead in HQ');
+  const again = await alertNewLead(db, po, lead.id, { fetcher });
+  eq([again.skipped, calls.length], ['already alerted', 1], 'and still only once');
+  const t = await respond({ method: 'POST', body: { action: 'pushover-test' }, db, env: po, fetchImpl: fetcher });
+  eq([t.body.sent.sent, t.body.push.pushover.configured], [true, true], 'Setup can send a test and sees it configured');
+  const b = await receiveMorningBrief(db, po, { day: '2026-12-21', text: 'Gone cold: Parkway' }, { fetcher });
+  eq([b.push.pushover.sent, calls.at(-1).form.get('url')], [true, 'https://kernel-collective.com/hq/?brief=2026-12-21'], 'the morning brief goes through Pushover too');
+  const st = await pushStatus(db, po);
+  eq(st.lastLeadAlert.who, 'Lu Studio', 'the last lead alert is still reported');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

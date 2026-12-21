@@ -17,7 +17,7 @@ import { scorecardFor, recordReading, setHandoff, invoiceReview, readingsDue } f
 import { demoWatch, pullAccessLogs, registerApp } from './demo-watch.js';
 import { funnel, recordVisit, visitorFromCookie, newVisitor, COOKIE } from './track.js';
 import { trackerProjects } from './projects.js';
-import { pushStatus, subscribe, unsubscribe, notifyAll } from './push.js';
+import { pushStatus, subscribe, unsubscribe, notifyAll, pushoverTest } from './push.js';
 import { morningBrief, followUpsDue } from './reminders.js';
 import { localDay } from './time.js';
 import { timeBoard, reviewEntry, addEntry, addContact, removeContact, captureTime } from './time.js';
@@ -194,6 +194,10 @@ export async function respond({ method, search = '', body = {}, db, env = {}, re
         const sent = await notifyAll(db, env, {
           title: 'Kernel HQ', body: 'Alerts are on. New leads will show up here.', url: '/hq/', tag: 'hq-test',
         }, { only: body.endpoint, fetcher: fetchImpl });
+        return { status: 200, body: { status: 'ok', sent, push: await pushStatus(db, env) } };
+      }
+      if (action === 'pushover-test') {
+        const sent = await pushoverTest(env, { fetcher: fetchImpl });
         return { status: 200, body: { status: 'ok', sent, push: await pushStatus(db, env) } };
       }
       if (action === 'morning-brief') {

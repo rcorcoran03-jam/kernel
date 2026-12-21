@@ -3,10 +3,22 @@
 // event first, so a retried push or a second pinger never alerts twice.
 // No migration: everything is a row in the events log.
 import { notifyAll, pushConfigured } from './push.js';
+import { pushoverConfigured, sendPushover } from './pushover.js';
+import { siteUrl } from './brief.js';
 import { newId, now } from './events.js';
 import { localDay } from './time.js';
 
 const tzOf = (env) => env.HQ_TZ || 'America/Chicago';
+const anyConfigured = (env) => pushConfigured(env) || pushoverConfigured(env);
+
+// Browser push to every device and, when its secrets are set, Pushover.
+async function notifyEverywhere(db, env, msg, { fetcher = fetch, urlTitle = 'Open HQ' } = {}) {
+  const [web, pushover] = await Promise.all([
+    pushConfigured(env) ? notifyAll(db, env, msg, { fetcher }) : { configured: false, sent: 0, removed: 0, failed: 0 },
+    pushoverConfigured(env) ? sendPushover(env, { ...msg, urlTitle }, { fetcher, base: siteUrl(env) }) : { configured: false, sent: false },
+  ]);
+  return { ...web, configured: true, pushover };
+}
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function localHour(ms, tz) {
@@ -34,8 +46,8 @@ export async function receiveMorningBrief(db, env, brief = {}, { fetcher = fetch
     || text.split('\n').map((l) => l.replace(/^[\s•*#-]+/, '').trim()).filter(Boolean).slice(0, 2).join('\n').slice(0, 180);
   const fresh = await claim(db, 'brief.morning', 'tracker', `brief:${day}`, { day, text, headline });
   if (!fresh) return { day, stored: false, skipped: 'already have this day', sent: 0 };
-  const sent = pushConfigured(env)
-    ? await notifyAll(db, env, { title: 'Morning brief', body: headline, url: `/hq/?brief=${day}`, tag: 'brief' }, { fetcher })
+  const sent = anyConfigured(env)
+    ? await notifyEverywhere(db, env, { title: 'Morning brief', body: headline, url: `/hq/?brief=${day}`, tag: 'brief' }, { fetcher, urlTitle: 'Read it in HQ' })
     : { configured: false, sent: 0 };
   return { day, stored: true, sent: sent.sent || 0, push: sent };
 }
@@ -88,7 +100,7 @@ export function followUpMessage({ leads, projects }, today) {
 // local time. Nothing due means nothing sent and nothing claimed, so a due
 // date added later in the day still gets its alert on a later ping.
 export async function alertFollowUps(db, env, { nowMs = Date.now(), fetcher = fetch } = {}) {
-  if (!pushConfigured(env)) return { configured: false, sent: 0 };
+  if (!anyConfigured(env)) return { configured: false, sent: 0 };
   const tz = tzOf(env);
   const hour = Number.isFinite(Number(env.HQ_ALERT_HOUR)) && env.HQ_ALERT_HOUR !== undefined ? Number(env.HQ_ALERT_HOUR) : 7;
   if (localHour(nowMs, tz) < hour) return { configured: true, sent: 0, skipped: 'too early' };
@@ -98,6 +110,6 @@ export async function alertFollowUps(db, env, { nowMs = Date.now(), fetcher = fe
   if (!n) return { configured: true, sent: 0, skipped: 'nothing due' };
   const msg = followUpMessage(due, today);
   if (!(await claim(db, 'alert.sent', 'push', `due:${today}`, { count: n }))) return { configured: true, sent: 0, skipped: 'already alerted today' };
-  const out = await notifyAll(db, env, msg, { fetcher });
+  const out = await notifyEverywhere(db, env, msg, { fetcher });
   return { ...out, due: n };
 }

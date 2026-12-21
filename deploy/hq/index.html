@@ -1121,9 +1121,10 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     body.appendChild(setupDemos(body));
     body.appendChild(setupTracking());
     body.appendChild(setupAlerts(body));
+    body.appendChild(setupPushover());
     var dlg = $("#dlg-setup");
     if (!dlg.open) dlg.showModal();
-    if (which) { var secs = body.querySelectorAll(".sset"); var i = { mail: 0, demos: 1, tracking: 2, alerts: 3 }[which] || 0; secs[i].scrollIntoView({ block: "start" }); }
+    if (which) { var secs = body.querySelectorAll(".sset"); var i = { mail: 0, demos: 1, tracking: 2, alerts: 3, pushover: 4 }[which] || 0; secs[i].scrollIntoView({ block: "start" }); }
   }
 
   /* ---------- push alerts ---------- */
@@ -1330,6 +1331,46 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       });
       sec.appendChild(dl); sec.appendChild(dout);
     }
+    return sec;
+  }
+
+  // Pushover rides alongside browser push: one app on the phone, alerts that
+  // always sound (high priority), and, at priority 2, repeat until answered.
+  // It needs no device sign-up here; whoever is on PUSHOVER_USER gets them.
+  function setupPushover() {
+    var sec = el("section", "sset");
+    sec.appendChild(el("h3", null, "Pushover alerts"));
+    sec.appendChild(el("p", "muted sm", "The same alerts (new leads, the morning brief, follow-ups due), sent through the Pushover app as well. They always sound, skip Pushover's quiet hours, and open HQ when tapped."));
+    var info = pushInfo();
+    if (!info) { sec.appendChild(el("p", "muted sm", "loading…")); return sec; }
+    var po = info.pushover || {};
+    if (!po.configured) {
+      sec.appendChild(note("warn", "Pushover isn't set up yet. This is a one-time step."));
+      var steps = el("ol", "muted sm");
+      ["Install Pushover on your iPhone and make an account (free trial, then a one-time purchase per platform).",
+       "On pushover.net, signed in: copy Your User Key from the top of the page.",
+       "Still there: Create an Application/API Token. Name it Kernel HQ and copy its API Token.",
+       "In Cloudflare: Workers & Pages, the kernel project, Settings, Variables and Secrets. Add PUSHOVER_TOKEN and PUSHOVER_USER as Secrets, for Production. For Kate too, put both user keys in PUSHOVER_USER separated by a comma.",
+       "Redeploy (Deployments, latest, Retry deployment), then come back here and send a test."
+      ].forEach(function (t) { steps.appendChild(el("li", null, t)); });
+      sec.appendChild(steps);
+      return sec;
+    }
+    var level = { "-1": "quiet", "0": "normal", "1": "high", "2": "emergency (repeats until acknowledged)" }[String(po.priority)] || String(po.priority);
+    sec.appendChild(note("ok", "Pushover is on. Priority: " + level + "."));
+    var out = el("div", "sresult");
+    var test = el("button", "btn sm", "Send a Pushover test"); test.type = "button";
+    test.addEventListener("click", function () {
+      test.disabled = true;
+      api("POST", { action: "pushover-test" }).then(function (d) {
+        test.disabled = false;
+        var r = d.sent || {};
+        if (d.status === "ok" && r.sent) out.replaceChildren(note("ok", "Sent. It should arrive within a minute."));
+        else out.replaceChildren(note("warn", r.error || d.message || "That didn't send."));
+      }).catch(function () { test.disabled = false; });
+    });
+    var row = el("div", "row"); row.appendChild(test);
+    sec.appendChild(row); sec.appendChild(out);
     return sec;
   }
 
