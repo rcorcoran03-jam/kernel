@@ -8,7 +8,7 @@ import { nodeAdapter } from '../lib/db.js';
 import { respond } from '../lib/router.js';
 import { create } from '../lib/leads.js';
 import { leadFromScan } from '../lib/intake.js';
-import { generateVapidKeys, vapidAuthorization, encryptPayload, sendPush, checkEndpoint,
+import { generateVapidKeys, vapidAuthorization, encryptPayload, sendPush, checkEndpoint, topicFor,
          b64urlEncode, b64urlDecode } from '../lib/webpush.js';
 import { alertNewLead, leadMessage, notifyAll, pushStatus } from '../lib/push.js';
 import { pushoverForm, sendPushover, pushoverPriority, PUSHOVER_API } from '../lib/pushover.js';
@@ -117,7 +117,10 @@ section('sendPush · headers, and what a 410 means');
   const r = await sendPush(browser.sub(APPLE), { title: 't' }, { ...keys, subject: 'mailto:a@b.co' }, { topic: 'lead-lead_abc!', fetcher });
   eq([r.ok, r.gone], [true, false], '201 is delivered');
   const h = calls[0].init.headers;
-  eq([h['content-encoding'], h.ttl, h.urgency, h.topic], ['aes128gcm', '86400', 'high', 'lead-lead_abc'], 'encoding, TTL, urgency, a cleaned topic');
+  eq([h['content-encoding'], h.ttl, h.urgency], ['aes128gcm', '86400', 'high'], 'encoding, TTL, urgency');
+  ok(/^[A-Za-z0-9_-]{32}$/.test(h.topic), 'the topic is 32 url-safe base64 characters, as Apple requires');
+  eq(await topicFor('lead-lead_abc!'), h.topic, 'the same tag always gives the same topic');
+  for (const tag of ['brief', 'due', 'hq-test', 'x'.repeat(80)]) ok(/^[A-Za-z0-9_-]{32}$/.test(await topicFor(tag)), `"${tag.slice(0, 12)}" makes a valid topic`);
   eq(JSON.parse((await browser.decrypt(calls[0].init.body)).text), { title: 't' }, 'the body sent is the encrypted message');
   const gone = await sendPush(browser.sub(APPLE), {}, { ...keys, subject: 'mailto:a@b.co' }, { fetcher: async () => new Response('', { status: 410 }) });
   eq([gone.ok, gone.gone], [false, true], '410 means gone');

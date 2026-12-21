@@ -113,6 +113,11 @@ export function checkEndpoint(endpoint) {
   return u.protocol === 'https:' && PUSH_HOSTS.some((re) => re.test(u.hostname));
 }
 
+export async function topicFor(tag) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(tag))));
+  return b64urlEncode(digest.slice(0, 24)); // 24 bytes -> 32 characters, no padding
+}
+
 // Payloads are capped near 4 KB by every push service; keep messages short.
 export async function sendPush(subscription, payload, vapid, { ttl = 86400, urgency = 'high', topic, fetcher = fetch } = {}) {
   if (!checkEndpoint(subscription?.endpoint)) return { ok: false, status: 0, gone: true, error: 'not a push service address' };
@@ -125,8 +130,11 @@ export async function sendPush(subscription, payload, vapid, { ttl = 86400, urge
     urgency,
   };
   // A topic replaces an undelivered message with the same topic, so a phone
-  // that was off gets the latest rather than a pile. 32 url-safe chars max.
-  if (topic) headers.topic = String(topic).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+  // that was off gets the latest rather than a pile. Apple refuses anything
+  // that isn't exactly well-formed url-safe base64 of at most 32 characters
+  // (BadWebPushTopic: "brief" failed, being 5 characters), so the tag is
+  // hashed into a fixed 32-character topic: same tag, same topic, always valid.
+  if (topic) headers.topic = await topicFor(topic);
   const res = await fetcher(subscription.endpoint, { method: 'POST', headers, body });
   const ok = res.status >= 200 && res.status < 300;
   let error = null;
