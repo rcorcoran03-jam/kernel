@@ -2,10 +2,9 @@
 
 > Kernel Collective is a Minneapolis consulting practice for founders and small businesses across the Twin Cities and Minnesota. It is run by Kate Kepple Corcoran and Ryan Corcoran. Tagline: "Built to flourish."
 
-Kernel works in two ways:
+Kernel does three things, as a focused project or an ongoing monthly subscription: business strategy; brand and marketing (logo and visual identity, website design or redesign); and systems and operations.
 
-- **Kernel Lab** is applied AI and business systems for small businesses. It builds the tools, systems and AI behind a small business alongside the owner, then hands over the keys. The idea is "Move in. Make it yours.": Kernel builds the whole house, front door to back office, in accounts the business owns, then hands over the keys so the owner can rearrange it as the business grows. Work stays inside tools the business already uses where possible. Lab starts with a short Discovery step and a free Opportunity Scan.
-- **Kernel Suite** is an embedded partnership for founder-led businesses: strategy, design, operations and execution over a longer stretch, rooted in what is essential to the business.
+**Kernel Lab** is the systems side: applied AI and business systems for small businesses, including custom back offices that open from a phone's Home Screen and send alerts. It builds the tools, systems and AI behind a small business alongside the owner, then hands over the keys. The idea is "Move in. Make it yours.": Kernel builds the whole house, front door to back office, in accounts the business owns, then hands over the keys so the owner can rearrange it as the business grows. Work stays inside tools the business already uses where possible. Lab starts with a short Discovery step and a free Opportunity Scan.
 
 Who it's for: founder-led and owner-operated small businesses, often creative, lifestyle, service and social ventures, in Minneapolis, Saint Paul and greater Minnesota.
 
@@ -17,12 +16,10 @@ Contact: hello@kernel-collective.com
 
 ## Pages
 
-- [Home](https://kernel-collective.com/): what Kernel is and the two ways to work together
-- [Kernel Lab](https://kernel-collective.com/Lab): applied AI and business systems and AI for small businesses, client work (Lunisa Arts, French Detours), how Kernel uses AI, FAQ, and the free Opportunity Scan
-- [Kernel Suite](https://kernel-collective.com/Suite): the embedded partnership
+- [Home](https://kernel-collective.com/): what Kernel is, its philosophy, and its services (business strategy; brand and marketing; systems and operations)
+- [Kernel Lab](https://kernel-collective.com/Lab): applied AI and business systems and AI for small businesses, client work (Feral Art Studio and Lunisa Arts), how Kernel uses AI, FAQ, and the free Opportunity Scan
 - [About](https://kernel-collective.com/About): Kate Kepple Corcoran and Ryan Corcoran
 
 ## Client work
 
 - [Lunisa Arts](https://lunisaarts.com): a founder-led summer art camp in Minneapolis. Kernel shaped its offerings and pricing, built its website, and built Studio Desk, a back office for registration, families, forms and the camp day.
-- [French Detours](https://frenchdetours.com): a custom travel company. Kernel worked on the product, positioning, website and a travel companion app prototype.
