@@ -4,7 +4,7 @@
 .lab .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lab h2{font-family:'Bitter',serif;font-weight:400;font-size:40px;line-height:1.18;letter-spacing:-0.015em;text-wrap:balance}
 .lab h3{font-family:'Bitter',serif;font-weight:400}
-.lab .eyebrow{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:0.24em;text-transform:uppercase;margin-bottom:18px}
+.lab .eyebrow{font-family:'DM Mono',monospace;font-weight:500;font-size:14px;line-height:1.5;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:18px}
 .g-band{background:var(--g);color:#EFEADB;padding:96px 40px;position:relative;overflow:hidden;border-top:1px solid rgba(210,170,90,0.14)}
 .g-band h2{color:#F7F1E8}.g-band .eyebrow{color:var(--brass-t)}
 .i-band{background:var(--ivory);color:var(--ink);padding:96px 40px;border-top:1px solid var(--rule)}
