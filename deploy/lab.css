@@ -819,17 +819,46 @@
 .scan-verify-note{margin:0;max-width:34ch;font-size:12.5px;line-height:1.55;color:var(--ink2);text-align:left}
 
 /* What we build: move-in ready home (2026-11-12) */
-.home-parts{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:4px 0 0}
-.home-parts li{padding:20px 18px 18px;border-top:2px solid var(--brass);background:#FFFDF7;border-radius:0 0 10px 10px;display:flex;flex-direction:column;gap:8px}
-.hp-num{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.2em;color:var(--brass-ink)}
-.home-parts h3{font-size:18px;line-height:1.25;color:var(--ink)}
-.home-parts p{font-size:13.5px;line-height:1.6;color:var(--ink2);text-wrap:pretty}
+.home-parts{list-style:none;border-top:1px solid var(--rule)}
+.home-parts>li{border-bottom:1px solid var(--rule)}
+.hp>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:44px minmax(180px,260px) minmax(0,1fr) 24px;gap:18px;align-items:baseline;padding:24px 0}
+.hp>summary::-webkit-details-marker{display:none}
+.hp>summary:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
+.hp-num{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.18em;color:var(--brass-ink)}
+.hp h3{font-size:24px;line-height:1.25;color:var(--g2)}
+.hp>summary p{font-size:15px;line-height:1.7;color:var(--ink2);max-width:640px;text-wrap:pretty}
+.hp[open] .learn-i::after{transform:rotate(0)}
+.hp-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:8px 42px 40px 62px}
+.hp-in ul{list-style:none;display:grid;gap:16px}
+.hp-in li{font-size:14.5px;line-height:1.65;color:var(--ink2);text-wrap:pretty}
+.hp-in li b{display:block;font-weight:500;font-size:15.5px;color:var(--ink)}
+.hp-wide{grid-template-columns:minmax(0,1fr)}
+.hp-wide ul{grid-template-columns:1fr 1fr;gap:20px 48px}
+.hp-shot{margin:0}
+.hp-shot>img{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 0 0 1px var(--rule),0 20px 40px -24px rgba(35,48,42,0.45)}
+.hp-shot figcaption{margin-top:12px;font-size:13px;line-height:1.5;color:var(--ink2)}
+.hp-phone{text-align:center}
+.bell{width:min(100%,330px);margin:0 auto;padding:9px 9px 0;border-radius:40px 40px 0 0;background:#1E2622;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.bell-in{border-radius:32px 32px 0 0;padding:34px 14px 56px;background:linear-gradient(165deg,#5C7263,#2F3F36 70%)}
+.bell-time{display:block;margin-bottom:24px;font-size:56px;line-height:1;font-weight:300;color:#F7F1E8}
+.bell-n{display:flex;gap:11px;align-items:center;text-align:left;padding:11px 12px;border-radius:18px;background:rgba(251,248,239,0.94);color:var(--ink2);font-size:12.5px;line-height:1.4}
+.bell-n+.bell-n{margin-top:8px}
+.bell-n img{width:36px;height:36px;border-radius:9px;flex:none}
+.bell-n b{display:block;font-size:13.5px;font-weight:500;color:var(--ink)}
 .home-keys{margin:22px 0 0;font-family:'Bitter',serif;font-style:italic;font-size:19px;color:var(--g2)}
 .practice-title{margin:44px 0 16px;font-family:'DM Mono',monospace;font-weight:400;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--brass-ink)}
 #build .cat-tag{grid-column:1/-1;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--brass-ink);border:0;padding:0;margin:0}
 #build .cat-link{grid-column:1/-1;font-size:13.5px;color:var(--g2);text-decoration:underline;text-underline-offset:3px}
-@media (max-width:1100px){.home-parts{grid-template-columns:repeat(2,minmax(0,1fr))}.home-parts li:last-child{grid-column:1/-1}}
-@media (max-width:640px){.home-parts{grid-template-columns:1fr;gap:10px}.home-parts li:last-child{grid-column:auto}.home-parts li{padding:14px 16px}.practice-title{margin-top:32px}}
+@media (max-width:860px){
+  .hp>summary{grid-template-columns:32px minmax(0,1fr) 20px;gap:6px 12px;padding:20px 0}
+  .hp>summary p{grid-column:2;grid-row:2}
+  .hp>summary .learn-i{grid-column:3;grid-row:1}
+  .hp h3{font-size:21px}
+  .hp-in,.hp-wide ul{grid-template-columns:minmax(0,1fr)}
+  .hp-in{gap:28px;padding:4px 0 32px 44px}
+  .hp-wide ul{gap:16px}
+}
+@media (max-width:640px){.practice-title{margin-top:32px}.hp-in{padding-left:0}}
 #build .cat>p{border-bottom:0;padding-bottom:0}
 #build .cat-link{margin-top:auto;padding-top:12px;border-top:1px solid var(--rule)}
 .ex-panel-solo{border-radius:12px}

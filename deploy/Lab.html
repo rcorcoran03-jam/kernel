@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="lab.css?v=20261220">
+<link rel="stylesheet" href="lab.css?v=20261222">
 <link rel="stylesheet" href="brief.css?v=20261218">
 <script src="site.js" defer></script>
 <script src="brief-render.js?v=20261218" defer></script>
@@ -97,12 +97,12 @@
     <div class="labnav-in">
       <a href="#intro" class="labnav-brand" aria-label="Kernel Lab, back to top"><img src="assets/kernel-lab-wordmark-brass.svg" alt="" width="1360" height="456"></a>
       <nav class="labnav-links" aria-label="Main">
+        <a class="sec" href="#build">What we build</a>
         <a class="sec" href="#work">Work</a>
         <a class="sec" href="#scan">Scan</a>
         <a class="sec" href="#learn">Learn more</a>
         <span class="labnav-div" aria-hidden="true"></span>
         <a class="site" href="/About">About</a>
-        <a class="site" href="/Suite">Suite</a>
         <a class="labnav-cta" href="#scan">Try the scan</a>
       </nav>
     </div>
@@ -197,18 +197,95 @@
       <header class="sec-head">
         <div>
           <p class="eyebrow">What we build &middot; applied AI + business systems</p>
-          <h2 id="build-title">Not a website. Not software. The whole house, front door to back&nbsp;office.</h2>
+          <h2 id="build-title">Not a website. Not software. <br>The whole house, front door to&nbsp;back&nbsp;office.</h2>
         </div>
         <p>We build the front door and the back office behind it as one connected system, set up in accounts you own. It works the day you move in, and it&rsquo;s built so you can rearrange it yourself as the business&nbsp;grows.</p>
       </header>
       <ol class="home-parts">
-        <li><span class="hp-num" aria-hidden="true">01</span><h3>The foundation</h3><p>One place for your customers, records and money. Your prices, policies and dates live in plain rules you&nbsp;control.</p></li>
-        <li><span class="hp-num" aria-hidden="true">02</span><h3>The rooms</h3><p>A public site for your customers, a back office for you, and a simple tool for whoever is working that&nbsp;day.</p></li>
-        <li><span class="hp-num" aria-hidden="true">03</span><h3>The utilities, connected</h3><p>We build around what already works. Your shop, marketplace or payment provider keeps doing what it does well, and we connect to it carefully: test first, preview before anything goes out, and an easy way&nbsp;back.</p></li>
-        <li><span class="hp-num" aria-hidden="true">04</span><h3>Built to renovate</h3><p>Change a price, a discount or a deposit, publish or retire a piece, add a teammate. These are settings, not service&nbsp;calls.</p></li>
-        <li><span class="hp-num" aria-hidden="true">05</span><h3>The owner&rsquo;s manual</h3><p>A plain-language guide, training your team can rewatch one chapter at a time, and a launch plan with clear go/no&#8209;go&nbsp;points.</p></li>
+        <li><details class="hp" open>
+          <summary><span class="hp-num" aria-hidden="true">01</span><h3>The foundation</h3><p>One place for your customers, records and money. Your prices, policies and dates live in plain rules you&nbsp;control.</p><span class="learn-i" aria-hidden="true"></span></summary>
+          <div class="hp-in">
+            <ul>
+              <li><b>One record per customer</b>History, notes, forms, payments and what happens next, together.</li>
+              <li><b>Sign-ups and waitlists</b>A form on your site creates the record, so nobody retypes it.</li>
+              <li><b>Forms with e-signatures</b>Each one keeps the exact text that was signed, with reminders for what&rsquo;s still owed.</li>
+              <li><b>Payments</b>Deposits, balances, discounts, promo codes and refunds in one ledger, with an export for your books.</li>
+              <li><b>Quotes and invoices</b>Priced options for custom work, and invoices for anything that isn&rsquo;t a standard booking.</li>
+            </ul>
+            <figure class="hp-shot"><img src="assets/builds/records.webp" width="1200" height="505" loading="lazy" alt="A family record in Studio Desk with demo data: child, medical and support notes, parents and guardians, and authorized pickups"><figcaption>A customer record in Studio Desk, demo data</figcaption></figure>
+          </div>
+        </details></li>
+        <li><details class="hp">
+          <summary><span class="hp-num" aria-hidden="true">02</span><h3>The rooms</h3><p>A public site for your customers, a back office for you, and a simple tool for whoever is working that&nbsp;day.</p><span class="learn-i" aria-hidden="true"></span></summary>
+          <div class="hp-in">
+            <ul>
+              <li><b>The front door</b>A website in your own look and words, connected to the back office so the two always agree.</li>
+              <li><b>The back office</b>An overview of what needs a reply, what&rsquo;s booked and what&rsquo;s owed.</li>
+              <li><b>The working day</b>Check-in and checkout, headcounts, notes and incident reports, on a tablet or phone.</li>
+              <li><b>The right view for each person</b>Owners, staff and customers see only what they need.</li>
+            </ul>
+            <figure class="hp-shot"><img src="assets/builds/check-in.webp" width="1200" height="840" loading="lazy" alt="The Today Board with demo data: a card per child with check-in and check-out buttons, safety checks and day notes"><figcaption>The Today Board for camp staff, demo data</figcaption></figure>
+          </div>
+        </details></li>
+        <li><details class="hp">
+          <summary><span class="hp-num" aria-hidden="true">03</span><h3>The doorbell</h3><p>Your back office sits on your Home Screen like any other app. When something comes in, your phone lets you know, and a tap opens the&nbsp;details.</p><span class="learn-i" aria-hidden="true"></span></summary>
+          <div class="hp-in">
+            <ul>
+              <li><b>On your phone and computer</b>It opens from its own icon, with your name and logo, and there&rsquo;s no app store involved.</li>
+              <li><b>Alerts for new inquiries and bookings</b>Each person turns them on for their own phone, and we agree with you on what&rsquo;s worth an alert.</li>
+              <li><b>A daily brief and follow-up reminders</b>A short note on what&rsquo;s due and who&rsquo;s waiting to hear back.</li>
+              <li><b>A second route for the important ones</b>Alerts can also go through Pushover, a separate app with a small one-time cost per person.</li>
+            </ul>
+            <figure class="hp-shot hp-phone"><div class="bell" role="img" aria-label="A phone lock screen with two sample alerts from a back office: a new camp registration, and two follow-ups due today"><div class="bell-in" aria-hidden="true"><span class="bell-time">9:41</span><div class="bell-n"><img src="assets/kernel-apple-touch-180.png" alt="" width="180" height="180"><span><b>New camp registration</b>Rivera family &middot; 2 kids, 5 spots requested</span></div><div class="bell-n"><img src="assets/kernel-apple-touch-180.png" alt="" width="180" height="180"><span><b>2 follow-ups due today</b>Tap to see who&rsquo;s waiting</span></div></div></div><figcaption>Illustration with sample alerts</figcaption></figure>
+          </div>
+        </details></li>
+        <li><details class="hp">
+          <summary><span class="hp-num" aria-hidden="true">04</span><h3>The utilities, connected</h3><p>We build around what already works. Your shop, marketplace or payment provider keeps doing what it does well, and we connect to it carefully: test first, preview before anything goes out, and an easy way&nbsp;back.</p><span class="learn-i" aria-hidden="true"></span></summary>
+          <div class="hp-in hp-wide">
+            <ul>
+              <li><b>Payments</b>Card payments run through a provider such as Stripe, in your own account.</li>
+              <li><b>Email</b>Messages file themselves with the customer they belong to, and you can reply from the same screen.</li>
+              <li><b>Newsletters</b>Write drafts and keep the list in your back office, then send from a newsletter service.</li>
+              <li><b>Your existing lists</b>Spreadsheets come in with a preview, so you see every row before it&rsquo;s saved.</li>
+            </ul>
+          </div>
+        </details></li>
+        <li><details class="hp">
+          <summary><span class="hp-num" aria-hidden="true">05</span><h3>The helping hand</h3><p>AI for the parts of the job that are mostly words. It drafts, and you&nbsp;decide.</p><span class="learn-i" aria-hidden="true"></span></summary>
+          <div class="hp-in">
+            <ul>
+              <li><b>Reply drafts</b>A first version of a follow-up, written from the customer&rsquo;s record.</li>
+              <li><b>Call prep</b>A short summary of who you&rsquo;re about to talk to and where things stand.</li>
+              <li><b>Briefs and summaries</b>Long notes turned into a page you can use.</li>
+              <li><b>Your approval, every time</b>Nothing goes out until you&rsquo;ve read it and pressed send.</li>
+            </ul>
+            <figure class="hp-shot"><img src="assets/builds/inbox.webp" width="1200" height="386" loading="lazy" alt="A drafted email waiting for approval in Kernel HQ, with Approve and send and Cancel buttons, sample data"><figcaption>A draft waiting for approval in our own back office, sample data</figcaption></figure>
+          </div>
+        </details></li>
+        <li><details class="hp">
+          <summary><span class="hp-num" aria-hidden="true">06</span><h3>Built to renovate</h3><p>Change a price, a discount or a deposit, publish or retire a piece, add a teammate. These are settings, not service&nbsp;calls.</p><span class="learn-i" aria-hidden="true"></span></summary>
+          <div class="hp-in hp-wide">
+            <ul>
+              <li><b>Prices, dates and policies</b>Change them once and the public site, forms and invoices follow.</li>
+              <li><b>Your site&rsquo;s offerings</b>Open, close or retire them from the back office.</li>
+              <li><b>Your team</b>Add someone, choose what they can see, and remove them when they move on.</li>
+              <li><b>A record of changes</b>Who changed what, and when.</li>
+            </ul>
+          </div>
+        </details></li>
+        <li><details class="hp">
+          <summary><span class="hp-num" aria-hidden="true">07</span><h3>The owner&rsquo;s manual</h3><p>A plain-language guide, training your team can rewatch one chapter at a time, and a launch plan with clear go/no&#8209;go&nbsp;points.</p><span class="learn-i" aria-hidden="true"></span></summary>
+          <div class="hp-in hp-wide">
+            <ul>
+              <li><b>A guide written for you</b>How each part works, in everyday words.</li>
+              <li><b>Short training videos</b>One chapter per task, so new helpers can learn before their first day.</li>
+              <li><b>A launch plan</b>What we check together before anything reaches a real customer.</li>
+              <li><b>A results scorecard</b>Where things stood at the start, and how they&rsquo;ve moved since.</li>
+            </ul>
+          </div>
+        </details></li>
       </ol>
-      <p class="home-keys">You get the keys on day one. The renovations are&nbsp;yours.</p>
+      <p class="home-keys">You get the keys on day one. <span style="display:inline-block">The renovations are&nbsp;yours.</span></p>
 
     </div>
   </section>
@@ -219,18 +296,13 @@
     <div class="wrap">
       <header class="sec-head">
         <div>
-          <p class="eyebrow">Selected work &middot; client projects</p>
-          <h2 id="work-title">Built with founders, from the ground up.</h2>
+          <p class="eyebrow">Client work</p>
+          <h2 id="work-title">Built with the founder, from the ground&nbsp;up.</h2>
         </div>
-        <p>Two real client projects, two very different shapes. In both, the work started with how the founder actually runs the business.</p>
+        <p>One client project, shown in full. The work started with how the founder actually runs the&nbsp;business.</p>
       </header>
 
-      <div class="work-tabs" role="tablist" aria-label="Case studies" hidden>
-        <button type="button" role="tab" id="tab-lunisa" aria-controls="case-lunisa" aria-selected="true"><span class="wt-num">01</span><span class="wt-name">Feral + Lunisa</span><span class="wt-kind">Two brands, one back office</span></button>
-        <button type="button" role="tab" id="tab-fd" aria-controls="case-fd" aria-selected="false" tabindex="-1"><span class="wt-num">02</span><span class="wt-name">French Detours</span><span class="wt-kind">Product + app prototype</span></button>
-      </div>
-
-      <article class="case" id="case-lunisa" role="tabpanel" aria-labelledby="case1-title">
+      <article class="case" id="case-lunisa" aria-labelledby="case1-title">
         <div class="case-media media-lunisa">
           <figure class="m-split">
             <div class="m-duo">
@@ -249,7 +321,7 @@
         </div>
         <div class="case-body">
           <div class="case-meta">
-            <span>01 &middot; Two brands, one back office</span>
+            <span>Two brands, one back office</span>
             <span class="status-row"><span class="status status-live">Both sites live</span><span class="status status-live">Studio Desk live</span></span>
           </div>
           <h3 id="case1-title">Feral Art Studio + Lunisa&nbsp;Arts</h3>
@@ -268,7 +340,8 @@
               <li>Commissions: from her story to options, price and deposit, tracked on the same desk as camp</li>
               <li>Online forms with e-signatures that freeze the exact text signed, plus automatic reminders</li>
               <li>The Today Board: tablet check-in, checkout only to approved adults, headcounts that name who&rsquo;s missing, and incident reports parents acknowledge</li>
-                            <li>Online payments with deposits, discounts, promo codes and refunds, or pay on arrival, all in one ledger; lead-source reporting&nbsp;next&nbsp;<span class="note">(planned)</span></li>
+              <li>Online payments with deposits, discounts, promo codes and refunds, or pay on arrival, all in one ledger; lead-source reporting&nbsp;next&nbsp;<span class="note">(planned)</span></li>
+              <li>Studio Desk as an app on a phone&rsquo;s Home Screen, with alerts for new registrations and inquiries built&nbsp;in</li>
               <li>A staff training video, one short chapter per task, so new helpers learn check-in, headcounts and pickups before their first camp&nbsp;day</li>
             </ul>
           </details>
@@ -281,50 +354,6 @@
           <div class="case-foot">
             <div class="chips"><span>Two brands</span><span>Two websites</span><span>Operations design</span><span>Pricing</span><span>CRM</span><span>Commissions</span><span>Forms + e-signature</span><span>Camp-day tool</span><span>Staff training</span></div>
             <span class="case-links"><a class="textlink" href="https://lunisaarts.com" target="_blank" rel="noopener">Lunisa Arts <span aria-hidden="true">&#8599;</span><span class="sr-only"> (opens in a new tab)</span></a> <a class="textlink" href="https://lunisaarts.com/feral" target="_blank" rel="noopener">Feral Art Studio <span aria-hidden="true">&#8599;</span><span class="sr-only"> (opens in a new tab)</span></a> <a class="textlink" href="/#contact">Ask for a Studio Desk walkthrough <span aria-hidden="true">&rarr;</span></a></span>
-          </div>
-        </div>
-      </article>
-
-      <article class="case" id="case-fd" role="tabpanel" aria-labelledby="case2-title">
-        <div class="case-media media-fd">
-          <figure class="m-main"><img src="assets/work/french-detours-new-site.jpg" width="1400" height="818" loading="lazy" alt="New French Detours site concept: France inspires a different way of moving through the world, small-group and private journeys"></figure>
-          <figure class="fd-app">
-            <div class="phones">
-              <div class="phone"><img src="assets/work/french-detours-app.jpg" width="540" height="1060" loading="lazy" alt="Companion app home screen: Bonjour, Claire, your journey to Nice begins in 12 days, with a getting-ready checklist and destination ideas"></div>
-              <div class="phone"><img src="assets/work/french-detours-app-today.jpg" width="540" height="1060" loading="lazy" alt="Companion app Today screen: the day's theme, weather, an hour-by-hour plan, and a French phrase card with pronunciation and a play button"></div>
-            </div>
-          </figure>
-          <p class="m-cap">New site concept &middot; <span class="tag-proto">Prototype</span> companion app</p>
-        </div>
-        <div class="case-body">
-          <div class="case-meta">
-            <span>02 &middot; Product + app prototype</span>
-            <span class="status-row"><span class="status status-proto">New site: concept delivered</span><span class="status status-proto">App: prototype</span></span>
-          </div>
-          <h3 id="case2-title">French Detours</h3>
-          <p class="case-sub">An independent custom travel planner to France, shaped into a clear product definition, a new website concept, and a companion app prototype.</p>
-          <div class="case-block">
-            <h4>The challenge</h4>
-            <p>Custom planning, small-group tours, and self-guided itineraries are very different things to buy. The business needed them presented as one clear product, and a way to manage every inquiry and client in one place.</p>
-          </div>
-          <details class="case-more" data-desktop-open>
-            <summary><h4>What we built</h4></summary>
-            <ul class="ticks">
-              <li>Positioning and product structure around small-group and private journeys</li>
-              <li>A new website concept with a built-in CRM for inquiries and clients</li>
-              <li>Built-in audio pronunciation for French words and phrases, on the site and in the app</li>
-              <li>A companion app concept for travelers <span class="note">(prototype)</span></li>
-            </ul>
-          </details>
-        </div>
-        <div class="case-how">
-          <details class="case-more" data-desktop-open>
-            <summary><h4>How it works</h4></summary>
-            <p>The new site leads with the journeys and connects travelers to what moves them, through the artisan stories and &ldquo;keepers of place&rdquo; who make these trips distinct. Inquiries flow into the built-in CRM instead of getting trapped in the inbox. The app concept follows a traveler from countdown through every trip day. Both are delivered concepts, not yet live at frenchdetours.com.</p>
-          </details>
-          <div class="case-foot">
-            <div class="chips"><span>Positioning</span><span>Product design</span><span>Website + CRM</span><span>App prototype</span></div>
-            <a class="textlink" href="https://frenchdetours-web.ryan-corcoran.com" target="_blank" rel="noopener">See the new site concept <span aria-hidden="true">&rarr;</span><span class="sr-only"> (opens in a new tab)</span></a>
           </div>
         </div>
       </article>
@@ -791,7 +820,6 @@
       </a>
       <nav style="display:flex;gap:22px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase" aria-label="Footer">
         <a class="kh6edb60" href="/About" style="color:rgba(247,241,232,0.55)">About</a>
-        <a class="kh6edb60" href="/Suite" style="color:rgba(247,241,232,0.55)">Suite</a>
         <a class="kh6edb60" href="/Lab" style="color:rgba(247,241,232,0.55)">Lab</a>
         <a class="kh6edb60" href="/#contact" style="color:rgba(247,241,232,0.55)">Contact</a>
       </nav>

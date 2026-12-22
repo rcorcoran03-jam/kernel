@@ -1,9 +1,12 @@
-# Services was split into Kernel Suite (embedded partnership) and Kernel Lab (Oct 2026).
-/Services.html  /Suite.html  301
-/Services       /Suite       301
+# Kernel Suite was folded into the homepage (Dec 2026): strategy, brand and systems now sit under "What we do".
+# The older Services page pointed at Suite, so it goes to the same place.
+/Suite.html     /#services  301
+/Suite          /#services  301
+/suite          /#services  301
+/Services.html  /#services  301
+/Services       /#services  301
 
 # Lowercase and short addresses people type or print
 /lab    /Lab    301
-/suite  /Suite  301
 /scan   /Scan   301
 /about  /About  301
