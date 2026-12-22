@@ -71,6 +71,7 @@
 .review blockquote{grid-column:2}
 .review blockquote p{font-family:'Bitter',serif;font-weight:300;font-size:18px;line-height:1.7;color:rgba(247,238,225,0.9);text-wrap:pretty}
 .review .rv-lead{font-size:27px;line-height:1.5;color:#FBF3E6}
+.review .rv-lead+.rv-lead{margin-top:22px;text-wrap:balance}
 .rv-more{display:flex;flex-direction:column}
 .rv-more summary{align-self:flex-start;display:inline-block;margin-top:24px;padding-bottom:2px;font-size:14px;color:#E0B98A;border-bottom:1px solid rgba(224,185,138,0.6)}
 .rv-more p{margin-top:20px}
