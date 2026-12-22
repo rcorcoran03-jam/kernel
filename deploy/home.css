@@ -16,6 +16,9 @@
 .move+.move{padding-left:34px}
 .move-ico{position:relative;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#FBF6EE;border:1px solid rgba(201,123,90,0.4);margin-bottom:24px}
 .move-ico svg{display:block}
+/* steps 2 and 3 share their background with the matching card in "What we do" */
+.ico-clear{background:#4A1A22;border-color:#4A1A22}
+.ico-build{background:#2F3F36;border-color:#2F3F36}
 .move .home-mono{color:#C0603A;margin-bottom:10px;display:block}
 .move h3{font-family:'Bitter',serif;font-weight:400;font-size:25px;line-height:1.25;color:#9B2C2C;margin-bottom:10px}
 .move p{font-size:15px;line-height:1.75;color:#5b453a;text-wrap:pretty}
@@ -38,6 +41,15 @@
 .ft[open] summary::after,.ways[open] summary::after{background-size:13px 1.4px,0 0}
 .ft p{padding:0 44px 18px 2px;font-size:14.5px;line-height:1.7;color:#5b453a;text-wrap:pretty}
 .ft-see{white-space:nowrap;border-bottom:1px solid rgba(201,123,90,0.6)}
+
+.svc-clear{background:#4A1A22;border:0}
+.svc-clear .svc-step{color:#E0B98A}
+.svc-clear h3{color:#FBF3E6}
+.svc-clear .svc-copy>p,.svc-clear .ft p{color:rgba(247,238,225,0.88)}
+.svc-clear .fts,.svc-clear .fts>li{border-color:rgba(224,185,138,0.28)}
+.svc-clear .ft summary{color:#FBF3E6}
+.svc-clear .ft summary:hover,.svc-clear .ft-see{color:#E0B98A}
+.svc-clear .ft summary::after{background-image:linear-gradient(#E0B98A,#E0B98A),linear-gradient(#E0B98A,#E0B98A)}
 
 .svc-lab{position:relative;overflow:hidden;isolation:isolate;background:#2F3F36;border:0}
 .svc-lab::before{content:"";position:absolute;z-index:-1;left:-420px;bottom:-560px;width:1100px;height:1100px;background:url(assets/lab-labyrinth.svg) center/contain no-repeat;opacity:0.2;-webkit-mask-image:radial-gradient(closest-side,#000 30%,transparent 78%);mask-image:radial-gradient(closest-side,#000 30%,transparent 78%)}
