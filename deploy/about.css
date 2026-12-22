@@ -20,7 +20,7 @@
 .ab-emblem img{display:block;width:100%;height:auto;opacity:0.9;
   filter:drop-shadow(0 1.2px 0 rgba(255,255,255,0.95)) drop-shadow(-0.6px -1.6px 0.8px rgba(110,28,34,0.34)) drop-shadow(0 -3px 6px rgba(110,28,34,0.10)) drop-shadow(0 0 10px rgba(110,28,34,0.05))}
 .ab-hero-inner{position:relative;z-index:1;max-width:1180px;margin:0 auto}
-.ab-eyebrow{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:0.24em;text-transform:uppercase;color:#C0603A;margin-bottom:22px}
+.ab-eyebrow{font-family:'DM Mono',monospace;font-weight:500;font-size:14px;letter-spacing:0.16em;text-transform:uppercase;color:#B0522D;margin-bottom:22px}
 .ab-title{font-family:'Bitter',serif;font-weight:400;font-size:54px;line-height:1.14;letter-spacing:-0.02em;color:#9B2C2C;max-width:620px;text-wrap:balance;margin-bottom:26px}
 .ab-rule{width:56px;height:1px;background:#C97B5A;margin-bottom:26px}
 .ab-lede{font-family:'Bitter',serif;font-weight:400;font-size:20px;line-height:1.55;color:#3A2A22;max-width:540px;text-wrap:pretty}
@@ -34,18 +34,26 @@
 .ab-tag{display:flex;align-items:center;gap:7px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#7a6355}
 .ab-tag>span{width:5px;height:5px;border-radius:50%;flex:none}
 
-/* living systems band, now light */
-.ab-living{position:relative;overflow:hidden;isolation:isolate;background:#F2E9DC;padding:104px 40px;border-top:1px solid rgba(58,42,34,0.08)}
-.ab-living-terrain{position:absolute;z-index:-1;top:50%;left:50%;width:2400px;height:1500px;opacity:0.32;
+/* our philosophy, on the light contour band */
+.ab-philo{position:relative;overflow:hidden;isolation:isolate;background:#F2E9DC;padding:104px 40px;border-top:1px solid rgba(58,42,34,0.08)}
+.ab-philo-terrain{position:absolute;z-index:-1;top:50%;left:50%;width:2400px;height:1500px;opacity:0.32;
   transform-origin:52.08% 35.33%;transform:translate(-52.08%,-35.33%) rotate(-4deg);
   background:url(assets/home-terrain.svg) center/100% 100% no-repeat;
   -webkit-mask-image:radial-gradient(closest-side at 52.08% 35.33%, rgba(0,0,0,0) 22%, rgba(0,0,0,0.6) 31%, #000 40%, rgba(0,0,0,0) 60%);
           mask-image:radial-gradient(closest-side at 52.08% 35.33%, rgba(0,0,0,0) 22%, rgba(0,0,0,0.6) 31%, #000 40%, rgba(0,0,0,0) 60%)}
-.ab-living>div:not(.ab-living-terrain){max-width:860px;margin:0 auto;text-align:center;position:relative}
-.ab-living-quote{font-family:'Bitter',serif;font-style:italic;font-weight:300;font-size:33px;line-height:1.45;text-wrap:balance;color:#9B2C2C;max-width:760px;margin:0 auto}
-.ab-living-rule{width:44px;height:1px;background:#C97B5A;margin:26px auto}
-.ab-living-body{font-size:17px;line-height:1.85;text-wrap:pretty;color:#5b453a;max-width:600px;margin:0 auto}
-.ab-living-tags{margin-top:28px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#C0603A}
+.ab-philo-in{position:relative;max-width:1180px;margin:0 auto}
+.ab-philo h2{font-family:'Bitter',serif;font-weight:400;font-size:40px;line-height:1.18;letter-spacing:-0.015em;color:#9B2C2C;margin-bottom:48px}
+.moves{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative}
+.moves::before{content:"";position:absolute;left:0;right:0;top:36px;height:1px;background:linear-gradient(90deg,rgba(201,123,90,0) 0%,rgba(201,123,90,0.55) 12%,rgba(201,123,90,0.55) 88%,rgba(201,123,90,0) 100%)}
+.move{position:relative;padding:0 34px 0 0}
+.move+.move{padding-left:34px}
+.move-ico{position:relative;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#FBF6EE;border:1px solid rgba(201,123,90,0.4);margin-bottom:24px}
+.move-ico svg{display:block}
+.ico-clear{background:linear-gradient(155deg,rgba(142,48,60,0.22) 0%,rgba(142,48,60,0.13) 55%,rgba(142,48,60,0.08) 100%),#FBF6EE;border-color:rgba(122,42,53,0.45)}
+.ico-build{background:linear-gradient(155deg,rgba(78,112,90,0.30) 0%,rgba(78,112,90,0.19) 55%,rgba(78,112,90,0.12) 100%),#FBF6EE;border-color:rgba(47,63,54,0.45)}
+.move .home-mono{font-family:'DM Mono',monospace;font-weight:500;font-size:14px;letter-spacing:0.16em;color:#B0522D;margin-bottom:10px;display:block}
+.move h3{font-family:'Bitter',serif;font-weight:400;font-size:25px;line-height:1.25;color:#9B2C2C;margin-bottom:10px}
+.move p{font-size:15px;line-height:1.75;color:#5b453a;text-wrap:pretty}
 
 @media (max-width:1020px){
   .ab-terrain,.ab-emblem{left:84%}
@@ -61,6 +69,10 @@
   .ab-emblem{top:96px;left:auto;right:56px;width:58px;transform:translate(50%,-58%)}
   .ab-lab{width:700px;height:700px;opacity:0.4}
   #about{padding:48px 22px 72px !important}
-  .ab-living{padding:72px 22px}
-  .ab-living-quote{font-size:26px}
+  .ab-philo{padding:72px 22px}
+  .ab-philo h2{font-size:31px;margin-bottom:34px}
+  .moves{grid-template-columns:1fr;gap:30px}
+  .moves::before{display:none}
+  .move,.move+.move{padding:0;display:grid;grid-template-columns:60px 1fr;gap:0 18px}
+  .move-ico{width:60px;height:60px;margin:0;grid-row:span 3}
 }
