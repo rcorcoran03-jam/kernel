@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="home.css?v=20261222e">
+<link rel="stylesheet" href="home.css?v=20261222f">
 <script src="site.js" defer></script>
 <script type="application/ld+json">
 {
@@ -83,13 +83,13 @@
 </head>
 <body>
 <div style="background:#F7F1E8;min-height:100vh">
-  <header id="main-header" style="position:fixed;inset:0 0 auto;z-index:50;background:rgba(253,249,243,0.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(58,42,34,0.09)">
+  <header id="main-header" style="position:fixed;inset:0 0 auto;z-index:50;background:linear-gradient(180deg,rgba(253,249,243,0.84),rgba(253,249,243,0.74));backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-bottom:1px solid rgba(58,42,34,0.09);box-shadow:inset 0 -1px 0 rgba(255,255,255,0.35)">
     <div style="max-width:1180px;margin:0 auto;padding:14px 40px;display:flex;align-items:center;justify-content:space-between;gap:32px">
       <a href="/" style="display:flex;align-items:center;gap:12px;color:#3A2A22" aria-label="Kernel Collective home">
         <img src="assets/kernel-wordmark-maroon.svg" alt="" width="119" height="40" style="display:block;height:40px;width:auto">
       </a>
       <nav style="display:flex;align-items:center;gap:4px" aria-label="Main">
-        <a class="kh9fef70" href="/About" style="padding:10px 16px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:500;color:#7a6355">About</a>
+        <a class="kh9fef70" href="/About" style="padding:10px 16px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:500;color:#5b453a">About</a>
         <a class="nav-lab" href="/Lab" style="padding:10px 16px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:500;color:#2F3F36">Lab</a>
         <a href="/#contact" class="nav-contact khb38602" style="margin-left:12px;padding:11px 22px;border-radius:100px;background:#9B2C2C;color:#FDF9F3;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;font-weight:500">Contact</a>
       </nav>
@@ -335,14 +335,14 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </div>
 
-      <form class="kernel-form" data-form="contact" novalidate style="display:flex;flex-direction:column;gap:30px">
+      <form class="kernel-form contact-glass" data-form="contact" novalidate style="display:flex;flex-direction:column;gap:30px">
         <div style="display:flex;flex-direction:column;gap:22px">
           <label style="display:flex;flex-direction:column;gap:10px">
-            <span style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(247,241,232,0.4)">Your name</span>
+            <span style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(247,241,232,0.68)">Your name</span>
             <input class="kh4c7f16 kf0042aa" type="text" name="name" required placeholder="How should we address you?" style="background:rgba(247,241,232,0.03);border:1px solid rgba(247,241,232,0.13);border-radius:2px;padding:15px 16px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:300;color:#F7F1E8;outline:none;transition:border-color 260ms ease, background 260ms ease">
           </label>
           <label style="display:flex;flex-direction:column;gap:10px">
-            <span style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(247,241,232,0.4)">Your email</span>
+            <span style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(247,241,232,0.68)">Your email</span>
             <input class="kh4c7f16 kf0042aa" type="email" name="email" required placeholder="you@yourbusiness.com" style="background:rgba(247,241,232,0.03);border:1px solid rgba(247,241,232,0.13);border-radius:2px;padding:15px 16px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:300;color:#F7F1E8;outline:none;transition:border-color 260ms ease, background 260ms ease">
           </label>
         </div>
