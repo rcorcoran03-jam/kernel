@@ -25,8 +25,10 @@
 .ab-rule{width:56px;height:1px;background:#C97B5A;margin-bottom:26px}
 .ab-lede{font-family:'Bitter',serif;font-weight:400;font-size:20px;line-height:1.55;color:#3A2A22;max-width:540px;text-wrap:pretty}
 
-/* portraits: wider than tall so names and bios arrive sooner */
-.ab-portrait{aspect-ratio:4/3}
+/* portraits: the two files are cropped as a pair (same head size, eyes 40% down),
+   so keep this ratio and re-crop both together */
+.ab-portrait{aspect-ratio:9/10}
+@media (max-width:780px){.ab-portrait{width:100%;max-width:440px}}
 
 /* focus tags (replace the archived Kernel Cycle tags) */
 .ab-tag-label{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:0.18em;text-transform:uppercase;color:#a89684}
