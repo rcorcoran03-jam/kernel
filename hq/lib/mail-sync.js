@@ -257,33 +257,36 @@ export async function syncMailbox(db, env, { fetcher = fetch, limit = 50 } = {})
   }
 
   // Collect ids first, across pages, then fetch the ones HQ has never seen.
-  // Capped, so a long silence cannot turn into a huge sync. When the cap is
-  // reached the cursor stays where it was, and the next sync picks up the rest:
-  // moving it on would skip them for good.
+  // Capped, so a long silence cannot turn into a huge sync. Every history
+  // entry carries its own id and a sync may start after any of them, so when
+  // the cap is reached the cursor stops at the last entry taken and the next
+  // sync carries on from there. Moving it to now would skip the rest for good.
   const ids = [];
-  const looked = new Set();
   let cursor = box.cursor;
+  let reached = '';
   let more = false;
   let pageToken;
-  const want = async (id) => {
-    if (!id || looked.has(id)) return;
-    looked.add(id);
-    if (await db.get('SELECT id FROM messages WHERE id = ?', [id])) return;
-    if (ids.length < limit) ids.push(id); else more = true;
-  };
   try {
     do {
       const page = await reader.history({ startHistoryId: box.cursor, labelId: box.label_id, pageToken });
       for (const entry of page.history ?? []) {
-        for (const added of entry.messagesAdded ?? []) await want(added.message?.id);
-        for (const added of entry.labelsAdded ?? []) {
-          if (box.label_id && added.labelIds?.includes(box.label_id)) await want(added.message?.id);
+        const labelled = (entry.labelsAdded ?? [])
+          .filter((added) => box.label_id && added.labelIds?.includes(box.label_id));
+        const unseen = [];
+        for (const added of [...(entry.messagesAdded ?? []), ...labelled]) {
+          const id = added.message?.id;
+          if (!id || ids.includes(id) || unseen.includes(id)) continue;
+          if (!(await db.get('SELECT id FROM messages WHERE id = ?', [id]))) unseen.push(id);
         }
+        // Taken whole or left whole: the cursor cannot point inside an entry.
+        if (reached && unseen.length && ids.length + unseen.length > limit) { more = true; break; }
+        ids.push(...unseen);
+        if (entry.id) reached = String(entry.id);
       }
       if (page.historyId) cursor = String(page.historyId);
       pageToken = page.nextPageToken;
     } while (pageToken && !more);
-    if (more) cursor = box.cursor;
+    if (more) cursor = reached;
   } catch (e) {
     if (e.code === 'cursor-expired') {
       // Gmail keeps roughly a week of history. Older than that cannot be

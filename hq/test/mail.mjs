@@ -520,16 +520,18 @@ section('Sync · a burst bigger than the cap is not lost');
   const store = {}, history = [];
   for (let i = 1; i <= 5; i++) {
     store[`b${i}`] = message({ id: `b${i}`, threadId: `tb${i}`, from: `b${i}@unknown.example`, date: days(1) });
-    history.push({ messagesAdded: [{ message: { id: `b${i}` } }] });
+    history.push({ id: String(9100 + i), messagesAdded: [{ message: { id: `b${i}` } }] });
   }
-  const page = () => ({ historyId: '9900', history });
-  const { db, google } = await connected({ store, pages: [page(), page(), page()] });
+  // The first two are gone by the time they are read, and must not hold up the rest.
+  delete store.b1; delete store.b2;
+  const after = (n) => ({ historyId: '9900', history: history.slice(n) });
+  const { db, google } = await connected({ store, pages: [after(0), after(2), after(4)] });
   const seen = [];
   for (let i = 0; i < 3; i++) {
     const out = await syncMailbox(db, ENV, { fetcher: google.fetcher, limit: 2 });
     seen.push([out.messages, out.more, out.cursor]);
   }
-  eq(seen, [[2, true, '9100'], [2, true, '9100'], [1, false, '9900']], 'the cursor waits until everything has been read');
+  eq(seen, [[0, true, '9102'], [2, true, '9104'], [1, false, '9900']], 'each sync carries on where the last one stopped');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
