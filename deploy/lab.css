@@ -1150,3 +1150,15 @@
   .mz-over-t{font-size:23px}
   .mz-over-p{font-size:14px}
 }
+
+/* Two games in one panel: the choice, top left, and the second game's room (runner.css has the rest) */
+.mz-pick{position:absolute;top:14px;left:28px;z-index:3;display:flex;gap:4px}
+.mz-pick button{min-height:44px;padding:0 12px;border:0;background:none;font:400 15px/1 'DM Sans',sans-serif;color:var(--sage);cursor:pointer;transition:color 220ms ease}
+.mz-pick button:hover{color:#F7F1E8}
+.mz-pick button[aria-pressed=true]{color:var(--brass-t);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
+.mz-in[hidden],.kr-room[hidden]{display:none}
+.maze>.kr-room{width:calc(100% - 80px);align-self:flex-start;padding:70px 0 28px}
+@media (max-width:860px){
+  .mz-pick{top:10px;left:10px}
+  .maze>.kr-room{width:calc(100% - 32px);padding:64px 0 32px}
+}
