@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#2F3F36">
 <script src="/hq/alerts.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@300;400;500&family=DM+Sans:wght@400;500&family=DM+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@300;400;500&family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
 <style>
 :root{--cream:#F7F1E8;--paper:#FDF9F3;--maroon:#9B2C2C;--maroon2:#7E2424;--ink:#3A2A22;--ink2:#7a6355;--terra:#C97B5A;--sage:#7D8F78;--rule:rgba(58,42,34,.12);--g:#2F3F36;--brass:#D2AA5A}
 *{box-sizing:border-box}html,body{margin:0}
@@ -41,12 +41,7 @@ h1,h2,h3{font-family:'Bitter',serif;font-weight:400;margin:0}
 .btn.q{background:transparent;color:var(--maroon);border-color:rgba(155,44,44,.4)}
 .btn.q:hover{background:rgba(155,44,44,.06)}
 .btn:disabled{opacity:.55;cursor:wait}
-.who{margin-left:auto;color:var(--ink2);font-size:12px}
-.who a{color:var(--maroon)}
 .gate .btn{display:inline-block;margin-top:10px;text-decoration:none}
-/* today */
-.today{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--rule);background:var(--paper)}
-.today .m{color:var(--maroon)}
 .pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--rule);background:#fff;border-radius:100px;padding:4px 10px;font-size:12.5px;cursor:pointer}
 .pill.late{border-color:rgba(155,44,44,.5);color:var(--maroon)}
 .btn.refresh{padding-left:12px;padding-right:12px;font-size:17px;line-height:1}
@@ -118,11 +113,7 @@ dialog{border:1px solid var(--rule);border-radius:12px;background:var(--paper);p
 dialog::backdrop{background:rgba(42,29,23,.35)}
 dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 /* dashboard */
-.dash{margin-bottom:22px}
-.dash-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.dash-h h2{font-size:20px}
 .btn.sm{padding:5px 12px;font-size:12px}
-.kpis{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.1fr;gap:12px;margin-bottom:12px}
 .kpi{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(58,42,34,.04),0 6px 18px rgba(58,42,34,.04);display:flex;flex-direction:column;gap:6px;min-width:0}
 .kt{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .kl{font-size:12.5px;color:var(--ink2);font-weight:500}
@@ -150,8 +141,6 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .nr.has b{color:var(--maroon)}
 .nr:hover:not(:disabled),.nr.on{background:rgba(155,44,44,.07)}
 .nr:disabled{cursor:default;opacity:.7}
-.list-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
-.list-h h2{font-size:20px}
 .chip{border:1.5px solid var(--maroon);background:#fff;border-radius:100px;padding:4px 12px;font-size:12.5px;cursor:pointer;color:var(--ink)}
 .skc{cursor:pointer;outline:none}
 .skhit{fill:transparent}
@@ -161,19 +150,6 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .panel h3{font-size:16px;margin-bottom:4px}
 .panel .cap{font-size:12px;margin:0 0 8px}
 /* projects from the Claude tracker */
-.proj{margin-bottom:22px}
-.proj-pipe{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
-.proj-pipe button{border:1px solid var(--rule);background:var(--paper);border-radius:100px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
-.proj-pipe button b{font-weight:500;margin-left:4px}
-.proj-pipe button[aria-pressed=true]{border-color:var(--maroon);box-shadow:0 0 0 1px var(--maroon) inset}
-.proj-show{display:inline-flex;border:1px solid var(--rule);border-radius:100px;overflow:hidden;margin:0 0 10px}
-.proj-show button{border:0;background:var(--paper);padding:5px 12px;font-size:12.5px;cursor:pointer;color:var(--ink)}
-.proj-show button+button{border-left:1px solid var(--rule)}
-.proj-show button b{font-weight:500;margin-left:4px}
-.proj-show button[aria-pressed=true]{background:var(--maroon);color:#fff}
-.proj-item.lead .tag{background:#3B6FB0;color:#fff;border-color:#3B6FB0}
-.proj-item.lead .proj-x{visibility:hidden}
-.proj-item.lead .proj-hl{font-size:12px;color:var(--ink2)}
 .proj-sort{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--ink2)}
 .proj-sort select{border:1px solid var(--rule);border-radius:100px;background:var(--paper);color:var(--ink);padding:4px 10px;font-size:12.5px}
 .proj-rows{display:grid;gap:4px}
@@ -227,7 +203,6 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .tm-row .tag.warn{background:#d6a62e1f;color:#f6e2bd;border:1px solid #d6a62e4d}
 .heat5{display:inline-flex;gap:2px;vertical-align:middle}
 .heat5 i{width:10px;height:6px;border-radius:2px;background:var(--rule)}
-@media(max-width:760px){.proj-line{grid-template-columns:28px minmax(0,1fr) auto auto}.proj-line .nx,.proj-line .proj-hl{display:none}.proj-more{grid-template-columns:1fr;padding-left:14px}}
 .sk-scroll{overflow-x:auto}
 .sankey{width:100%;min-width:660px;display:block}
 .sankey .flow:hover{opacity:.75}
@@ -261,8 +236,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .hf{display:block;height:100%;border-radius:0 4px 4px 0;min-width:4px}
 .hv{color:var(--ink2);font-size:12px;white-space:nowrap;text-align:right}
 .tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
-@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:700px){.kpis{grid-template-columns:1fr}.two{grid-template-columns:1fr}.kpi .v{font-size:24px}}
+@media (max-width:700px){.two{grid-template-columns:1fr}.kpi .v{font-size:24px}}
 /* proposal */
 .pz-card{margin:0 0 12px}
 .pz-ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
@@ -311,29 +285,40 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 .pz-chip.met{background:#E3F1E8;color:#256B45}.pz-chip.half{background:#F3E7CC;color:#6B4E12}.pz-chip.miss{background:#F8E1DC;color:#9B2C2C}.pz-chip.open{background:#EFEAE3;color:var(--ink2)}
 .pz-src{font-size:11px;color:var(--ink2);margin:4px 0 0}
 @media (max-width:700px){.pz-g{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:700px){.grid2{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.who{flex-basis:100%;font-size:12px}.top-in{padding:10px 12px}main{padding:12px}}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}.kv{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/hq/bench.css?v=2026-12-23a">
+<link rel="stylesheet" href="/hq/bench.css?v=2026-12-23b">
 </head>
 <body>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="/hq/"><img src="/assets/kernel-lab-mark.png" alt=""><span>Kernel HQ<small>BACK OFFICE</small></span></a>
-    <label class="sr" for="q">Search leads</label><input id="q" class="search" type="search" disabled placeholder="Search name, business, email">
-    <div class="seg" role="group" aria-label="View"><button type="button" id="v-board" disabled aria-pressed="true">Board</button><button type="button" id="v-list" disabled aria-pressed="false">List</button></div>
-    <button type="button" class="btn" id="add" disabled>+ Add lead</button>
-    <button type="button" class="btn q" id="csv" disabled>Export CSV</button>
-    <button type="button" class="btn q refresh" id="refresh" aria-label="Refresh" title="Refresh" onclick="location.reload()">&#8635;</button>
-    <button type="button" class="btn q" id="alerts" hidden>Turn on alerts</button>
-    <button type="button" class="btn q gear" id="setup" disabled title="Setup: mailbox, demos, visit tracking, phone alerts"><span aria-hidden="true">&#9881;&#xFE0E;</span> Setup</button>
-    <span class="who" id="who" hidden><span id="who-e"></span> &middot; <a href="/cdn-cgi/access/logout">Sign out</a></span>
+    <a class="brand" href="/hq/" aria-label="Kernel HQ home"><img src="/assets/kernel-lab-mark.png" alt=""></a>
+    <h1 class="bench-name">Lab Bench<span>.</span></h1>
+    <label class="sr" for="q">Search leads and projects</label><input id="q" class="search" type="search" disabled placeholder="Search leads and projects">
+    <span class="top-gap"></span>
+    <button type="button" class="btn q icon phone-find" id="find" aria-label="Search" aria-expanded="false" aria-controls="q"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></button>
+    <button type="button" class="btn" id="add" disabled>Add<span class="wide"> lead</span></button>
+    <button type="button" class="btn q wide" id="setup" disabled title="Mailbox, demos, visit tracking, phone alerts">Setup</button>
+    <div class="more">
+      <button type="button" class="btn q icon round" id="more" aria-label="Account and more" aria-expanded="false" aria-controls="more-menu">&#8943;</button>
+      <div class="more-menu" id="more-menu" hidden>
+        <p id="who" hidden><span id="who-e"></span></p>
+        <button type="button" id="write" disabled>Write a message</button>
+        <button type="button" id="setup-2" disabled>Setup</button>
+        <button type="button" id="alerts" hidden>Turn on alerts</button>
+        <button type="button" id="csv" disabled>Export leads as CSV</button>
+        <button type="button" id="refresh">Refresh</button>
+        <a href="/cdn-cgi/access/logout">Sign out</a>
+      </div>
+    </div>
   </div>
-  <div class="today" id="today" hidden></div>
 </header>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <linearGradient id="g-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d8b4"/><stop offset=".38" stop-color="#c99b6d"/><stop offset=".66" stop-color="#7d5937"/><stop offset="1" stop-color="#e6c096"/></linearGradient>
+  <radialGradient id="g-face" cx=".5" cy=".42" r=".72"><stop offset="0" stop-color="#2a383f"/><stop offset=".7" stop-color="#18242b"/><stop offset="1" stop-color="#101920"/></radialGradient>
+  <radialGradient id="g-lamp" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#f0a85a" stop-opacity=".45"/><stop offset=".6" stop-color="#d98b43" stop-opacity=".1"/><stop offset="1" stop-color="#d98b43" stop-opacity="0"/></radialGradient>
+</defs></svg>
 <main>
-  <header class="bench-head">
-    <div><h1>Lab Bench<span>.</span></h1><p>Lead intake, client work, and what needs your attention.</p></div>
-  </header>
   <div id="main"><p class="empty" role="status">Loading HQ&hellip;</p></div>
 </main>
 
@@ -358,7 +343,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     <div class="setup-h"><h2 id="brief-t">Morning brief</h2>
       <button class="btn q sm" type="button" id="brief-close">Close</button></div>
     <p class="muted sm" id="brief-when"></p>
-    <div id="brief-body" style="white-space:pre-wrap;line-height:1.5"></div>
+    <div id="brief-body" class="brief-text"></div>
   </div>
 </dialog>
 
@@ -372,7 +357,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
 
 <script>
 (function () {
-  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", dash: true, focus: "", psort: "stage", pstage: "", pshow: "all", popen: {}, sk: false, compose: false, reconnect: false, replying: null, addThread: null, extra: {} };
+  var S = { leads: [], stages: [], view: "board", q: "", sort: "u", user: "", focus: "", psort: "stage", pstage: "", pshow: "projects", popen: {}, bench: "", needsTests: false, compose: false, reconnect: false, replying: null, addThread: null, extra: {} };
   var MAIN = ["new", "sent", "call", "negotiation", "signed", "discovery", "lab1", "lab2", "handoff", "alumni"], SIDE = ["nofit", "paused"];
   var SRC = { scan: "Lab scan", "lab-inquiry": "Lab inquiry", "core-inquiry": "Suite inquiry", contact: "General inquiry", referral: "Referral", manual: "Added by hand" };
   // Which part of Kernel a source belongs to: Lab (scans + Lab page), Suite (Suite page), or general.
@@ -393,6 +378,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     return api("GET").then(function (d) {
       if (d.status !== "ok") { gate(d); return; }
       S.leads = d.leads; S.stages = d.stages; S.user = d.user; $("#who-e").textContent = "Signed in as " + d.user; $("#who").hidden = false;
+      $("#more").textContent = (d.user || "?").charAt(0).toUpperCase();
       setControls(true);
       render();
       loadExtras();
@@ -427,7 +413,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       return api("POST", { action: a }).then(
         function (d) { S.extra[a] = d; },
         function () { S.extra[a] = { status: "error", message: "Couldn't load." }; });
-    })).then(function () { $("#setup").disabled = false; if (S.leads.length || S.user) render(); });
+    })).then(function () { $("#setup").disabled = $("#setup-2").disabled = false; if (S.leads.length || S.user) render(); });
   }
 
   var WHY = {
@@ -439,13 +425,11 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     bad_token: "Your sign-in couldn't be verified. Sign out and sign in again."
   };
   function setControls(enabled) {
-    ["#q", "#v-board", "#v-list", "#add", "#csv"].forEach(function (selector) { $(selector).disabled = !enabled; });
+    ["#q", "#find", "#add", "#csv", "#write"].forEach(function (selector) { $(selector).disabled = !enabled; });
   }
   function gate(d) {
     setControls(false);
-    $("#setup").disabled = true;
-    $("#today").hidden = true;
-    $("#today").replaceChildren();
+    $("#setup").disabled = $("#setup-2").disabled = true;
     $("#who").hidden = true;
     closeDrawer();
     if ($("#dlg-add").open) $("#dlg-add").close();
@@ -457,13 +441,10 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     if (d._code === 401) { var a = el("a", "btn q", "Sign out and switch account"); a.href = "/cdn-cgi/access/logout"; g.appendChild(a); }
     m.appendChild(g);
   }
-  function filtered() {
-    var q = S.q.toLowerCase();
-    return S.leads.filter(function (l) {
-      if (S.focus && !focusMatch(l)) return false;
-      return !q || [l.n, l.b, l.e, l.nx].join(" ").toLowerCase().indexOf(q) !== -1;
-    });
-  }
+  // Test leads stay out of the plain list; the Test chip, or a search, brings them up.
+  function leadHit(l) { var q = S.q.trim().toLowerCase(); return !q || [l.n, l.b, l.e, l.nx].join(" ").toLowerCase().indexOf(q) !== -1; }
+  function leadPool() { return S.leads.filter(function (l) { return (!l.x || S.q.trim()) && leadHit(l); }); }
+  function filtered() { return S.focus ? S.leads.filter(function (l) { return focusMatch(l) && leadHit(l); }) : leadPool(); }
   function due(l) { if (!l.d) return ""; return l.d < today() ? "late" : l.d === today() ? "today" : ""; }
 
   function card(l) {
@@ -550,14 +531,15 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     api("POST", { action: "update", id: id, fields: { stage: stage } }).then(function (d) { if (d.status !== "ok") { toast(d.message || "Couldn't move it."); load(); } else toast("Moved to " + label(stage)); });
   }
 
-  // The header strip is retired: "Needs you" now sits between the gauges and Projects (needsCard).
-  function renderToday() { var t = $("#today"); if (t) { t.innerHTML = ""; t.hidden = true; } }
-
   function needsGone(v) {
     try { if (v) { localStorage.setItem("hq_needs_gone", JSON.stringify(v)); return v; } return JSON.parse(localStorage.getItem("hq_needs_gone") || "{}") || {}; }
     catch (e) { return v || {}; }
   }
-  // Needs you: one clean list, newest untouched leads first, then overdue, due today and briefs to review.
+  // Mail the sync could not match to a lead. The scan's "Probably not" group doesn't ask for anything.
+  function triage() { return ((S.extra.threads || {}).threads) || []; }
+  function mailToSort() { return triage().filter(function (t) { return (t.group || "check") !== "other"; }); }
+  // Needs you: newest untouched leads first, then overdue, due today and briefs to review,
+  // then mail to sort. Test leads fold into one line at the end.
   function needsList() {
     var fresh = S.leads.filter(isFresh).sort(function (a, b) { return (b.u || "").localeCompare(a.u || ""); });
     var rest = S.leads.filter(function (l) { return !isFresh(l) && (due(l) || l.bs === "pending"); })
@@ -570,11 +552,21 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       if (d === "today") return { l: l, k: "today", s: "Due today · " + (l.nx || "next step"), w: "today" };
       return { l: l, k: "review", s: "Brief to review", w: "" };
     }));
+    items.forEach(function (it) { it.id = it.l.id; it.name = it.l.b || it.l.n || it.l.e; it.open = function () { openLead(it.l.id); }; it.key = it.k + "|" + (it.l.d || "") + "|" + (it.l.u || ""); });
+    var mail = mailToSort();
+    if (mail.length) {
+      var asks = mail.filter(function (t) { return t.group === "ask"; }).length;
+      var newest = mail.reduce(function (a, t) { return String(t.last_message_at || "") > a ? String(t.last_message_at) : a; }, "");
+      items.push({ id: "mail", k: "mail", name: plural(mail.length, "message") + " to sort", s: asks ? asks + (asks === 1 ? " looks" : " look") + " like a request" : "Not matched to a lead yet",
+        w: ago(newest), key: "mail|" + newest + "|" + mail.length, open: function () { openBench("mail"); } });
+    }
     // Dismissed rows are remembered on this device by lead and reason; if the lead changes
     // (new due date, new activity), the key changes and the row comes back on its own.
     var gone = needsGone(), dismissed = 0;
-    items = items.filter(function (it) { it.key = it.k + "|" + (it.l.d || "") + "|" + (it.l.u || ""); if (gone[it.l.id] === it.key && !S.needsShowGone) { dismissed++; return false; } return true; });
-    var c = el("section", "needs" + (S.needsHide ? " closed" : "")); c.setAttribute("aria-label", "Needs you");
+    items = items.filter(function (it) { if (gone[it.id] === it.key && !S.needsShowGone) { dismissed++; return false; } return true; });
+    var tests = items.filter(function (it) { return it.l && it.l.x; });
+    items = items.filter(function (it) { return !(it.l && it.l.x); });
+    var c = el("section", "needs a-needs" + (S.needsHide ? " closed" : "")); c.setAttribute("aria-label", "Needs you");
     var h = el("div", "needs-h"); h.appendChild(el("h2", null, "Needs you"));
     var right = el("span", "needs-r");
     right.appendChild(el("span", "ct", items.length ? plural(items.length, "thing") : "all clear"));
@@ -584,19 +576,20 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     if (S.needsHide) return c;
     if (!items.length) c.appendChild(el("p", "needs-empty", "Nothing waiting on you."));
     var max = S.needsAll ? items.length : 6;
-    items.slice(0, max).forEach(function (it) {
+    items.slice(0, max).forEach(addRow);
+    function addRow(it) {
       var row = el("div", "nd-row");
       var r = el("button", "nd " + it.k); r.type = "button";
       r.appendChild(el("span", "dot"));
-      var m = el("span", "nm"); var nt = el("span", "nd-name"); nt.appendChild(el("span", "t", it.l.b || it.l.n || it.l.e)); if (it.l.x) nt.appendChild(testBadge()); m.appendChild(nt); m.appendChild(el("span", "s", it.s)); r.appendChild(m);
+      var m = el("span", "nm"); var nt = el("span", "nd-name"); nt.appendChild(el("span", "t", it.name)); if (it.l && it.l.x) nt.appendChild(testBadge()); m.appendChild(nt); m.appendChild(el("span", "s", it.s)); r.appendChild(m);
       r.appendChild(el("span", "w", it.w));
-      r.addEventListener("click", function () { openLead(it.l.id); }); row.appendChild(r);
-      var x = el("button", "nd-x", gone[it.l.id] === it.key ? "\u21BA" : "\u00D7"); x.type = "button";
-      x.setAttribute("aria-label", (gone[it.l.id] === it.key ? "Bring back " : "Dismiss ") + (it.l.b || it.l.n || "this"));
-      x.title = gone[it.l.id] === it.key ? "Bring back" : "Dismiss";
-      x.addEventListener("click", function () { var g = needsGone(); if (g[it.l.id] === it.key) delete g[it.l.id]; else g[it.l.id] = it.key; needsGone(g); render(); });
+      r.addEventListener("click", it.open); row.appendChild(r);
+      var x = el("button", "nd-x", gone[it.id] === it.key ? "\u21BA" : "\u00D7"); x.type = "button";
+      x.setAttribute("aria-label", (gone[it.id] === it.key ? "Bring back " : "Dismiss ") + it.name);
+      x.title = gone[it.id] === it.key ? "Bring back" : "Dismiss";
+      x.addEventListener("click", function () { var g = needsGone(); if (g[it.id] === it.key) delete g[it.id]; else g[it.id] = it.key; needsGone(g); render(); });
       row.appendChild(x); c.appendChild(row);
-    });
+    }
     if (dismissed || S.needsShowGone) {
       var sg = el("button", "nd-more", S.needsShowGone ? "Hide dismissed" : "Show " + plural(dismissed, "dismissed item")); sg.type = "button";
       sg.addEventListener("click", function () { S.needsShowGone = !S.needsShowGone; render(); }); c.appendChild(sg);
@@ -605,23 +598,61 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       var mo = el("button", "nd-more", S.needsAll ? "Show fewer" : "Show all " + items.length); mo.type = "button";
       mo.addEventListener("click", function () { S.needsAll = !S.needsAll; render(); }); c.appendChild(mo);
     }
+    if (tests.length) {
+      var tl = el("button", "nd-more quiet", plural(tests.length, "test lead") + ", "); tl.type = "button"; tl.setAttribute("aria-expanded", String(S.needsTests));
+      tl.appendChild(el("b", null, S.needsTests ? "hide" : "show"));
+      tl.addEventListener("click", function () { S.needsTests = !S.needsTests; render(); }); c.appendChild(tl);
+      if (S.needsTests) tests.forEach(addRow);
+    }
     return c;
   }
 
-  // This morning's brief, beside what needs you. The tracker sends it once a
-  // day; before today's arrives this shows the last one, dated as such.
+  // The brief arrives as plain text: a title line, then sections, each a short heading
+  // over sentences or "- " lines. Anything that doesn't fit that reads as a paragraph,
+  // so a change of format never loses words.
+  function briefParts(text) {
+    var out = [], bullet = /^\s*(?:[-*\u2022]|\d+[.)])\s+/;
+    var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); });
+    while (lines.length && !lines[0]) lines.shift();
+    if (lines.length && /^morning brief\b/i.test(lines[0]) && lines[0].length < 60) lines.shift();
+    lines.forEach(function (l, i) {
+      if (!l) return;
+      if (bullet.test(l)) { out.push({ k: "li", t: l.replace(bullet, "") }); return; }
+      var starts = i === 0 || !lines[i - 1], follows = lines.slice(i + 1).find(Boolean);
+      var heading = /^#+\s/.test(l) || (starts && follows && l.length <= 60 && !/[.!?]$/.test(l) && (lines[i + 1] || bullet.test(follows)));
+      out.push(heading ? { k: "h", t: l.replace(/^#+\s*/, "").replace(/:$/, "") } : { k: "p", t: l });
+    });
+    return out;
+  }
+  // Up to `max` lines under their headings; returns true when some were left out.
+  function briefInto(box, text, max) {
+    var parts = briefParts(text), n = 0, ul = null, cut = false;
+    box.replaceChildren();
+    parts.forEach(function (p, i) {
+      if (max && (n >= max || (p.k === "h" && n >= max - 1))) { cut = true; n = max; return; }
+      if (p.k === "li") { if (!ul) { ul = el("ul"); box.appendChild(ul); } ul.appendChild(el("li", null, p.t)); n++; return; }
+      ul = null;
+      box.appendChild(el(p.k === "h" ? "h3" : "p", null, p.t));
+      if (p.k === "p") n++;
+    });
+    return cut;
+  }
+
+  // This morning's brief. The tracker sends it once a day; before today's
+  // arrives this shows the last one, dated as such.
   function briefCard() {
     var d = S.extra["morning-brief"], b = d && d.brief;
     if (d && d.status === "ok" && !b) return null; // none has ever arrived
-    var c = el("section", "needs mbrief"); c.setAttribute("aria-label", "Morning brief");
+    var c = el("section", "needs mbrief a-brief"); c.setAttribute("aria-label", "Morning brief");
     var h = el("div", "needs-h"); h.appendChild(el("h2", null, "Morning brief")); c.appendChild(h);
     if (!b) { c.appendChild(el("p", "needs-empty", d ? (d.message || "Couldn't load the brief.") : "Loading…")); return c; }
-    var n = new Date(), here = n.getFullYear() + "-" + ("0" + (n.getMonth() + 1)).slice(-2) + "-" + ("0" + n.getDate()).slice(-2);
     var when = new Date(b.day + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-    h.appendChild(el("span", "ct", b.day === here ? "today" : "from " + when));
-    c.appendChild(el("div", "mb-text", (b.text || "").trim()));
-    var more = el("button", "nd-more", "Read the full brief"); more.type = "button";
-    more.addEventListener("click", function () { openBrief(b.day); }); c.appendChild(more);
+    h.appendChild(el("span", "ct", b.day === todayLocal() ? when : "from " + when));
+    var box = el("div", "brief-text"); c.appendChild(box);
+    if (briefInto(box, b.text, 9)) {
+      var more = el("button", "nd-more", "Read the full brief"); more.type = "button";
+      more.addEventListener("click", function () { openBrief(b.day); }); c.appendChild(more);
+    }
     return c;
   }
 
@@ -720,20 +751,6 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     return weeks;
   }
 
-  function weekly(weeks) {
-    var max = Math.max.apply(null, weeks.map(function (w) { return w.n; }).concat([1]));
-    var box = el("div", "wk"); box.setAttribute("role", "img"); box.setAttribute("aria-label", "New leads per week, last 12 weeks: " + weeks.map(function (w) { return w.n; }).join(", "));
-    weeks.forEach(function (w, i) {
-      var d = w.a.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-      var c = el("div", "wc"); c.dataset.tip = "Week of " + d + ": " + plural(w.n, "new lead");
-      var plot = el("div", "wp");
-      if (w.n) { plot.appendChild(el("span", "wv", String(w.n))); var bar = el("span", "wb"); bar.style.height = (w.n / max * 100) + "%"; plot.appendChild(bar); }
-      c.appendChild(plot); c.appendChild(el("span", "wx", i === 11 ? "This wk" : (i % 3 === 0 ? d : "")));
-      box.appendChild(c);
-    });
-    return box;
-  }
-
   function sources() {
     var signedAt = 2, wrap = el("div");
     function won(ls) { return ls.filter(function (l) { return gIndex(furthest(l)) >= signedAt; }).length; }
@@ -795,33 +812,6 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     return group;
   }
 
-  function contractDial(rate, hasLeads) {
-    var gauge = sv("svg", { viewBox: "0 -13 192 139", class: "contract-dial", "aria-hidden": "true" });
-    function point(r, angle) {
-      var radians = angle * Math.PI / 180;
-      return [96 + r * Math.cos(radians), 66 + r * Math.sin(radians)];
-    }
-    function arc(r, end) {
-      return "M" + point(r, 145).join(",") + " A" + r + "," + r + " 0 " + (end > 325 ? 1 : 0) + " 1 " + point(r, end).join(",");
-    }
-    gauge.appendChild(sv("path", { d: arc(63, 395), class: "dial-rim" }));
-    gauge.appendChild(sv("path", { d: arc(56, 395), class: "dial-track" }));
-    if (hasLeads && rate > 0) {
-      var end = 145 + rate * 2.5, marker = point(56, end);
-      gauge.appendChild(sv("path", { d: arc(56, end), class: "dial-reading" }));
-      gauge.appendChild(sv("circle", { cx: marker[0], cy: marker[1], r: 3, class: "dial-marker" }));
-    }
-    for (var i = 0; i <= 20; i++) {
-      var angle = 145 + i * 12.5, major = i % 5 === 0, p1 = point(major ? 43 : 46, angle), p2 = point(49, angle);
-      gauge.appendChild(sv("line", { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], class: major ? "dial-tick major" : "dial-tick" }));
-    }
-    [[0, 141], [50, 270], [100, 399]].forEach(function (label) {
-      var p = point(74, label[1]);
-      gauge.appendChild(sv("text", { x: p[0], y: p[1] + 3, class: "dial-scale", "text-anchor": "middle" }, String(label[0])));
-    });
-    gauge.appendChild(sv("text", { x: 96, y: 77, class: "dial-value", "text-anchor": "middle" }, hasLeads ? rate + "%" : "–"));
-    return gauge;
-  }
   // A new lead nobody has touched yet: still in New, no next step, no due date, no brief waiting.
   function isFresh(l) { return l.s === "new" && !l.nx && !l.d && l.bs !== "pending"; }
   var FOCUS = { fresh: "New leads", due: "Follow-ups due", review: "Briefs to review", quiet: "Going quiet", test: "Test leads" };
@@ -844,65 +834,9 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     if (f.indexOf("line:") === 0) { var ln = LINES.find(function (x) { return x[0] === f.slice(5); }); return ln ? ln[1] + " leads" : ""; }
     return FOCUS[f];
   }
-  function setFocus(f) { S.focus = f; render(); if (f) { var h = $(".list-h"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); } }
-
-  /* ---------- leads at a glance ---------- */
-  function quiet(l) { var d = Math.floor((Date.now() - new Date(l.u || Date.now())) / 864e5); return d < 1 ? "today" : d + "d"; }
-
-  function miniRow(l) {
-    var t = today(), r = el("button", "gl-row"); r.type = "button";
-    var left = el("span", "gl-l");
-    left.appendChild(el("b", null, l.b || l.n || "Untitled"));
-    left.appendChild(el("small", null, [l.n, label(l.s)].filter(Boolean).join(" · ")));
-    r.appendChild(left);
-    var right = el("span", "gl-r");
-    if (l.bs === "pending") right.appendChild(el("span", "pill", "brief to review"));
-    else if (l.d && l.d < t) right.appendChild(el("span", "pill late", "overdue " + l.d.slice(5)));
-    else if (l.d && l.d === t) right.appendChild(el("span", "pill", "due today"));
-    else right.appendChild(el("span", "gl-q", quiet(l)));
-    var dot = el("i", "cdot"), gi = gIndex(l.s);
-    dot.style.background = gi >= 0 ? GROUPS[gi].c : "#9C8A7D";
-    right.appendChild(dot);
-    r.appendChild(right);
-    r.addEventListener("click", function () { openLead(l.id); });
-    return r;
-  }
-
-  function glanceCol(title, list, empty) {
-    var c = el("div", "gl-col card"), h = el("div", "gl-h");
-    h.appendChild(el("h3", null, title));
-    h.appendChild(el("span", "gl-n", list.length > 5 ? "top 5 of " + list.length : String(list.length)));
-    c.appendChild(h);
-    if (!list.length) { c.appendChild(el("p", "gl-empty", empty)); return c; }
-    list.slice(0, 5).forEach(function (l) { c.appendChild(miniRow(l)); });
-    return c;
-  }
-
-  // Above the fold, but small: the five that are waiting on you and the five
-  // that just arrived. The full board is still the place to work.
-  function glance() {
-    var t = today(), open = S.leads.filter(isOpen);
-    function rank(l) {
-      var s = 0;
-      if (l.d && l.d < t) s -= 400; else if (l.d && l.d <= t) s -= 300;
-      if (l.bs === "pending") s -= 200;
-      return s + new Date(l.u || 0).getTime() / 864e5;
-    }
-    var active = open.filter(function (l) { return l.s !== "new"; }).sort(function (a, b) { return rank(a) - rank(b); });
-    var fresh = S.leads.filter(function (l) { return l.s === "new"; })
-      .sort(function (a, b) { return String(b.c || b.u || "").localeCompare(String(a.c || a.u || "")); });
-
-    var g = el("section", "glance"), head = el("div", "glance-h");
-    head.appendChild(el("h2", null, "Leads at a glance"));
-    var all = el("button", "linky", "See all " + plural(S.leads.length, "lead") + " →"); all.type = "button";
-    all.addEventListener("click", function () { var h = $(".list-h"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); });
-    head.appendChild(all); g.appendChild(head);
-    var cols = el("div", "gl-cols");
-    cols.appendChild(glanceCol("Active · what's waiting on you", active, "Nothing active right now."));
-    cols.appendChild(glanceCol("New", fresh, "No new leads waiting."));
-    g.appendChild(cols);
-    return g;
-  }
+  function showWork() { var h = $(".work"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  // Every filter lands on the Leads tab, since that is the list it filters.
+  function setFocus(f) { S.focus = f; if (f) S.pshow = "leads"; render(); if (f) showWork(); }
 
   /* ---------- the three back-office readings ---------- */
   function notYet(c, line, how) {
@@ -1182,7 +1116,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       var b = d && d.brief;
       if (!b) { $("#brief-when").textContent = (d && d.message) || "No morning brief has arrived yet."; return; }
       $("#brief-when").textContent = b.day ? new Date(b.day + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "";
-      $("#brief-body").textContent = b.text || "";
+      briefInto($("#brief-body"), b.text);
     });
   }
   $("#setup").addEventListener("click", function () { openSetup(); });
@@ -1314,11 +1248,14 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     });
     sec.appendChild(out);
 
+    var latest = info.lastAlert;
+    if (latest && !latest.ok) sec.appendChild(note("warn", "The last alert didn't send (" + clock(latest.at) + "): " + latest.why + "."));
     var last = info.lastLeadAlert;
     if (last) {
       var lw = (last.who || "A lead") + ", " + ago(last.at) + ": ";
-      sec.appendChild(last.sent && !last.failed ? note("ok", "Last lead alert: " + lw + "reached " + plural(last.sent, "device") + ".")
-        : note("warn", "Last lead alert: " + lw + (last.sent ? "reached " + plural(last.sent, "device") + ", " : "")
+      var po = last.pushover === "sent", reached = [last.sent ? plural(last.sent, "device") : "", po ? "Pushover" : ""].filter(Boolean).join(" and ");
+      sec.appendChild(reached && !last.failed ? note("ok", "Last lead alert: " + lw + "sent to " + reached + ".")
+        : note("warn", "Last lead alert: " + lw + (reached ? "sent to " + reached + ", " : "")
           + (last.failed ? plural(last.failed, "device") + " failed (" + (last.errors[0] || "no reason given") + ")"
              : last.removed ? "the only subscription had expired" : "no devices were subscribed then") + "."));
     }
@@ -1476,7 +1413,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   function triagePanel(threads) {
     var p = el("div", "panel triage");
     var h = el("div", "triage-h");
-    h.appendChild(el("h3", null, "Mail to triage"));
+    h.appendChild(el("h3", null, "Mail to sort"));
     h.appendChild(el("span", "muted cap", plural(threads.length, "thread") + " the sync could not match to a lead"));
     p.appendChild(h);
     var options = S.leads.slice().sort(function (a, b) { return (b.u || "").localeCompare(a.u || ""); });
@@ -1552,240 +1489,104 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     }
   }
 
-  /* ---------- the instruments ---------- */
-  // Drawn from the same numbers the cards used. Every one carries its reading
-  // as text in an aria-label, because a needle says nothing to a screen reader.
-  var IDEFS = '<defs>'
-    + '<linearGradient id="i-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d8b4"/><stop offset=".38" stop-color="#c99b6d"/><stop offset=".66" stop-color="#7d5937"/><stop offset="1" stop-color="#e6c096"/></linearGradient>'
-    + '<linearGradient id="i-brass2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e8c8a1"/><stop offset=".5" stop-color="#9a714b"/><stop offset="1" stop-color="#f0d4ae"/></linearGradient>'
-    + '<radialGradient id="i-face" cx=".5" cy=".42" r=".72"><stop offset="0" stop-color="#27343b"/><stop offset=".7" stop-color="#18242b"/><stop offset="1" stop-color="#101920"/></radialGradient>'
-    + '<radialGradient id="i-lamp" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#f0a85a" stop-opacity=".4"/><stop offset=".55" stop-color="#d98b43" stop-opacity=".12"/><stop offset="1" stop-color="#d98b43" stop-opacity="0"/></radialGradient>'
-    + '<linearGradient id="i-sheen" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset=".6" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-    + '<linearGradient id="i-odo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1418"/><stop offset=".5" stop-color="#16222a"/><stop offset="1" stop-color="#0d1418"/></linearGradient>'
-    + '<filter id="i-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
-    + '</defs>';
-
-  function pol(cx, cy, r, a) { var t = a * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; }
-  function arcD(cx, cy, r, a0, a1) {
-    var p0 = pol(cx, cy, r, a0), p1 = pol(cx, cy, r, a1);
-    return "M" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + " A" + r + " " + r + " 0 " + (Math.abs(a1 - a0) > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1);
-  }
-  function bezelD(cx, cy, r) {
-    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 7) + '" fill="url(#i-brass)"/>'
-      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 7) + '" fill="none" stroke="#2a1d14" stroke-opacity=".55"/>'
-      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 2.5) + '" fill="none" stroke="#120d09" stroke-opacity=".6" stroke-width="2.5"/>'
-      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#i-face)"/>'
-      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 1) + '" fill="url(#i-lamp)"/>'
-      + '<ellipse cx="' + (cx - r * .22).toFixed(1) + '" cy="' + (cy - r * .34).toFixed(1) + '" rx="' + (r * .72).toFixed(1) + '" ry="' + (r * .48).toFixed(1) + '" fill="url(#i-sheen)"/>';
-  }
-  function needleD(cx, cy, len, a, w) {
-    var n = pol(cx, cy, len, a), t = pol(cx, cy, -12, a);
-    return '<g filter="url(#i-glow)"><line class="needle" x1="' + t[0].toFixed(1) + '" y1="' + t[1].toFixed(1) + '" x2="' + n[0].toFixed(1) + '" y2="' + n[1].toFixed(1) + '" stroke-width="' + (w || 3) + '"/></g>'
-      + '<circle class="hub" cx="' + cx + '" cy="' + cy + '" r="6"/><circle cx="' + cx + '" cy="' + cy + '" r="2.3" fill="#2a1d14"/>';
-  }
-  function plateD(x, y, text, w) {
-    w = w || 140;
-    return '<rect x="' + (x - w / 2) + '" y="' + (y - 11) + '" width="' + w + '" height="18" rx="3" fill="#151f25" stroke="url(#i-brass2)" stroke-width="1.1"/>'
-      + '<text class="plate" x="' + x + '" y="' + (y + 1.5) + '">' + text + '</text>';
-  }
-  function ticksD(cx, cy, r, a0, a1, n, every) {
-    var out = "";
-    for (var i = 0; i <= n; i++) {
-      var a = a0 + (a1 - a0) * i / n, maj = i % every === 0;
-      var p1 = pol(cx, cy, r, a), p2 = pol(cx, cy, r - (maj ? 11 : 7), a);
-      out += '<line class="tk' + (maj ? " maj" : "") + '" x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '"/>';
+  /* ---------- the gauges: the whole business, always in view ---------- */
+  // Three brass dials and an alert lamp. A column that stays put on a laptop,
+  // a small strip across the top of a phone. Each carries its reading as text,
+  // because a needle says nothing to a screen reader.
+  function dialSvg(g, mini) {
+    var at = 150 + 240 * Math.min(1, g.max ? (g.v || 0) / g.max : 0), ticks = "";
+    function p(r, a) { var t = a * Math.PI / 180; return (70 + r * Math.cos(t)).toFixed(1) + " " + (66 + r * Math.sin(t)).toFixed(1); }
+    function arc(b) { return "M" + p(43, 150) + " A43 43 0 " + (b > 330 ? 1 : 0) + " 1 " + p(43, b); }
+    var w = mini ? 8 : 6;
+    var s = sv("svg", { viewBox: mini ? "12 8 116 116" : "0 0 140 122", "aria-hidden": "true" });
+    s.appendChild(sv("circle", { cx: 70, cy: 66, r: 55, fill: "url(#g-brass)" }));
+    s.appendChild(sv("circle", { cx: 70, cy: 66, r: 50, fill: "url(#g-face)", stroke: "#120d09", "stroke-width": 2 }));
+    s.appendChild(sv("circle", { cx: 70, cy: 66, r: 49, fill: "url(#g-lamp)" }));
+    if (!mini) {
+      for (var i = 0; i <= 12; i++) ticks += "M" + p(37, 150 + i * 20) + " L" + p(i % 3 ? 34 : 31, 150 + i * 20) + " ";
+      s.appendChild(sv("path", { d: ticks, stroke: "#9fb7bb", "stroke-width": 1.2, fill: "none" }));
     }
-    return out;
+    s.appendChild(sv("path", { d: arc(390), stroke: "#4b5d64", "stroke-width": w, fill: "none" }));
+    if (g.v) s.appendChild(sv("path", { d: arc(at), stroke: g.c, "stroke-width": w, fill: "none" }));
+    if (!mini) {
+      s.appendChild(sv("path", { d: "M" + p(-8, at) + " L" + p(28, at), stroke: "#ffc98f", "stroke-width": 2.6, "stroke-linecap": "round", fill: "none" }));
+      s.appendChild(sv("circle", { cx: 70, cy: 66, r: 5, fill: "#e7bd99" }));
+    }
+    s.appendChild(sv("text", { x: 70, y: mini ? 78 : 100, "text-anchor": "middle", class: "dial-n" }, g.n));
+    return s;
+  }
+
+  // Time on every project since Monday, from the tracker's log, plus entries kept in HQ
+  // that the tracker hasn't collected yet. The tracker sends each project's 20 newest
+  // entries, so a project with 20 this week may have more: the reading then says "at least".
+  function weekHours() {
+    var mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    var from = mon.getTime(), min = 0, atLeast = false;
+    (((S.extra.projects || {}).projects) || []).forEach(function (p) {
+      var acts = ((p.detail || {}).activity || []).filter(function (a) { return a.at >= from; });
+      if (acts.length >= 20) atLeast = true;
+      acts.forEach(function (a) { min += a.minutes || 0; });
+    });
+    (((S.extra.time || {}).kept) || []).forEach(function (e) { if (!e.collected_at && Date.parse(e.at) >= from) min += e.minutes || 0; });
+    return { h: min / 60, atLeast: atLeast };
+  }
+
+  function gaugeData() {
+    var d = S.extra.projects, ok = d && d.status === "ok" && (d.projects || []).length;
+    var none = !d ? "Loading…" : d.status !== "ok" ? "Couldn't load projects" : "Nothing from the tracker yet";
+    var pitches = ok ? d.projects.filter(function (p) { return p.stage === "pipeline"; }) : [];
+    var ready = pitches.filter(function (p) { return (p.heat || 0) >= 4; }).length;
+    var priced = pitches.filter(function (p) { return (p.detail || {}).value; });
+    var worth = priced.reduce(function (a, p) { return a + p.detail.value; }, 0);
+    var hours = weekHours(), stale = ok && d.syncedAt && Date.now() - new Date(d.syncedAt) > 36 * 36e5;
+    function toPitches(sort) { return function () { S.pshow = "projects"; S.pstage = "pipeline"; if (sort) S.psort = sort; render(); showWork(); }; }
+    return [
+      { label: "Open pitches", short: "Pitches", c: "#dbad83", v: pitches.length, max: Math.max(12, Math.ceil(pitches.length / 4) * 4), n: ok ? String(pitches.length) : "–", go: toPitches(),
+        sub: !ok ? none : worth ? money(worth) + (priced.length < pitches.length ? " across " + priced.length + " of them" : " in all") : pitches.length ? "No dollar values set yet" : "None right now" },
+      { label: "Demos ready", short: "Demos ready", c: "#92cbca", v: ready, max: pitches.length, n: ok ? String(ready) : "–", go: toPitches("heat"),
+        sub: !ok ? none : "of " + plural(pitches.length, "pitch", "pitches") },
+      { label: "Hours this week", short: "Hours", c: "#e2b04a", v: hours.h, max: 40, n: ok ? (hours.h && hours.h < 1 ? "<1" : Math.round(hours.h) + (hours.atLeast ? "+" : "")) : "–", go: openTime,
+        sub: !ok ? none : stale ? "Last synced " + ago(d.syncedAt) : hours.atLeast ? "At least, estimated" : "Estimated, since Monday" }
+    ];
+  }
+
+  // The lamp only claims what HQ knows: an alert was handed to the phone's push
+  // service or Pushover. Whether the phone then made a sound, it can't see.
+  function alertHealth() {
+    var d = S.extra["push-status"], p = d && d.push;
+    if (!d) return { k: "off", t: "Phone alerts", s: "Checking…" };
+    if (!p) return { k: "warn", t: "Phone alerts", s: "Couldn't check them" };
+    var po = (p.pushover || {}).configured, devs = p.devices || [], last = p.lastAlert;
+    if (!po && !(p.configured && devs.length)) return { k: "warn", t: "Phone alerts are off", s: "Set them up" };
+    var good = devs.reduce(function (a, x) { return String(x.lastOk || "") > a ? String(x.lastOk) : a; }, "");
+    if (last && last.ok && last.at > good) good = last.at;
+    if (last && !last.ok && last.at > good) return { k: "bad", t: "Last alert didn't send", s: clock(last.at) + ", see why" };
+    if (!good) return { k: "on", t: "Phone alerts are on", s: "None sent yet" };
+    return { k: "on", t: "Phone alerts working", s: "Last one sent " + clock(good) };
+  }
+  function clock(iso) {
+    var t = new Date(iso); if (isNaN(t)) return "";
+    var days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+    var hm = t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return days < 1 ? hm : days === 1 ? "yesterday, " + hm : t.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
   function money(n) { return "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-  function instrument(viewBox, inner, label) {
-    var wrap = el("div", "inst-wrap");
-    wrap.innerHTML = '<svg viewBox="' + viewBox + '" class="inst" role="img" aria-label="' + String(label).replace(/"/g, "&quot;") + '">' + IDEFS + inner + '</svg>';
-    return wrap;
-  }
 
-  // 1. The pipeline. Zones are the stage groups, sized equally and shaded by
-  //    count; the needle reads where the weight of the pipeline sits.
-  function instPipeline() {
-    var L = realLeads(), open = L.filter(isOpen);
-    var zones = GROUPS.slice(0, 4).map(function (g, i) {
-      return { g: g, n: L.filter(function (l) { return !isExit(l) && gIndex(l.s) === i; }).length };
+  function gauges(mini) {
+    var c = el("section", "gauges " + (mini ? "strip" : "rail")); c.setAttribute("aria-label", "Gauges");
+    var box = el("div", "dials"); c.appendChild(box);
+    gaugeData().forEach(function (g) {
+      var b = el("button", "dial"); b.type = "button"; b.setAttribute("aria-label", g.label + ": " + g.n + ". " + g.sub);
+      if (mini) b.title = g.sub;
+      b.appendChild(dialSvg(g, mini));
+      b.appendChild(el("span", "dial-l", mini ? g.short : g.label));
+      if (!mini) b.appendChild(el("span", "dial-s", g.sub));
+      b.addEventListener("click", g.go); box.appendChild(b);
     });
-    var total = zones.reduce(function (a, z) { return a + z.n; }, 0) || 1;
-    var weight = zones.reduce(function (a, z, i) { return a + (i + .5) * z.n; }, 0) / total;
-    var W = 344, cx = W / 2, cy = 118, r = 92, a0 = 150, a1 = 390, span = (a1 - a0) / zones.length;
-    var g = "", labels = ["ACTIVE", "NEGOT", "SIGNED", "IN PROG"];
-    zones.forEach(function (z, i) {
-      var za = a0 + i * span, zb = za + span, mid = (za + zb) / 2;
-      // Arc, count badge and label are one target: the badge sits on the arc,
-      // so anything less means clicking the number does nothing.
-      g += '<g class="zoneg" data-g="' + z.g.id + '">';
-      g += '<path class="zone" d="' + arcD(cx, cy, r - 12, za + 2.5, zb - 2.5) + '" stroke="' + z.g.c + '" stroke-width="15" fill="none" opacity="' + (z.n ? ".95" : ".28") + '"/>';
-      var m = pol(cx, cy, r - 12, mid);
-      if (z.n) {
-        g += '<circle cx="' + m[0].toFixed(1) + '" cy="' + m[1].toFixed(1) + '" r="10" fill="#121c21" stroke="' + z.g.c + '" stroke-width="1.8"/>'
-          + '<text class="zn" x="' + m[0].toFixed(1) + '" y="' + (m[1] + 3.8).toFixed(1) + '">' + z.n + '</text>';
-      }
-      var t = pol(cx, cy, r + 20, mid);
-      var anc = (mid > 240 && mid < 300) ? "middle" : (Math.cos(mid * Math.PI / 180) > 0 ? "start" : "end");
-      g += '<text class="zl ' + anc + '" x="' + t[0].toFixed(1) + '" y="' + (t[1] + 3).toFixed(1) + '">' + labels[i] + '</text>';
-      g += '</g>';
-    });
-    var fixed = L.filter(function (l) { return isOpen(l) && l.p; }).reduce(function (a, l) { return a + (l.p[0] || 0); }, 0);
-    var inner = bezelD(cx, cy, r) + g + ticksD(cx, cy, r - 23, a0, a1, 36, 6)
-      + needleD(cx, cy, r - 34, a0 + span * weight)
-      + '<text class="read big" x="' + cx + '" y="' + (cy + 48) + '">' + open.length + '</text>'
-      + plateD(cx, cy + 72, "LEADS IN PLAY", 112)
-      + '<rect x="' + (cx - 86) + '" y="' + (cy + r + 22) + '" width="172" height="24" rx="4" fill="url(#i-odo)" stroke="url(#i-brass2)" stroke-width="1.5"/>'
-      + '<text class="odo" x="' + cx + '" y="' + (cy + r + 38) + '">' + (fixed ? money(fixed) + " ON OPEN PROPOSALS" : "NOTHING PROPOSED YET") + '</text>';
-    var node = instrument("0 0 " + W + " 276", inner,
-      open.length + " leads in play. " + zones.map(function (z, i) { return labels[i].toLowerCase() + " " + z.n; }).join(", ") + (fixed ? ". " + money(fixed) + " on open proposals." : "."));
-    node.querySelectorAll(".zoneg").forEach(function (z) {
-      z.addEventListener("click", function () { setFocus(z.getAttribute("data-g")); });
-    });
-    return node;
-  }
-
-  // 2. Conversion, on a matching face.
-  function instConversion() {
-    var L = realLeads(), signed = L.filter(function (l) { return gIndex(furthest(l)) >= 2; }).length;
-    var rate = L.length ? Math.round(signed / L.length * 100) : 0;
-    var W = 300, cx = W / 2, cy = 118, r = 92, a0 = 180, a1 = 360;
-    var bands = [[0, .35, "#b4604f"], [.35, .7, "#d6a62e"], [.7, 1, "#7fae86"]].map(function (b) {
-      return '<path d="' + arcD(cx, cy, r - 12, a0 + (a1 - a0) * b[0], a0 + (a1 - a0) * b[1]) + '" stroke="' + b[2] + '" stroke-width="8" fill="none"/>';
-    }).join("");
-    var scale = "";
-    for (var i = 0; i <= 10; i += 5) {
-      var p = pol(cx, cy, r - 40, a0 + (a1 - a0) * i / 10);
-      scale += '<text class="sc" x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '">' + (i * 10) + '</text>';
-    }
-    var inner = bezelD(cx, cy, r) + bands + ticksD(cx, cy, r - 22, a0, a1, 10, 5) + scale
-      + needleD(cx, cy, r - 30, a0 + (a1 - a0) * rate / 100)
-      + '<text class="read" x="' + cx + '" y="' + (cy + 38) + '">' + rate + '%</text>'
-      + plateD(cx, cy + r + 22, "LEAD TO CONTRACT", 150)
-      + '<text class="foot" x="' + cx + '" y="' + (cy + r + 46) + '">' + signed + " of " + plural(L.length, "lead") + ' signed</text>';
-    return instrument("0 0 " + W + " 276", inner, rate + "% of leads reach a contract, " + signed + " of " + L.length + ".");
-  }
-
-  // 3. Visitors to signed. Four stages: brief and demo opens are not steps
-  //    everyone passes through, so they sit underneath as a footnote.
-  function instFunnel() {
-    var f = S.extra.funnel, W = 320;
-    if (!f || f.status !== "ok") return instrument("0 0 " + W + " 276", plateD(W / 2, 140, "VISITORS TO SIGNED", 150), "Funnel not available.");
-    var by = (f.funnel || {}).bySource || [];
-    var sum = function (k) { return by.reduce(function (a, r) { return a + (r[k] || 0); }, 0); };
-    var v = sum("visitors");
-    if (!v) {
-      var empty = plateD(W / 2, 120, "VISITORS TO SIGNED", 150)
-        + '<text class="foot" x="' + (W / 2) + '" y="150">no visits recorded yet</text>'
-        + '<text class="foot" x="' + (W / 2) + '" y="168">one script tag starts it counting</text>';
-      var node = instrument("0 0 " + W + " 276", empty, "No visits recorded yet.");
-      var w = el("div", "inst-wrap col"); w.appendChild(node); w.appendChild(setupLink("tracking", "Set up tracking"));
-      return w;
-    }
-    var steps = [["Visitors", v], ["Saw a build", sum("saw_a_build")], ["Became a lead", sum("leads")], ["Signed", sum("signed")]];
-    var cx = W / 2, top = 40, wide = 232, narrow = 74, bh = 26, gap = 5, g = "";
-    steps.forEach(function (st, i) {
-      var f0 = i / steps.length, f1 = (i + 1) / steps.length;
-      var w0 = wide - (wide - narrow) * f0, w1 = wide - (wide - narrow) * f1, y = top + i * (bh + gap);
-      g += '<path d="M' + (cx - w0 / 2) + ' ' + y + ' L' + (cx + w0 / 2) + ' ' + y + ' L' + (cx + w1 / 2) + ' ' + (y + bh) + ' L' + (cx - w1 / 2) + ' ' + (y + bh) + ' Z" fill="#92cbca" opacity="' + (.4 - i * .07).toFixed(2) + '" stroke="#bcd9df55"/>'
-        + '<text class="fstep" x="' + (cx - w0 / 2 + 12) + '" y="' + (y + 17) + '">' + st[0] + '</text>'
-        + '<text class="fnum" x="' + (cx + w0 / 2 - 12) + '" y="' + (y + 17) + '">' + st[1] + '</text>';
-    });
-    var sy = top + steps.length * (bh + gap);
-    var pct = Math.round(sum("leads") / v * 100);
-    var inner = g + '<path d="M' + (cx - 9) + ' ' + sy + ' L' + (cx + 9) + ' ' + sy + ' L' + (cx + 9) + ' ' + (sy + 16) + ' L' + (cx - 9) + ' ' + (sy + 16) + ' Z" fill="#92cbca" opacity=".5" stroke="#bcd9df55"/>'
-      + '<circle cx="' + cx + '" cy="' + (sy + 26) + '" r="4" fill="#92cbca" opacity=".8"/>'
-      + plateD(cx, sy + 56, "VISITORS TO SIGNED", 150)
-      + '<text class="foot" x="' + cx + '" y="' + (sy + 78) + '">' + pct + '% of visitors became leads</text>'
-      + '<text class="foot" x="' + cx + '" y="' + (sy + 92) + '">' + plural(sum("briefs_sent"), "brief") + " sent · " + sum("opened_a_demo") + ' demo opens along the way</text>';
-    return instrument("0 0 " + W + " 276", inner, steps.map(function (st) { return st[0] + " " + st[1]; }).join(", ") + ".");
-  }
-
-  // 4. Arrivals, in the vials.
-  function instVials() {
-    var weeks = leadWeeks(12).slice(-6).map(function (w) { return w.n; }), W = 330;
-    var labels = ["-5w", "-4w", "-3w", "-2w", "-1w", "Now"];
-    var mx = Math.max.apply(null, weeks.concat([1]));
-    var bw = 30, gap = 20, th = 104, top = 56;
-    var x0 = W / 2 - (weeks.length * bw + (weeks.length - 1) * gap) / 2, g = "";
-    weeks.forEach(function (n, i) {
-      var x = x0 + i * (bw + gap);
-      g += '<rect x="' + x + '" y="' + top + '" width="' + bw + '" height="' + th + '" rx="' + (bw / 2) + '" fill="#2c3b42" opacity=".55" stroke="#9fb7bb3d"/>';
-      for (var k = 1; k < 5; k++) g += '<line x1="' + (x + 4) + '" y1="' + (top + th * k / 5) + '" x2="' + (x + bw - 4) + '" y2="' + (top + th * k / 5) + '" stroke="#cfe2de" stroke-opacity=".17"/>';
-      if (n) {
-        var h = Math.max(26, (th - 8) * (n / mx)), y = top + th - 4 - h;
-        var c = i === weeks.length - 1 ? "#dbad83" : "#8fc3c2", c2 = i === weeks.length - 1 ? "#f0cda8" : "#b9e0dd";
-        g += '<rect x="' + (x + 4) + '" y="' + y.toFixed(1) + '" width="' + (bw - 8) + '" height="' + h.toFixed(1) + '" rx="' + ((bw - 8) / 2) + '" fill="' + c + '" opacity=".9"/>'
-          + '<rect x="' + (x + 4) + '" y="' + y.toFixed(1) + '" width="' + (bw - 8) + '" height="' + ((bw - 8) / 1.6).toFixed(1) + '" rx="' + ((bw - 8) / 2) + '" fill="' + c2 + '" opacity=".55"/>';
-      }
-      g += '<text class="num" x="' + (x + bw / 2) + '" y="' + (top - 10) + '">' + n + '</text>'
-        + '<text class="vlbl" x="' + (x + bw / 2) + '" y="' + (top + th + 17) + '">' + labels[i] + '</text>';
-    });
-    var L = realLeads();
-    var sent = L.filter(function (l) { return l.bs && l.bs !== "pending"; }).length;
-    var pending = L.filter(function (l) { return l.bs === "pending"; }).length;
-    var month = L.filter(function (l) { return dayKey(l.c || l.u) >= daysAgo(30); }).length;
-    var inner = g + plateD(W / 2, top + th + 48, "NEW LEADS PER WEEK", 150)
-      + '<text class="foot" x="' + (W / 2) + '" y="' + (top + th + 70) + '">' + month + ' in the last 30 days</text>'
-      + '<rect x="' + (W / 2 - 86) + '" y="' + (top + th + 80) + '" width="172" height="24" rx="4" fill="url(#i-odo)" stroke="url(#i-brass2)" stroke-width="1.5"/>'
-      + '<text class="odo" x="' + (W / 2) + '" y="' + (top + th + 96) + '">' + sent + " SENT · " + pending + ' TO REVIEW</text>';
-    return instrument("0 0 " + W + " 276", inner, "New leads per week: " + weeks.join(", ") + ". " + month + " in the last 30 days.");
-  }
-
-  // Needs you, on clean lines, with the detail that makes it worth reading.
-  function needsCard() {
-    var L = realLeads(), t = today(), open = L.filter(isOpen);
-    // One lead can owe several months, so group by business rather than
-    // printing its name once per period.
-    function byBusiness(due) {
-      var seen = [], by = {};
-      due.forEach(function (d) {
-        var k = d.business || d.name || d.lead_id;
-        if (!by[k]) { by[k] = []; seen.push(k); }
-        by[k].push(d.period);
-      });
-      return seen.slice(0, 2).map(function (k) {
-        return k + " \u00b7 " + (by[k].length > 1 ? "months " + by[k].join(" and ") : "month " + by[k][0]);
-      }).join("; ") + (seen.length > 2 ? " and " + (seen.length - 2) + " more" : "");
-    }
-    function names(list) {
-      return list.slice(0, 2).map(function (l) { return l.b || l.n; }).join(", ") + (list.length > 2 ? " and " + (list.length - 2) + " more" : "");
-    }
-    var fresh = L.filter(isFresh);
-    var due = open.filter(function (l) { return l.d && l.d <= t; });
-    var late = due.filter(function (l) { return l.d < t; });
-    var review = L.filter(function (l) { return l.bs === "pending"; });
-    var quietL = open.filter(function (l) { return dayKey(l.u) < daysAgo(14); });
-    var readings = ((S.extra["readings-due"] || {}).due) || [];
-    var triage = ((S.extra.threads || {}).threads) || [];
-    var drafts = (((S.extra.outbox || {}).outbox) || []).filter(function (m) { return m.status === "draft"; });
-    var rows = [
-      ["fresh", "New leads", fresh.length, fresh.length ? names(fresh) + " · no next step yet" : "No new leads waiting", 0],
-      ["due", "Follow-ups due", due.length, due.length ? names(due) + (late.length ? " · " + late.length + " overdue" : "") : "Nothing due", late.length],
-      ["review", "Briefs to review", review.length, review.length ? names(review) : "Nothing waiting", 0],
-      ["quiet", "Going quiet", quietL.length, quietL.length ? names(quietL) + " · 14 days or more" : "Everyone heard from recently", quietL.length],
-      ["", "Scorecard readings due", readings.length, readings.length ? byBusiness(readings) : "Nothing due", 0],
-      ["", "Drafts to approve", drafts.length,
-        drafts.length ? drafts.slice(0, 2).map(function (m) { return m.business || m.to_email; }).join(", ") : "Nothing waiting", 0],
-      ["", "Mail to triage", triage.length, triage.length ? "Oldest arrived " + ago(triage[triage.length - 1].last_message_at) : "Every thread is filed", 0]
-    ];
-    var total = rows.reduce(function (a, r) { return a + r[2]; }, 0);
-    var c = el("div", "kpi notes");
-    var h = el("div", "kt"); h.appendChild(el("span", "kl", "Queues"));
-    h.appendChild(el("span", "kn", total ? plural(total, "thing") : "all clear")); c.appendChild(h);
-    rows.forEach(function (r) {
-      var row = el("div", "nrow" + (r[0] && r[2] ? " act" : ""));
-      var lab = el("span", "nlab", r[1]);
-      if (r[0] && r[2]) {
-        lab = el("button", "nlab link", r[1]); lab.type = "button";
-        lab.addEventListener("click", function () { setFocus(S.focus === r[0] ? "" : r[0]); });
-      }
-      row.appendChild(lab);
-      row.appendChild(el("span", "nnum" + (r[4] ? " late" : ""), String(r[2])));
-      row.appendChild(el("span", "ndet", r[3]));
-      c.appendChild(row);
-    });
+    var h = alertHealth(), l = el("button", "lamp " + h.k); l.type = "button";
+    l.appendChild(el("i")); var t = el("span"); t.appendChild(el("b", null, h.t)); t.appendChild(el("small", null, h.s)); l.appendChild(t);
+    l.addEventListener("click", function () { if (S.extra["push-status"]) openSetup("alerts"); });
+    c.appendChild(l);
     return c;
   }
 
@@ -1897,84 +1698,86 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     return p;
   }
 
+  /* ---------- the page ---------- */
   function dashboard() {
-    var wrap = el("section", "dash"); wrap.setAttribute("aria-label", "Pipeline dashboard");
-    var hd = el("div", "dash-h"); hd.appendChild(el("h2", null, "Instrument panel"));
-    var tg = el("button", "btn q sm", S.dash ? "Hide dashboard" : "Show dashboard"); tg.type = "button";
-    tg.setAttribute("aria-expanded", String(S.dash));
-    tg.addEventListener("click", function () { S.dash = !S.dash; try { localStorage.setItem("hq_dash", S.dash ? "1" : "0"); } catch (e) {} render(); });
-    hd.appendChild(tg); wrap.appendChild(hd);
-    // Today first (what needs you, beside this morning's brief), then the
-    // instruments, the projects, and everything else on the bench.
-    var out = document.createDocumentFragment();
-    var top = el("div", "today-row"), brief = briefCard();
-    top.appendChild(needsList()); if (brief) top.appendChild(brief); else top.classList.add("solo");
-    out.appendChild(top); out.appendChild(wrap);
-    if (!S.dash) { out.appendChild(projectsPanel()); return out; }
+    var lay = el("div", "lay"), mid = el("div", "mid"), side = el("div", "side"), brief = briefCard();
+    lay.appendChild(gauges(false)); lay.appendChild(gauges(true));
+    mid.appendChild(needsList());
+    if (S.bench) mid.appendChild(benchPanel());
+    mid.appendChild(workPanel());
+    if (brief) side.appendChild(brief);
+    side.appendChild(arrivals()); side.appendChild(benchList());
+    lay.appendChild(mid); lay.appendChild(side);
+    return lay;
+  }
 
-    var band = el("div", "band");
-    band.appendChild(instPipeline());
-    band.appendChild(instConversion());
-    // Phones keep the two dials; the funnel and the weekly vials give way to one plain count.
-    var fun = instFunnel(), vi = instVials(); fun.classList.add("wide-only"); vi.classList.add("wide-only");
-    band.appendChild(fun);
-    band.appendChild(vi);
-    var tray = el("div", "instrument-tray"); tray.appendChild(band);
-    var wk = leadWeeks(1)[0].n, mo = realLeads().filter(function (l) { return dayKey(l.c || l.u) >= daysAgo(30); }).length;
-    tray.appendChild(el("p", "phone-only new-count", "New leads: " + wk + " this week · " + mo + " in the last 30 days"));
-    var tests = S.leads.length - realLeads().length;
-    if (tests) {
-      var tn = el("p", "test-note", plural(tests, "test lead") + " not counted here. "), tl = el("button", "linky", S.focus === "test" ? "Clear filter" : "Show " + (tests === 1 ? "it" : "them")); tl.type = "button";
-      tl.addEventListener("click", function () { setFocus(S.focus === "test" ? "" : "test"); }); tn.appendChild(tl); tray.appendChild(tn);
+  function arrivals() {
+    var c = el("section", "needs a-arr"); c.setAttribute("aria-label", "New leads per week");
+    var month = realLeads().filter(function (l) { return dayKey(l.c || l.u) >= daysAgo(30); }).length;
+    var h = el("div", "needs-h"); h.appendChild(el("h2", null, "New leads per week")); h.appendChild(el("span", "ct", month + " in 30 days")); c.appendChild(h);
+    c.appendChild(leadTubes(leadWeeks(6)));
+    return c;
+  }
+
+  // Everything else HQ does, one line each. A line opens its panel in the
+  // middle column, under Needs you, and the same line closes it.
+  var BENCH = { mail: "Mail to sort", drafts: "Drafts to approve", readings: "Scorecard readings due", demos: "Demo visits", flow: "Stage flow", sources: "Where leads come from", visits: "Visitors to signed" };
+  function openBench(k) { S.bench = k; render(); var p = $(".bench-panel"); if (p) { p.scrollIntoView({ behavior: "smooth", block: "start" }); p.focus({ preventScroll: true }); } }
+  function benchList() {
+    var X = S.extra, c = el("section", "needs a-tools"); c.setAttribute("aria-label", "Also on the bench");
+    var h = el("div", "needs-h"); h.appendChild(el("h2", null, "Also on the bench")); c.appendChild(h);
+    var sort = triage().length, drafts = ((X.outbox || {}).outbox || []).filter(function (m) { return m.status === "draft"; }).length;
+    var due = ((X["readings-due"] || {}).due || []).length, demos = ((X["demo-watch"] || {}).demos || []).length;
+    var quiet = realLeads().filter(function (l) { return isOpen(l) && dayKey(l.u) < daysAgo(14); }).length;
+    var file = ((X.time || {}).drafts || []).filter(function (e) { return !e.project_id; }).length;
+    var box = (X["mail-status"] || {}).mail || {}, broken = box.status === "needs_auth" || box.status === "error";
+    function row(name, value, hot, go, on) {
+      var b = el("button", "bl" + (hot ? " hot" : "")); b.type = "button";
+      b.appendChild(el("span", null, name)); b.appendChild(el("span", "bv", value));
+      if (on != null) b.setAttribute("aria-expanded", String(on));
+      b.addEventListener("click", go); c.appendChild(b);
     }
-    wrap.appendChild(tray);
-    out.appendChild(projectsPanel());
-    wrap = el("section", "dash"); wrap.setAttribute("aria-label", "Leads at a glance"); out.appendChild(wrap);
-
-    var skb = el("button", "linky band-link", (S.sk ? "Hide" : "Show") + " stage flow"); skb.type = "button";
-    skb.setAttribute("aria-expanded", String(S.sk));
-    skb.addEventListener("click", function () { S.sk = !S.sk; render(); });
-    wrap.appendChild(skb);
-    if (S.sk) {
-      var sk = el("div", "panel"); sk.appendChild(el("h3", null, "Stage flow"));
-      sk.appendChild(el("p", "muted cap", "The number is who's in that stage now. Each bar is everyone who reached that stage, and grey ribbons are leads that exited there (not a fit, or paused). Click a stage to filter the list."));
-      var sc = el("div", "sk-scroll"); sc.appendChild(sankey()); sk.appendChild(sc); wrap.appendChild(sk);
-    }
-
-    // What is waiting on you, then who it is waiting on.
-    var t = today(), open = realLeads().filter(isOpen);
-    function rank(l) {
-      var n = 0;
-      if (l.d && l.d < t) n -= 400; else if (l.d && l.d <= t) n -= 300;
-      if (l.bs === "pending") n -= 200;
-      return n + new Date(l.u || 0).getTime() / 864e5;
-    }
-    var active = open.filter(function (l) { return l.s !== "new"; }).sort(function (a, b) { return rank(a) - rank(b); });
-    var fresh = realLeads().filter(function (l) { return l.s === "new"; })
-      .sort(function (a, b) { return String(b.c || b.u || "").localeCompare(String(a.c || a.u || "")); });
-    var row2 = el("div", "cols3");
-    row2.appendChild(needsCard());
-    row2.appendChild(glanceCol("Active · what's waiting on you", active, "Nothing active right now."));
-    row2.appendChild(glanceCol("New", fresh, "No new leads waiting."));
-    wrap.appendChild(row2);
-
-    var k2 = el("div", "kpis three"); k2.appendChild(demoCard()); k2.appendChild(mailCard());
-    var b2 = el("div", "kpi"); b2.appendChild(el("div", "kt")).appendChild(el("span", "kl", "Where leads come from"));
-    b2.appendChild(sources()); k2.appendChild(b2);
-    wrap.appendChild(k2);
-
-    var triage = ((S.extra.threads || {}).threads) || [];
-    if (triage.length) wrap.appendChild(triagePanel(triage));
-
-    var mail = ((S.extra.outbox || {}).outbox) || [];
-    if (mail.length || S.compose) wrap.appendChild(outboxPanel(mail));
+    function panel(k, value, hot) { row(BENCH[k], S.bench === k ? "Close" : value, hot && S.bench !== k, function () { if (S.bench === k) { S.bench = ""; render(); } else openBench(k); }, S.bench === k); }
+    function n(a, key) { return X[key] && X[key].status !== "ok" ? "Couldn't load" : a ? String(a) : "None"; }
+    panel("mail", broken ? "Mailbox needs you" : n(sort, "threads"), broken || mailToSort().length);
+    panel("drafts", n(drafts, "outbox"), drafts);
+    if (X.time && X.time.status === "ok") row("Time to file", file ? String(file) : "None", file, openTime);
+    row("Leads going quiet", quiet ? String(quiet) : "None", quiet, function () { setFocus("quiet"); });
+    panel("readings", n(due, "readings-due"), due);
+    panel("demos", demos ? String(demos) : "Open");
+    panel("flow", "Open"); panel("sources", "Open"); panel("visits", "Open");
+    return c;
+  }
+  function benchPanel() {
+    var k = S.bench, c = el("section", "needs bench-panel"); c.setAttribute("aria-label", BENCH[k]); c.tabIndex = -1;
+    var h = el("div", "needs-h"); h.appendChild(el("h2", null, BENCH[k]));
+    var x = el("button", "btn q sm", "Close"); x.type = "button"; x.addEventListener("click", function () { S.bench = ""; S.compose = false; render(); }); h.appendChild(x); c.appendChild(h);
+    var b = el("div", "bench-in"); c.appendChild(b);
+    if (k === "mail") {
+      var th = S.extra.threads, t = triage();
+      if (t.length) b.appendChild(triagePanel(t));
+      else if (th && th.status !== "ok") b.appendChild(el("p", "muted", th.message || "Couldn't load the mail."));
+      b.appendChild(mailCard());
+    } else if (k === "drafts") b.appendChild(outboxPanel(((S.extra.outbox || {}).outbox) || []));
+    else if (k === "readings") {
+      // One lead can owe several months, so each business gets one line.
+      var owed = {}, rows = (S.extra["readings-due"] || {}).due || [];
+      rows.forEach(function (d) { (owed[d.lead_id] = owed[d.lead_id] || { who: d.business || d.name || d.lead_id, m: [] }).m.push(d.period); });
+      Object.keys(owed).forEach(function (id) {
+        var r = el("button", "bl"); r.type = "button"; r.appendChild(el("span", null, owed[id].who));
+        r.appendChild(el("span", "bv", (owed[id].m.length > 1 ? "Months " : "Month ") + owed[id].m.join(" and ")));
+        r.addEventListener("click", function () { openLead(id); }); b.appendChild(r);
+      });
+      if (!rows.length) b.appendChild(el("p", "muted", "No readings are due."));
+    } else if (k === "demos") b.appendChild(demoCard());
+    else if (k === "sources") b.appendChild(sources());
+    else if (k === "visits") b.appendChild(funnelCard());
     else {
-      var start = el("button", "linky band-link", "Write a message");
-      start.type = "button";
-      start.addEventListener("click", function () { S.compose = true; render(); });
-      wrap.appendChild(start);
+      var fixed = realLeads().filter(function (l) { return isOpen(l) && l.p; }).reduce(function (a, l) { return a + (l.p[0] || 0); }, 0);
+      b.appendChild(el("p", "muted", "The number is who's in that stage now. Each bar is everyone who reached that stage, and grey ribbons are leads that exited there (not a fit, or paused). Click a stage to filter the list." + (fixed ? " " + money(fixed) + " is on open proposals." : "")));
+      var sc = el("div", "sk-scroll"); sc.appendChild(sankey()); b.appendChild(sc);
     }
-    return out;
+    return c;
   }
 
   // One tooltip for every chart mark that carries data-tip.
@@ -2023,85 +1826,83 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   function projStepsText(p) {
     return [p.steps_open + " open", p.steps_doing ? p.steps_doing + " doing" : "", p.steps_blocked ? p.steps_blocked + " waiting" : "", p.steps_done ? p.steps_done + " done" : ""].filter(Boolean).join(" · ");
   }
-  var PSHOW = { all: 1, projects: 1, leads: 1 };
-  // A new lead, laid out like a project row so the two read as one list.
-  function leadRow(l) {
-    var item = el("div", "proj-item lead"); item.style.setProperty("--lc", "#3B6FB0");
-    var line = el("div", "proj-line"), who = l.b || l.n || l.e || "Untitled";
-    var x = el("span", "proj-x"); x.setAttribute("aria-hidden", "true"); line.appendChild(x);
-    line.tabIndex = 0; line.setAttribute("role", "button"); line.setAttribute("aria-label", "Open lead " + who);
-    line.addEventListener("click", function () { openLead(l.id); });
-    line.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target === line) openLead(l.id); });
-    var go = el("div", "proj-go"); go.appendChild(el("div", "t", who)); if (l.b && l.n) go.appendChild(el("div", "s", l.n));
-    line.appendChild(go);
-    line.appendChild(el("div", "proj-go")).appendChild(l.x ? testBadge() : el("span", "tag", "Lead"));
-    line.appendChild(el("div", "proj-go proj-hl", SRC[l.src] || ""));
-    line.appendChild(el("div", "proj-go nx", l.nx ? "Next: " + l.nx : "Not touched yet"));
-    line.appendChild(el("div", "proj-open", ago(l.c || l.u)));
-    item.appendChild(line);
-    return item;
-  }
-  function projectsPanel() {
-    var d = S.extra.projects, wrap = el("section", "proj"); wrap.setAttribute("aria-label", "Projects");
-    var hd = el("div", "list-h"); hd.appendChild(el("h2", null, "Projects"));
+  var PSHOW = { projects: 1, leads: 1 };
+  // One panel, two lists: the tracker's projects, and the leads.
+  function workPanel() {
+    var d = S.extra.projects, wrap = el("section", "needs work"); wrap.setAttribute("aria-label", "Projects and leads");
     var all = d && d.status === "ok" ? (d.projects || []).filter(function (p) { return p.stage !== "closed"; }) : [];
-    // New leads sit in the same list as "Lead" rows until they become a project in the tracker.
-    // A lead whose business or name already matches a project is left out, so it isn't listed twice.
-    var pkeys = {};
-    all.forEach(function (p) { [p.name, p.client].forEach(function (v) { if (v) pkeys[String(v).trim().toLowerCase()] = 1; }); });
-    var leads = S.leads.filter(function (l) {
-      if (l.s !== "new") return false;
-      return ![l.b, l.n].some(function (v) { return v && pkeys[String(v).trim().toLowerCase()]; });
-    }).sort(function (a, b) { return String(b.c || b.u || "").localeCompare(String(a.c || a.u || "")); });
-    hd.appendChild(el("span", "muted", d && d.syncedAt ? "From the Claude tracker · synced " + ago(d.syncedAt) : "From the Claude tracker"));
-    var tm = S.extra.time;
-    if (tm && tm.status === "ok") {
-      var nd = (tm.drafts || []).filter(function (e) { return !e.project_id; }).length;
-      var tb = el("button", "btn sm" + (nd ? "" : " q"), nd ? "Time · " + nd + " to file" : "Time"); tb.type = "button";
-      tb.addEventListener("click", openTime); hd.appendChild(tb);
-    }
-    if (S.proj && all.length && S.pshow !== "leads") {
-      var sl = el("label", "proj-sort"); sl.appendChild(document.createTextNode("Sort by"));
-      var sel = el("select"); sel.setAttribute("aria-label", "Sort projects");
-      Object.keys(PSORTS).forEach(function (k) { var o = el("option", null, PSORTS[k]); o.value = k; if (k === S.psort) o.selected = true; sel.appendChild(o); });
-      sel.addEventListener("change", function () { S.psort = sel.value; try { localStorage.setItem("hq_psort", S.psort); } catch (e) {} render(); });
-      sl.appendChild(sel); hd.appendChild(sl);
-    }
-    var tg = el("button", "btn q sm", S.proj ? "Hide" : "Show"); tg.type = "button"; tg.setAttribute("aria-expanded", String(!!S.proj));
-    tg.addEventListener("click", function () { S.proj = !S.proj; try { localStorage.setItem("hq_proj", S.proj ? "1" : "0"); } catch (e) {} render(); });
-    hd.appendChild(tg); wrap.appendChild(hd);
-    if (!S.proj) return wrap;
-
-    // Projects, leads, or both.
-    var show = el("div", "proj-show"); show.setAttribute("role", "group"); show.setAttribute("aria-label", "Show projects, leads or both");
-    [["all", "All", all.length + leads.length], ["projects", "Projects", all.length], ["leads", "Leads", leads.length]].forEach(function (o) {
-      var b = el("button", null, o[1]); b.type = "button"; b.appendChild(el("b", null, String(o[2])));
-      b.setAttribute("aria-pressed", String(S.pshow === o[0]));
+    var q = S.q.trim().toLowerCase();
+    var hits = all.filter(function (p) { return !q || [p.name, p.client, p.next_step, p.status].join(" ").toLowerCase().indexOf(q) !== -1; });
+    var hd = el("div", "work-h"), tabs = el("div", "work-tabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Show projects or leads");
+    [["projects", "Projects", d && d.status === "ok" ? hits.length : ""], ["leads", "Leads", leadPool().length]].forEach(function (o) {
+      var b = el("button", null, o[1] + " " + o[2]); b.type = "button"; b.setAttribute("aria-pressed", String(S.pshow === o[0]));
       b.addEventListener("click", function () { S.pshow = o[0]; try { localStorage.setItem("hq_pshow", S.pshow); } catch (e) {} render(); });
-      show.appendChild(b);
+      tabs.appendChild(b);
     });
-    wrap.appendChild(show);
-    var wantP = S.pshow !== "leads", wantL = S.pshow !== "projects";
-    var rows = el("div", "proj-rows");
-    if (wantL) leads.forEach(function (l) { rows.appendChild(leadRow(l)); });
-    if (wantL && !leads.length && S.pshow === "leads") wrap.appendChild(el("p", "muted", "No new leads waiting."));
-    if (!wantP) { wrap.appendChild(rows); return wrap; }
-    var pmsg = !d ? "Loading projects…" : d.status !== "ok" ? (d.message || "Couldn't load the project list.") : !all.length ? "Nothing has been pushed from the tracker yet." : "";
-    if (pmsg) { wrap.appendChild(rows); wrap.appendChild(el("p", "muted", pmsg)); return wrap; }
+    hd.appendChild(tabs); wrap.appendChild(hd);
+    if (S.pshow === "leads") leadsTab(wrap, hd); else projectsTab(wrap, hd, d, all, hits);
+    return wrap;
+  }
+  function chips(label) { var c = el("div", "chips"); c.setAttribute("role", "group"); c.setAttribute("aria-label", label); return c; }
+  function filterChip(box, name, n, on, pick) {
+    var b = el("button", null, name + " " + n); b.type = "button"; b.setAttribute("aria-pressed", String(on));
+    b.addEventListener("click", pick); box.appendChild(b);
+  }
 
-    // Pipeline status: how many projects sit in each stage. Click one to show only that stage.
-    var pipe = el("div", "proj-pipe"); pipe.setAttribute("role", "group"); pipe.setAttribute("aria-label", "Projects by stage");
+  function leadsTab(wrap, hd) {
+    var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "View");
+    [["board", "Board"], ["list", "List"]].forEach(function (v) {
+      var b = el("button", null, v[1]); b.type = "button"; b.setAttribute("aria-pressed", String(S.view === v[0])); b.addEventListener("click", function () { setView(v[0]); }); seg.appendChild(b);
+    });
+    hd.appendChild(seg);
+    if (!S.leads.length) { wrap.appendChild(el("p", "work-empty", "No leads yet. Scans and website inquiries will show up here, or add one by hand.")); return; }
+    var pool = S.leads.filter(leadHit), real = pool.filter(function (l) { return !l.x; }), tests = pool.length - real.length;
+    var row = chips("Filter leads"), known = !S.focus || S.focus === "test";
+    filterChip(row, "All", leadPool().length, !S.focus, function () { setFocus(""); });
+    GROUPS.forEach(function (g, i) {
+      var n = real.filter(function (l) { return !isExit(l) && gIndex(l.s) === i; }).length, on = S.focus === g.id;
+      if (on) known = true;
+      if (n || on) filterChip(row, g.label, n, on, function () { setFocus(on ? "" : g.id); });
+    });
+    if (!known) filterChip(row, focusLabel(), filtered().length, true, function () { setFocus(""); });
+    if (tests) filterChip(row, "Test", tests, S.focus === "test", function () { setFocus(S.focus === "test" ? "" : "test"); });
+    wrap.appendChild(row);
+    var list = filtered(), body = el("div", "work-in"); wrap.appendChild(body);
+    if (!list.length && (S.q || S.focus)) { body.appendChild(el("p", "work-empty", "No leads match.")); return; }
+    body.appendChild(S.view === "board" ? stackBoard(list) : leadTable(list));
+  }
+  function leadTable(list) {
+    var box = el("div", "tbl"), tb = el("table"), th = el("thead"), tr = el("tr");
+    [["b", "Business"], ["n", "Name"], ["s", "Stage"], ["src", "Source"], ["nx", "Next step"], ["d", "Due"], ["u", "Updated"]].forEach(function (c) { var h = el("th", null, c[1]); h.addEventListener("click", function () { S.sort = c[0]; render(); }); tr.appendChild(h); });
+    th.appendChild(tr); tb.appendChild(th);
+    var body = el("tbody");
+    list.slice().sort(function (x, y) { var k = S.sort; return k === "u" ? (y.u || "").localeCompare(x.u || "") : String(x[k] || "~").localeCompare(String(y[k] || "~")); }).forEach(function (l) {
+      var r = el("tr", "r"); r.tabIndex = 0;
+      [l.b || "", l.n || "", label(l.s), SRC[l.src] || l.src, l.nx || "", l.d || "", ago(l.u)].forEach(function (v) { r.appendChild(el("td", null, v)); });
+      if (l.x) r.firstChild.appendChild(testBadge());
+      r.addEventListener("click", function () { openLead(l.id); }); r.addEventListener("keydown", function (e) { if (e.key === "Enter") openLead(l.id); });
+      body.appendChild(r);
+    });
+    tb.appendChild(body); box.appendChild(tb);
+    return box;
+  }
+
+  function projectsTab(wrap, hd, d, all, hits) {
+    var pmsg = !d ? "Loading projects…" : d.status !== "ok" ? (d.message || "Couldn't load the project list.") : !all.length ? "Nothing has been pushed from the tracker yet." : !hits.length ? "No projects match." : "";
+    if (pmsg) { wrap.appendChild(el("p", "work-empty", pmsg)); return; }
+    var sl = el("label", "proj-sort"); sl.appendChild(document.createTextNode("Sort by"));
+    var sel = el("select"); sel.setAttribute("aria-label", "Sort projects");
+    Object.keys(PSORTS).forEach(function (k) { var o = el("option", null, PSORTS[k]); o.value = k; if (k === S.psort) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener("change", function () { S.psort = sel.value; try { localStorage.setItem("hq_psort", S.psort); } catch (e) {} render(); });
+    sl.appendChild(sel); hd.appendChild(sl);
+    var pipe = chips("Projects by stage");
+    filterChip(pipe, "All", hits.length, !S.pstage, function () { S.pstage = ""; render(); });
     PSORDER.forEach(function (st) {
-      var n = all.filter(function (p) { return p.stage === st; }).length;
-      if (!n) return;
-      var b = el("button", null, PSTAGE[st]); b.type = "button"; b.appendChild(el("b", null, String(n)));
-      b.setAttribute("aria-pressed", String(S.pstage === st));
-      b.addEventListener("click", function () { S.pstage = S.pstage === st ? "" : st; render(); });
-      pipe.appendChild(b);
+      var n = hits.filter(function (p) { return p.stage === st; }).length, on = S.pstage === st;
+      if (n || on) filterChip(pipe, PSTAGE[st], n, on, function () { S.pstage = on ? "" : st; render(); });
     });
     wrap.appendChild(pipe);
-
-    var list = all.filter(function (p) { return !S.pstage || p.stage === S.pstage; }).sort(projSort);
+    var rows = el("div", "proj-rows"), list = hits.filter(function (p) { return !S.pstage || p.stage === S.pstage; }).sort(projSort);
     list.forEach(function (p) {
       var open = !!S.popen[p.id], item = el("div", "proj-item" + (open ? " open" : ""));
       item.style.setProperty("--lc", PARM[p.arm] || "#9C8A7D");
@@ -2115,11 +1916,10 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       line.tabIndex = 0; line.setAttribute("role", "button"); line.setAttribute("aria-label", "Open " + p.name);
       line.addEventListener("click", function () { openProject(p); });
       line.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target === line) openProject(p); });
-      var go = el("div", "proj-go"); go.appendChild(el("div", "t", p.name)); if (p.client) go.appendChild(el("div", "s", p.client));
-      line.appendChild(go);
-      line.appendChild(el("div", "proj-go")).appendChild(el("span", "tag", PSTAGE[p.stage] || p.stage || "No stage"));
+      var go = el("div", "proj-go"); go.appendChild(el("div", "t", p.name));
+      go.appendChild(el("div", "s", [PSTAGE[p.stage] || p.stage || "No stage", p.client].filter(Boolean).join(" · "))); line.appendChild(go);
       var hl = el("div", "proj-go proj-hl"); hl.appendChild(heat5(p.heat || 0)); line.appendChild(hl);
-      line.appendChild(el("div", "proj-go nx", p.next_step ? "Next: " + p.next_step : (p.status || "")));
+      line.appendChild(el("div", "proj-go nx", p.next_step || p.status || ""));
       line.appendChild(el("div", "proj-open", p.steps_open + " open"));
       item.appendChild(line);
       if (open) {
@@ -2136,9 +1936,9 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       rows.appendChild(item);
     });
     wrap.appendChild(rows);
-    var cap = el("p", "muted cap", "“Open” is the project's steps in the tracker that aren't done yet (backlog, next, doing and waiting). Click a project to open its record; the arrow shows a quick summary." + (wantL && leads.length ? " “Lead” rows are new inquiries that aren't a project yet; click one to open the lead." : ""));
-    cap.style.fontSize = "12px"; cap.style.margin = "8px 0 0"; wrap.appendChild(cap);
-    return wrap;
+    if (!list.length) rows.appendChild(el("p", "work-empty", "Nothing here with that filter."));
+    var foot = el("p", "work-foot", (d.syncedAt ? "From the Claude tracker, synced " + ago(d.syncedAt) + ". " : "") + "“Open” counts the steps that aren't done yet.");
+    wrap.appendChild(foot);
   }
 
   /* ---------- project record: everything the tracker pushed, no Claude sign-in needed ---------- */
@@ -2362,8 +2162,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
   }
 
   function render() {
-    renderToday();
-    var m = $("#main"); m.innerHTML = ""; var list = filtered();
+    var m = $("#main"); m.innerHTML = "";
     if (S.flash) {
       var fb = el("div", "flash " + S.flash.kind);
       fb.appendChild(el("span", null, S.flash.text));
@@ -2372,26 +2171,6 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       fb.appendChild(x); m.appendChild(fb);
     }
     m.appendChild(dashboard());
-    var lh = el("div", "list-h"); lh.appendChild(el("h2", null, S.focus ? focusLabel() : (S.view === "board" ? "Leads" : "All leads")));
-    if (S.focus) { var ch = el("button", "chip", "Showing " + plural(list.length, "lead") + " · Clear filter ×"); ch.type = "button"; var g0 = GROUPS.find(function (x) { return x.id === S.focus; }); if (g0) ch.style.borderColor = g0.c; ch.addEventListener("click", function () { setFocus(""); }); lh.appendChild(ch); }
-    m.appendChild(lh);
-    if (!S.leads.length) { m.appendChild(el("p", "empty", "No leads yet. Scans and website inquiries will show up here, or add one by hand.")); return; }
-    if (S.view === "board") {
-      m.appendChild(stackBoard(list));
-    } else {
-      var tb = el("table"), th = el("thead"), tr = el("tr");
-      [["b", "Business"], ["n", "Name"], ["s", "Stage"], ["src", "Source"], ["nx", "Next step"], ["d", "Due"], ["u", "Updated"]].forEach(function (c) { var h = el("th", null, c[1]); h.addEventListener("click", function () { S.sort = c[0]; render(); }); tr.appendChild(h); });
-      th.appendChild(tr); tb.appendChild(th);
-      var body = el("tbody");
-      list.slice().sort(function (x, y) { var k = S.sort; return k === "u" ? (y.u || "").localeCompare(x.u || "") : String(x[k] || "~").localeCompare(String(y[k] || "~")); }).forEach(function (l) {
-        var r = el("tr", "r"); r.tabIndex = 0;
-        [l.b || "", l.n || "", label(l.s), SRC[l.src] || l.src, l.nx || "", l.d || "", ago(l.u)].forEach(function (v) { r.appendChild(el("td", null, v)); });
-        if (l.x) r.firstChild.appendChild(testBadge());
-        r.addEventListener("click", function () { openLead(l.id); }); r.addEventListener("keydown", function (e) { if (e.key === "Enter") openLead(l.id); });
-        body.appendChild(r);
-      });
-      tb.appendChild(body); m.appendChild(tb);
-    }
   }
 
   /* ---------- lead drawer ---------- */
@@ -2749,13 +2528,22 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     var a = el("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "kernel-leads-" + today() + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   });
   $("#q").addEventListener("input", function (e) { S.q = e.target.value; render(); });
-  function setView(v) { S.view = v; $("#v-board").setAttribute("aria-pressed", String(v === "board")); $("#v-list").setAttribute("aria-pressed", String(v === "list")); try { localStorage.setItem("hq_view", v); } catch (e) {} render(); }
-  $("#v-board").addEventListener("click", function () { setView("board"); });
-  $("#v-list").addEventListener("click", function () { setView("list"); });
-  try { if (localStorage.getItem("hq_dash") === "0") S.dash = false; } catch (e) {}
+  function setView(v) { S.view = v; try { localStorage.setItem("hq_view", v); } catch (e) {} render(); }
+  $("#find").addEventListener("click", function () {
+    var on = $(".top").classList.toggle("finding"); this.setAttribute("aria-expanded", String(on));
+    if (on) $("#q").focus(); else if (S.q) { $("#q").value = ""; S.q = ""; render(); }
+  });
+  function menu(on) { $("#more-menu").hidden = !on; $("#more").setAttribute("aria-expanded", String(on)); }
+  $("#more").addEventListener("click", function () { menu($("#more-menu").hidden); });
+  $("#more-menu").addEventListener("click", function (e) { if (e.target.closest("button, a")) menu(false); });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".more")) menu(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#more-menu").hidden) { menu(false); $("#more").focus(); } });
+  $("#refresh").addEventListener("click", function () { location.reload(); });
+  $("#setup-2").addEventListener("click", function () { openSetup(); });
+  $("#write").addEventListener("click", function () { S.compose = true; openBench("drafts"); });
   try { if (localStorage.getItem("hq_needs_hide") === "1") S.needsHide = true; } catch (e) {}
-  S.proj = true; try { if (localStorage.getItem("hq_proj") === "0") S.proj = false; var ps = localStorage.getItem("hq_psort"); if (ps && PSORTS[ps]) S.psort = ps; var sh = localStorage.getItem("hq_pshow"); if (sh && PSHOW[sh]) S.pshow = sh; } catch (e) {}
-  try { if (localStorage.getItem("hq_view") === "list") { S.view = "list"; $("#v-board").setAttribute("aria-pressed", "false"); $("#v-list").setAttribute("aria-pressed", "true"); } } catch (e) {}
+  try { var ps = localStorage.getItem("hq_psort"); if (ps && PSORTS[ps]) S.psort = ps; var sh = localStorage.getItem("hq_pshow"); if (sh && PSHOW[sh]) S.pshow = sh; } catch (e) {}
+  try { if (localStorage.getItem("hq_view") === "list") { S.view = "list"; } } catch (e) {}
   load();
 })();
 </script>

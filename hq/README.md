@@ -452,12 +452,30 @@ Not built yet: the client-side reading form. It's the brief-link pattern again
 clause in the proposal about who owes the number and by when — an unanswered
 reading currently has no consequence.
 
+## The page
+
+`deploy/hq/index.html`, styled by `bench.css` (bump its `?v=` when it changes).
+Gauges on the left stay in view while the page scrolls; at 820px and under they
+become a strip across the top. The middle column is Needs you, then one panel
+with a Projects tab and a Leads tab. The right column is the morning brief, new
+leads per week, and "Also on the bench", where each line opens its panel in the
+middle column (mail to sort, the outbox, stage flow and so on).
+
+The gauges read the project list the tracker last pushed: open pitches (stage
+`pipeline`), demos ready (heat 4 or 5 among those pitches), and hours this week
+(activity since Monday, plus time kept in HQ that the tracker hasn't collected).
+A push carries each project's 20 newest entries, so a project with 20 in one
+week turns the hours reading into "at least". The lamp under them reads
+`push.lastAlert` and each device's last success. It means an alert was sent,
+not that the phone made a sound.
+
 ## Test leads
 
 `hq/lib/test-leads.js` decides which leads are tests: a whole word "test" in the
 name or business, or a `+test` email address. Test leads still alert and still
-show in every list with a badge; the dashboard's numbers, and the filters that
-open from those numbers, leave them out. The tick box in the lead's drawer
+keep a badge wherever they show, but they fold away: one line at the end of
+Needs you, a Test filter on the Leads tab, and any search. HQ's numbers leave
+them out. The tick box in the lead's drawer
 overrides the guess either way (stored as a `test` or `not-test` tag). The one
 number that still includes them is Visitors to signed, which comes from the
 `v_funnel` view.

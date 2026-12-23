@@ -27,6 +27,7 @@ export async function pushStatus(db, env) {
   const rows = await db.all('SELECT * FROM push_subscriptions ORDER BY created_at');
   return { configured: pushConfigured(env), publicKey: env.VAPID_PUBLIC_KEY ? String(env.VAPID_PUBLIC_KEY).trim() : null,
            devices: rows.map(deviceRow), lastLeadAlert: await lastLeadAlert(db).catch(() => null),
+           lastAlert: await lastAlert(db).catch(() => null),
            pushover: { configured: pushoverConfigured(env), priority: pushoverPriority(env) } };
 }
 
@@ -130,13 +131,19 @@ export async function alertNewLead(db, env, leadOrId, { fetcher = fetch } = {}) 
   if (pushover.configured && !pushover.sent) console.error('pushover lead alert failed', pushover.error);
   // What happened, kept on the log so Setup can show the last lead alert's
   // outcome: a missed alert should be explainable without reading Worker logs.
+  await recordAlert(db, `lead-result:${lead.id}`, { ...out, pushover }, lead.id);
+  return { ...out, configured: true, pushover };
+}
+
+// One 'alert.result' row per alert (new lead, morning brief, follow-ups), so
+// HQ can say whether alerts are getting out. Never stops the alert itself.
+export async function recordAlert(db, key, { sent, failed, removed, errors, pushover = {} }, leadId = null) {
   await db.run(
     `INSERT INTO events (id, kind, source, source_key, lead_id, occurred_at, payload_json) VALUES (?,?,?,?,?,?,?)
      ON CONFLICT(source, source_key) DO NOTHING`,
-    [newId('ev'), 'alert.result', 'push', `lead-result:${lead.id}`, lead.id, now(),
-     JSON.stringify({ sent: out.sent, failed: out.failed, removed: out.removed, errors: (out.errors || []).slice(0, 3),
+    [newId('ev'), 'alert.result', 'push', key, leadId, now(),
+     JSON.stringify({ sent, failed, removed, errors: (errors || []).slice(0, 3),
        pushover: pushover.configured ? (pushover.sent ? 'sent' : pushover.error || 'failed') : null })]).catch(() => {});
-  return { ...out, configured: true, pushover };
 }
 
 // A Pushover test from Setup. High priority unless PUSHOVER_PRIORITY says
@@ -149,9 +156,21 @@ export async function pushoverTest(env, { fetcher = fetch } = {}) {
 async function lastLeadAlert(db) {
   const r = await db.get(
     `SELECT e.occurred_at, e.payload_json, l.business, l.name FROM events e LEFT JOIN leads l ON l.id = e.lead_id
-     WHERE e.source = 'push' AND e.kind = 'alert.result' ORDER BY e.occurred_at DESC LIMIT 1`);
+     WHERE e.source = 'push' AND e.kind = 'alert.result' AND e.lead_id IS NOT NULL ORDER BY e.occurred_at DESC LIMIT 1`);
   if (!r) return null;
   let p = {}; try { p = JSON.parse(r.payload_json || '{}') || {}; } catch {}
   return { at: r.occurred_at, who: r.business || r.name || null, sent: p.sent || 0, failed: p.failed || 0,
-           removed: p.removed || 0, errors: p.errors || [] };
+           removed: p.removed || 0, errors: p.errors || [], pushover: p.pushover || null };
+}
+
+// The newest alert of any kind. "ok" means at least one channel took it; HQ
+// can't see whether the phone then showed it.
+async function lastAlert(db) {
+  const r = await db.get(
+    "SELECT occurred_at, payload_json FROM events WHERE source = 'push' AND kind = 'alert.result' ORDER BY occurred_at DESC, rowid DESC LIMIT 1");
+  if (!r) return null;
+  let p = {}; try { p = JSON.parse(r.payload_json || '{}') || {}; } catch {}
+  const ok = p.sent > 0 || p.pushover === 'sent';
+  const why = ok ? null : (p.errors || [])[0] || p.pushover || (p.removed ? 'the only subscription had expired' : 'no devices were subscribed then');
+  return { at: r.occurred_at, ok, why };
 }
