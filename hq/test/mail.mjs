@@ -11,6 +11,7 @@ import { startConnect, finishConnect, syncMailbox, syncIfStale, ingest, mailStat
          unassignedThreads, assignThread, dismissThread, restoreThread,
          dismissedThreads } from '../lib/mail-sync.js';
 import { isAutomated } from '../lib/mail-guards.js';
+import { scanMail, readBody, triageGroup } from '../lib/mail-scan.js';
 import { normalize } from '../lib/mail-transport.js';
 
 let pass = 0, fail = 0;
@@ -451,6 +452,84 @@ section('Replying to a thread that is nobody');
   const listed = (await outbox(db))[0];
   eq(listed.business, null, 'the outbox carries no business for it');
   ok(listed.to_email, 'so the board falls back to the address');
+}
+
+section('The scan · what a message asks for');
+{
+  const code = (subject, text = '', headers = {}, files = []) => scanMail({ subject, text, headers, files }).code;
+  eq(code('RFQ'), 'ask', 'the word RFQ');
+  eq(code('need help', 'Do you have 2 x 8063-215 overhauled?'), 'ask', 'a part and a quantity, with no keyword');
+  eq(code('Parts', 'PART\tQTY\tCOND\n8063-215\t2\tOH'), 'ask', 'a table row');
+  eq(code('Parts', 'P/N 3214552'), 'ask', 'an all-digit part, when it is labelled');
+  eq(code('Lunch', 'Friday?\nJo\n612-555-1234'), 'no-sign', 'a phone number is not a part');
+  eq(code('Lunch', 'See you 12/28/2026 or 2026-12-29 at 24/7 Diner'), 'no-sign', 'nor is a date');
+  eq(code('Hi', '', {}, ['image001.png']), 'no-sign', 'nor is a signature logo a parts list');
+  eq(code('Hi', '', {}, ['needs.xlsx']), 'ask', 'a spreadsheet may be');
+  eq(code('RFQ', 'PN 8063-215 qty 2', { 'list-unsubscribe': '<x>' }), 'automated-ask', 'a marketplace RFQ is not folded away');
+  eq(code('Our new pricing', 'Save today', { 'list-unsubscribe': '<x>' }), 'automated', 'a newsletter is');
+  eq(code('Automatic reply: RFQ', 'I am away', { 'auto-submitted': 'auto-replied' }), 'automated', 'and an out-of-office');
+  eq(code('RE: RFQ', 'PN 8063-215 qty 2'), 'reply', 'a reply waits for a look');
+  eq(code('Hello', 'Thanks\n\nOn Tue, Dec 22, 2026 Dan wrote:\n> RFQ 8063-215 qty 2'), 'no-sign', 'quoted text is not read');
+  eq(code('Fwd: parts', '---------- Forwarded message\nFrom: Bo <b@c.example>\n\nqty 2 8063-215'), 'ask', 'unless it was forwarded');
+  const data = (t) => Buffer.from(t).toString('base64url');
+  eq(readBody({ mimeType: 'multipart/mixed', parts: [
+    { mimeType: 'text/html', body: { data: data('<table><tr><td>8063-215</td><td>2</td></tr></table>') } },
+    { mimeType: 'application/pdf', filename: 'list.pdf', body: { attachmentId: 'x' } } ] }).files, ['list.pdf'], 'files are named, not read');
+  eq([triageGroup('no-sign', 'known'), triageGroup('ask', 'ignored'), triageGroup('automated', 'known'), triageGroup(null, null)],
+     ['ask', 'other', 'other', 'check'], 'sender memory moves mail up or down, but never promotes a machine');
+}
+
+section('The scan · through the sync');
+{
+  const body = 'Secret words here. Do you have 2 x 8063-215 overhauled?';
+  const m = message({ id: 's1', threadId: 'ts1', from: 'jo@unknown.example', subject: 'need help', date: days(1) });
+  m.payload.mimeType = 'text/plain';
+  m.payload.body = { data: Buffer.from(body).toString('base64url') };
+  const { db, google } = await connected({ store: { s1: m }, pages: [
+    { historyId: '9700', history: [
+      { messagesAdded: [{ message: { id: 'deleted' } }] },
+      { labelsAdded: [{ message: { id: 's1' }, labelIds: ['Label_7'] }, { message: { id: 'other' }, labelIds: ['STARRED'] }] } ] } ] });
+  const out = await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  eq([out.messages, out.cursor], [1, '9700'], 'a hand-labelled message comes in, and a deleted one does not stop it');
+  ok(!google.calls.some((c) => c.includes('/messages/other')), 'another label being added is ignored');
+  const [thread] = await unassignedThreads(db);
+  eq([thread.group, thread.scan_reason], ['ask', 'Names part 8063-215.'], 'triage says which group and why');
+  ok(!JSON.stringify(await db.all('SELECT * FROM messages')).includes('Secret words'), 'the body is not stored');
+}
+
+section('The scan · sender memory');
+{
+  const store = {}, history = [];
+  for (const n of [1, 2, 3]) {
+    store[`d${n}`] = message({ id: `d${n}`, threadId: `td${n}`, from: 'pitch@vendor.example', subject: 'A quote for you', date: days(n) });
+    history.push({ messagesAdded: [{ message: { id: `d${n}` } }] });
+  }
+  const { db, google } = await connected({ store, pages: [{ historyId: '9800', history }] });
+  await syncMailbox(db, ENV, { fetcher: google.fetcher });
+  await dismissThread(db, 'td1', USER);
+  eq((await unassignedThreads(db)).map((t) => t.group), ['ask', 'ask'], 'one dismissal changes nothing');
+  await dismissThread(db, 'td2', USER);
+  eq((await unassignedThreads(db)).map((t) => [t.group, t.memory]), [['other', 'ignored']], 'two fold the sender away');
+  await assignThread(db, 'td3', 'lead_kettle');
+  await restoreThread(db, 'td2');
+  eq((await unassignedThreads(db)).map((t) => [t.group, t.memory]), [['ask', 'known']], 'filing one brings the sender back');
+}
+
+section('Sync · a burst bigger than the cap is not lost');
+{
+  const store = {}, history = [];
+  for (let i = 1; i <= 5; i++) {
+    store[`b${i}`] = message({ id: `b${i}`, threadId: `tb${i}`, from: `b${i}@unknown.example`, date: days(1) });
+    history.push({ messagesAdded: [{ message: { id: `b${i}` } }] });
+  }
+  const page = () => ({ historyId: '9900', history });
+  const { db, google } = await connected({ store, pages: [page(), page(), page()] });
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    const out = await syncMailbox(db, ENV, { fetcher: google.fetcher, limit: 2 });
+    seen.push([out.messages, out.more, out.cursor]);
+  }
+  eq(seen, [[2, true, '9100'], [2, true, '9100'], [1, false, '9900']], 'the cursor waits until everything has been read');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
