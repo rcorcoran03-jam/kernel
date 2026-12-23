@@ -1146,8 +1146,8 @@ var SAMPLE_BRIEF = {
     if (asked) return;
     asked = true;
     var css = document.createElement("link"), s = document.createElement("script");
-    css.rel = "stylesheet"; css.href = "runner.css?v=20261223y";
-    s.src = "runner.js?v=20261223w";
+    css.rel = "stylesheet"; css.href = "runner.css?v=20261223z";
+    s.src = "runner.js?v=20261223x";
     function fail() { asked = false; css.remove(); s.remove(); choose(0); }
     css.onerror = s.onerror = fail;
     // both files first, so the game never shows unstyled

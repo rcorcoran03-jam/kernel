@@ -179,12 +179,12 @@
 
   /* ---------- the forest ---------- */
   function create(canvas, mark) {
-    var gl;
+    var gl, phone = window.matchMedia("(hover:none) and (pointer:coarse)").matches;
     try { gl = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" }); } catch (e) { return null; }
     gl.outputColorSpace = T.SRGBColorSpace; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.18;
-    gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
+    gl.shadowMap.enabled = true; gl.shadowMap.type = phone ? T.PCFShadowMap : T.PCFSoftShadowMap;
     var still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    var cam = new T.PerspectiveCamera(40, 1, 0.3, 190), scene, act = null, view = null, clock = 0, slow = 0, dpr = Math.min(2, window.devicePixelRatio || 1), W = 1, H = 1;
+    var cam = new T.PerspectiveCamera(40, 1, 0.3, 190), scene, act = null, view = null, clock = 0, slow = 0, dpr = Math.min(phone ? 1.6 : 2, window.devicePixelRatio || 1), half = false, odd = false, W = 1, H = 1;
     var tex = {
       firs: [firTex(1, "#1c382b", "#3a5f45"), firTex(2, "#19322a", "#325743"), firTex(3, "#213f31", "#466b4a")], fern: fernTex(), ripple: ripple(), falls: ripple(true), ground: groundTex(), bark: barkTex(), log: logTex(),
       glow: soft([[0, "rgba(255,240,200,1)"], [0.25, "rgba(255,214,130,0.55)"], [1, "rgba(255,200,100,0)"]]), mist: soft([[0, "rgba(150,185,150,0.5)"], [0.5, "rgba(130,165,135,0.22)"], [1, "rgba(120,150,125,0)"]]),
@@ -489,6 +489,7 @@
       a.streak = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); a.streak.frustumCulled = false; scene.add(a.streak);
       a.hero = axolotl(tex.glow); scene.add(a.hero.root); a.lat = 0; a.yaw = 0; a.pitch = 0;
       a.blob = new T.Mesh(new T.CircleGeometry(0.62, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.32, depthWrite: false })); scene.add(a.blob);
+      warm();
     }
 
     function spray(px, py, color, n, power, up) {
@@ -576,13 +577,31 @@
       var P = a.streak.geometry.attributes.position, C = a.streak.geometry.attributes.color, on = !calm && me.ball && (Math.abs(me.v) > 300 || !me.on), n = a.trail.length;
       a.glint = lerp(a.glint || 0, on ? 1 : 0, ease(8, dt)); a.streak.visible = a.glint > 0.02 && n > 2;
       for (var i = 0; i < 20; i++) { var k = a.trail[Math.min(i, n - 1)] || hero.position, w = i / 19 * 0.42, g = i / 19 * a.glint * 0.6; P.setXYZ(i * 2, k.x, k.y + w, k.z); P.setXYZ(i * 2 + 1, k.x, k.y - w, k.z); C.setXYZ(i * 2, g, g * 0.68, g * 0.2); C.setXYZ(i * 2 + 1, g * 0.7, g * 0.36, g * 0.12); } P.needsUpdate = C.needsUpdate = true;
+      if (half) { odd = !odd; gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = odd; }
       gl.render(scene, cam);
+    }
+    // draw everything once, very small, while the start screen is up: otherwise each new thing on the trail
+    // is sent to the graphics chip the moment it comes into view, and the game stutters there
+    function warm() {
+      var was = [];
+      scene.traverse(function (o) { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+      gl.setPixelRatio(1); gl.setSize(16, 16, false); gl.shadowMap.needsUpdate = true; gl.render(scene, cam);
+      was.forEach(function (w) { w[0].visible = w[1]; w[0].frustumCulled = w[2]; });
+      if (W > 1) resize(W, H);
     }
     function resize(w, h) { W = w; H = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1.25 ? 50 : 40; cam.updateProjectionMatrix(); }
     return {
       load: load, draw: draw, react: react, resize: resize,
-      // called with the real time between frames: when a device can't keep up, give up sharpness first, then shadows
-      pace: function (ms) { slow = lerp(slow, ms > 24 ? 1 : 0, 0.03); if (slow > 0.6) { slow = 0; if (dpr > 1) { dpr = Math.max(1, dpr - 0.5); resize(W, H); } else if (gl.shadowMap.enabled && act) { gl.shadowMap.enabled = false; act.sun.castShadow = false; } else if (dpr > 0.7) { dpr = 0.7; resize(W, H); } } },
+      // called with the real time between frames: when a device can't keep up, give up a little sharpness, then
+      // refresh shadows every other frame, then more sharpness. Shadows go only if it is still very slow
+      pace: function (ms) {
+        slow = lerp(slow, ms > 20 ? 1 : 0, 0.03); if (slow < 0.45) return; slow = 0;
+        if (dpr > 1.3) { dpr = 1.3; resize(W, H); }
+        else if (!half) half = true;
+        else if (dpr > 1) { dpr = 1; resize(W, H); }
+        else if (ms > 40 && gl.shadowMap.enabled && act) { gl.shadowMap.enabled = false; act.sun.castShadow = false; }
+        else if (ms > 40 && dpr > 0.7) { dpr = 0.7; resize(W, H); }
+      },
       destroy: function () { gl.dispose(); if (gl.forceContextLoss) gl.forceContextLoss(); }, info: gl.info
     };
   }

@@ -503,7 +503,7 @@
   }
   var parts = null;
   function forestReady() {
-    if (!parts) parts = (window.THREE ? Promise.resolve() : fetchScript("three.min.js?v=160")).then(function () { return window.KernelForest || fetchScript("forest.js?v=20261223c"); }).catch(function (e) { parts = null; throw e; });
+    if (!parts) parts = (window.THREE ? Promise.resolve() : fetchScript("three.min.js?v=160")).then(function () { return window.KernelForest || fetchScript("forest.js?v=20261223d"); }).catch(function (e) { parts = null; throw e; });
     return parts;
   }
 
@@ -517,7 +517,7 @@
     var over = root.querySelector(".kr-over"), title = root.querySelector(".kr-t"), text = root.querySelector(".kr-p"), pick = root.querySelector(".kr-pick");
     var go = el("go"), pauseBtn = el("pause"), soundBtn = el("sound"), way = root.querySelector(".kr-way"), jumpPad = root.querySelector(".kr-jump"), curlPad = root.querySelector(".kr-curl");
     var still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    var forest = null, level = 0, state = "loading", run, input = {}, last = 0, raf = 0, debt = 0, intro = 1, endT = 0, by = false;
+    var forest = null, level = 0, state = "loading", run, input = {}, last = 0, raf = 0, beat = 0, tap = 0, intro = 1, endT = 0, by = false;
     var seen = { rings: -1, time: "" }, off = [], best = {};
     try { best = JSON.parse(localStorage.getItem("kernel-runner-best3")) || {}; } catch (e) { /* private mode: no best times */ }
     pauseBtn.hidden = true;
@@ -567,7 +567,7 @@
 
     /* ---------- starting, pausing, finishing ---------- */
     function load(i) {
-      level = i; run = createRun(i); debt = 0; step = 0; endT = 0; intro = 1;
+      level = i; run = createRun(i); step = 0; endT = 0; intro = 1;
       forest.load(run, i); hud();
     }
     function show(t, p, label) {
@@ -582,12 +582,12 @@
     function play() {
       if (!forest) return;
       if (state === "home") load(level < COURSES.length - 1 ? level + 1 : 0);
-      state = "play"; input = {}; over.hidden = true; pauseBtn.hidden = false;
+      state = "play"; input = {}; tap = 0; over.hidden = true; pauseBtn.hidden = false;
       stage.focus({ preventScroll: true }); stage.scrollIntoView({ block: "nearest" }); wake();
     }
     function pause() {
       if (state !== "play") return;
-      state = "paused"; input = {}; over.className = "kr-over is-dim";
+      state = "paused"; input = {}; tap = 0; over.className = "kr-over is-dim";
       show("Paused", "The forest will wait.", "Keep running");
     }
     function finish() {
@@ -620,6 +620,9 @@
     function drawMap() {
       var w = map.width, half = w / 2, k = half * 0.8, i;
       if (!w) return;
+      var spot = [w, level, Math.round(run.me.x / 24)].join();
+      if (spot === seen.map) return;   // the dot hasn't moved far enough to see
+      seen.map = spot;
       var before = 0; for (i = 0; i < level; i++) before += LENGTHS[i];
       var here = (before + Math.max(0, Math.min(LENGTHS[level], run.me.x))) / sum * PATH.total;
       mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, w, w); mg.translate(half, half * 0.96); mg.scale(k, k); mg.lineCap = mg.lineJoin = "round";
@@ -662,8 +665,16 @@
       input.right = right; input.left = !right; way.className = "kr-way " + (right ? "is-right" : "is-left");
     }, function () { input.right = input.left = false; way.className = "kr-way"; });
     function key(name, pad) { return [function () { input[name] = true; pad.classList.add("is-on"); }, function () { input[name] = false; pad.classList.remove("is-on"); }]; }
-    var J = key("jump", jumpPad), C = key("down", curlPad);
-    hold(jumpPad, J[0], J[1]); hold(canvas, J[0], J[1]); hold(curlPad, C[0], C[1]);
+    var J = [function () { if (!input.jump) tap = 1; input.jump = true; jumpPad.classList.add("is-on"); },
+      function () { if (tap) tap = 2; else input.jump = false; jumpPad.classList.remove("is-on"); }];   // a tap quicker than one frame still jumps
+    var C = key("down", curlPad);
+    hold(jumpPad, J[0], J[1]); hold(curlPad, C[0], C[1]);
+    // a tap on the picture jumps, but one that only just misses Curl still curls
+    var near = null;
+    hold(canvas, function (e) {
+      if (!near) { var r = curlPad.getBoundingClientRect(); near = r.width && e.clientX > r.left - 70 && e.clientX < r.right + 5 && e.clientY > r.top - 24 ? C : J; }
+      near[0]();
+    }, function () { if (near) near[1](); near = null; });
     on(go, "click", play);
     on(pauseBtn, "click", pause);
     on(soundBtn, "click", function () {
@@ -681,6 +692,8 @@
       if (!forest || !canvas.offsetParent || document.hidden) return;   // put away: the size watcher wakes it again
       var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       if (last && state === "play") forest.pace(now - last);
+      // phones report frame times a little unevenly: follow the average, unless a frame really was late
+      if (dt) dt = beat = beat && Math.abs(dt - beat) < 0.006 ? beat + (dt - beat) * 0.12 : dt; else beat = 0;
       last = now;
       advance(dt);
       // a paused game holds still, and someone who asked for less motion gets a still title too
@@ -689,7 +702,9 @@
     function advance(dt) {
       if (state === "play") {
         intro = Math.max(0, intro - dt * (still.matches ? 100 : 1.1));
-        for (debt += dt; debt >= 1 / 120; debt -= 1 / 120) run.step(input, 1 / 120);
+        // whole steps that fill the frame exactly: a fixed step leaves a remainder, which shows as judder
+        for (var n = Math.ceil(dt * 120 - 0.01), i = 0; i < n; i++) run.step(input, dt / n);
+        if (n && tap) { if (tap > 1) input.jump = false; tap = 0; }
         run.events.forEach(function (e) { if (SOUNDS[e.name]) SOUNDS[e.name](); forest.react(e); }); run.events.length = 0;
         if (run.state === "home") finish();
       } else if (state === "ending" || state === "home") {
@@ -703,7 +718,7 @@
     function fit() {
       var r = canvas.getBoundingClientRect(), m = map.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
       if (!r.width || !forest) return;
-      map.width = map.height = Math.round(m.width * d); forest.resize(r.width, r.height);
+      map.width = map.height = Math.round(m.width * d); seen.map = ""; forest.resize(r.width, r.height);
       if (!raf) { advance(0); wake(); }
     }
     var watch = window.ResizeObserver ? new ResizeObserver(fit) : null;
