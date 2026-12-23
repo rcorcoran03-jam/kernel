@@ -1093,3 +1093,44 @@ var SAMPLE_BRIEF = {
   window.addEventListener("hashchange", fromHash);
   fromHash();
 })();
+
+/* ---------- The second game, "Let it roll": a choice of two inside the same panel; fetched on first use ---------- */
+(function () {
+  var box = document.getElementById("maze"), first = box && box.querySelector(".mz-in"), icon = document.querySelector(".mz-open");
+  if (!first || !icon) return;
+  var room = document.createElement("div"), bar = document.createElement("div"), game = null, asked = false;
+  room.className = "wrap kr-room"; room.hidden = true;
+  bar.className = "mz-pick"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Choose a game");
+  bar.innerHTML = '<button type="button" aria-pressed="true">The labyrinth</button><button type="button" aria-pressed="false">Let it roll</button>';
+  box.insertBefore(bar, box.firstChild); box.appendChild(room);
+  var tabs = bar.children;
+  function load() {
+    if (asked) return;
+    asked = true;
+    var css = document.createElement("link"), s = document.createElement("script");
+    css.rel = "stylesheet"; css.href = "runner.css?v=20261223";
+    s.src = "runner.js?v=20261223";
+    function fail() { asked = false; css.remove(); s.remove(); choose(false); }
+    css.onerror = s.onerror = fail;
+    // both files first, so the game never shows unstyled
+    css.onload = function () { document.head.appendChild(s); };
+    s.onload = function () { game = window.KernelRunner.mount(room); if (!room.hidden && !box.hidden) ready(); };
+    document.head.appendChild(css);
+  }
+  function ready() { var go = room.querySelector("[data-kr=go]"); if (go) go.focus({ preventScroll: true }); }
+  function choose(second) {
+    tabs[0].setAttribute("aria-pressed", String(!second)); tabs[1].setAttribute("aria-pressed", String(second));
+    if (room.hidden === !second) return;
+    if (second) { var p = box.querySelector(".mz-pause"); if (p && !p.hidden) p.click(); }
+    else if (game) game.pause();
+    room.hidden = !second; first.hidden = second;
+    if (second) { load(); ready(); }
+    else box.dispatchEvent(new Event("toggle"));   // the labyrinth measures itself again when it is back
+  }
+  tabs[0].addEventListener("click", function () { choose(false); });
+  tabs[1].addEventListener("click", function () { choose(true); });
+  box.addEventListener("toggle", function () { if (box.hidden && game) game.pause(); });
+  function fromHash() { if (location.hash === "#roll") { if (box.hidden) icon.click(); choose(true); box.scrollIntoView(); } }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();

@@ -1,0 +1,46 @@
+/* Kernel Lab: "Let it roll". Loaded with runner.js, only when the game is opened. */
+.kr{width:100%;color:#EFEADB}
+.kr-stage{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px);border-radius:12px;overflow:hidden;background:#24322B;border:1px solid rgba(210,170,90,0.32)}
+.lab .kr-stage:focus-visible{outline:1px solid rgba(210,170,90,0.6);outline-offset:3px}
+.kr-stage canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
+.kr-hud{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:22px;padding:12px 16px;font-family:'Bitter',serif;font-size:20px;line-height:1.4;font-variant-numeric:tabular-nums;color:#F7F1E8;pointer-events:none}
+.kr-seeds{display:inline-flex;align-items:center;gap:9px;min-width:56px}
+.kr-seeds b{font-weight:400}
+.kr-seeds i{width:11px;height:16px;border-radius:50%;background:#C8695A;transform:rotate(26deg)}
+.kr-hud-r{margin-left:auto;display:flex;gap:4px;z-index:2}
+.kr-hud button{pointer-events:auto;min-height:44px;padding:0 12px;border:0;background:none;font:500 13px/1 'DM Sans',sans-serif;color:#C9D1BC;cursor:pointer}
+.kr-hud button:hover{color:#F7F1E8}
+.kr-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 24px 20px;text-align:center;background:rgba(28,40,34,0.78)}
+.kr-over[hidden],.kr-hud button[hidden]{display:none}
+.kr-t{font-family:'Bitter',serif;font-size:32px;line-height:1.2;color:#F7F1E8}
+.kr-p{max-width:400px;font-size:15.5px;line-height:1.6;color:#D5DBCA;text-wrap:balance;margin-bottom:8px}
+.kr-pick{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;margin-top:10px}
+.kr-pick button{min-height:44px;padding:0 12px;border:0;background:none;font:400 14.5px/1 'DM Sans',sans-serif;color:#C9D1BC;cursor:pointer}
+.kr-pick button:hover{color:#F7F1E8}
+.kr-pick button[aria-pressed=true]{color:#D9B872;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
+.kr-how{margin-top:14px;font-size:14.5px;line-height:1.6;color:#C9D1BC}
+.kr-pad,.kr-touch{display:none}
+.kr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:640px){
+  .kr-stage{aspect-ratio:1/1.08}
+  .kr-hud{padding:6px 6px 6px 14px;gap:16px;font-size:18px}
+  .kr-hud button{padding:0 8px}
+  .kr-t{font-size:27px}
+  .kr-p{font-size:14.5px}
+}
+@media (hover:none) and (pointer:coarse){
+  .kr-keys{display:none}.kr-touch{display:block}
+  .kr-pad{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-top:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .kr-way,.kr-jump{display:flex;align-items:center;justify-content:center;height:84px;border:1px solid rgba(210,170,90,0.4);border-radius:16px;touch-action:none;color:#D9B872;font-size:16px}
+  .kr-way span{flex:1;text-align:center;font-size:26px;line-height:84px;pointer-events:none}
+  .kr-way.is-left span:first-child,.kr-way.is-right span:last-child,.kr-jump.is-on{background:rgba(210,170,90,0.2);border-radius:15px}
+}
+/* a phone on its side: the picture fills the height and the pads sit on top of it */
+@media (hover:none) and (pointer:coarse) and (max-height:480px){
+  .kr{position:relative}
+  .kr-stage{max-height:calc(100dvh - 70px)}
+  .kr-pad{position:absolute;left:10px;right:10px;bottom:10px;grid-template-columns:190px 110px;justify-content:space-between;pointer-events:none}
+  .kr-way,.kr-jump{pointer-events:auto;background:rgba(28,40,34,0.45)}
+  .kr:has(.kr-over:not([hidden])) .kr-pad{display:none}
+  .kr-how{display:none !important}
+}
