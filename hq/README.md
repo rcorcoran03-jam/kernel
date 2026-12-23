@@ -431,6 +431,16 @@ Not built yet: the client-side reading form. It's the brief-link pattern again
 clause in the proposal about who owes the number and by when — an unanswered
 reading currently has no consequence.
 
+## Test leads
+
+`hq/lib/test-leads.js` decides which leads are tests: a whole word "test" in the
+name or business, or a `+test` email address. Test leads still alert and still
+show in every list with a badge; the dashboard's numbers, and the filters that
+open from those numbers, leave them out. The tick box in the lead's drawer
+overrides the guess either way (stored as a `test` or `not-test` tag). The one
+number that still includes them is Visitors to signed, which comes from the
+`v_funnel` view.
+
 ## Push alerts
 
 A new lead (a finished Lab scan, or a new lead from one of the site's forms)
