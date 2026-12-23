@@ -162,7 +162,7 @@
     function steer(x, y, held) {
       var l = Math.hypot(x, y);
       if (!l) { input.held = false; return; }
-      input.x = x / l; input.y = y / l; input.held = held; input.fresh = true;
+      input.x = x / l; input.y = y / l; input.held = held; input.fresh = true; input.coast = false;
       if (me.to !== null) {   // mid-corridor: allow turning straight round
         var h = heading(me.at, me.to);
         if (h.x * input.x + h.y * input.y < -0.6) { var at = me.at; me.at = me.to; me.to = at; me.back = me.at; me.t = 1 - me.t; }
@@ -181,8 +181,9 @@
       if (seeds[me.at]) { delete seeds[me.at]; light = Math.min(lightMax, light + lightMax * 0.22); tell("A seed. The light grows."); }
       if (me.at === 0) { win(); return; }
       if (!input.held) return;
-      // follow a corridor on its own; stop to ask at a fork or a dead end
+      // follow a corridor on its own; at a fork, the held direction picks the way
       var on = exits(m, me.at).filter(function (j) { return j !== came; });
+      if (on.length > 1 && input.coast) return;   // the finger has lifted: wait at the fork
       var j = on.length === 1 ? on[0] : pick(me.at, on);
       if (on.length && j !== null) { me.back = me.at; me.to = j; }
     }
@@ -320,6 +321,7 @@
         var b = canvas.getBoundingClientRect(), p = whereAmI(), u = unit() * b.width / size;
         steer(e.clientX - b.left - b.width / 2 - p.x * u, e.clientY - b.top - b.height / 2 - p.y * u, true);
       }
+      input.coast = true;
       touch = null;
     }
     canvas.addEventListener("pointerup", lift);
