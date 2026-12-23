@@ -1111,9 +1111,9 @@
 .mz-in{display:grid;grid-template-columns:minmax(0,760px) minmax(0,270px);justify-content:center;gap:48px;align-items:center;padding:80px 0 32px}
 .maze>.mz-in{width:calc(100% - 80px)}
 /* the wide mazes take the full width, with the help in one line underneath */
-.maze.is-wide>.mz-in{grid-template-columns:minmax(0,1fr);gap:14px;padding:76px 0 16px;max-width:none}
-.maze.is-wide .mz-stage{max-width:calc((100vh - 152px)*var(--mz-ratio,1))}
-.mz-stage{position:relative;width:100%;max-width:calc((100vh - 112px)*var(--mz-ratio,1));min-width:280px;aspect-ratio:var(--mz-ratio,1);margin:0 auto}
+.maze.is-wide>.mz-in{grid-template-columns:minmax(0,1fr);gap:14px;max-width:none}
+.maze.is-wide .mz-stage{max-width:calc((100vh - 200px)*var(--mz-ratio,1))}
+.mz-stage{position:relative;width:100%;max-width:calc((100vh - 160px)*var(--mz-ratio,1));min-width:280px;aspect-ratio:var(--mz-ratio,1);margin:0 auto}
 .mz-stage canvas{scroll-margin-top:64px;display:block;width:100%;height:100%}
 .lab .mz-stage canvas:focus-visible{outline:1px solid rgba(210,170,90,0.35);outline-offset:8px}
 .mz-stage canvas.is-live{touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
@@ -1140,7 +1140,6 @@
   .is-wide .mz-pause{margin:0}
 }
 @media (hover:none) and (pointer:coarse){.mz-keys,.mz-more{display:none}.mz-touch{display:block}}
-@media (max-width:640px){.mz-stage{aspect-ratio:var(--mz-tall,1) !important}}
 .mz-wander{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86);cursor:pointer}
 .mz-wander input{flex:none;width:17px;height:17px;margin-top:3px;accent-color:var(--brass)}
 .mz-pause{margin-top:24px}
@@ -1152,7 +1151,7 @@
   .mz-in{grid-template-columns:minmax(0,560px);gap:28px;padding:112px 0 32px}
   .mz-in{gap:18px}
   .mz-stage,.maze.is-wide .mz-stage{max-width:none;aspect-ratio:var(--mz-ratio,1)}
-  .maze.is-wide>.mz-in{gap:18px;padding:112px 0 32px}
+  .maze.is-wide>.mz-in{gap:18px}
   .mz-dash{top:62px;left:22px;right:22px;justify-content:flex-end}
   .mz-stats{gap:22px}
   .mz-more{display:none}
@@ -1162,6 +1161,7 @@
   .mz-over-t{font-size:23px}
   .mz-over-p{font-size:14px}
 }
+@media (max-width:640px){.mz-stage,.maze.is-wide .mz-stage{aspect-ratio:var(--mz-tall,1)}}
 
 /* Four games in one panel: the tabs, top left; the second game's room (runner.css has the rest); the client games' rooms */
 .mz-pick{position:absolute;top:12px;left:28px;z-index:3;display:flex;gap:4px}
@@ -1208,3 +1208,9 @@
   .gm-stage{height:calc(100vh - 54px);height:calc(100svh - 54px);min-height:260px;border-width:1px 0;border-radius:0}
   .gm-foot{padding:0 22px}
 }
+
+/* preview only: switch between the labyrinth options */
+.mz-looks{position:fixed;left:28px;bottom:18px;z-index:4;display:flex;flex-direction:column;font-size:14px}
+.mz-looks a{padding:10px 12px;color:var(--sage);text-decoration:none}
+.mz-looks a[aria-current]{color:var(--brass-t);text-decoration:underline;text-underline-offset:6px}
+@media (max-width:860px){.mz-looks{left:10px;bottom:4px;flex-direction:row}}

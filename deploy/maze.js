@@ -174,6 +174,7 @@
     var KEEP_TURN = 1.6;          // how long an early turn is remembered
     var mark = readMark();
 
+    var first = +(/[?&]chamber=(\d)/.exec(location.search) || [])[1] || 1;   // preview only
     var chamber = 1, score = 0, lives = 3, best = 0, state = "idle";
     var m, me, want, seeds, total, eaten, clouds, pale, streak, ready, fallAt, home, time, winAt, last = 0, raf = 0, size = 0, tall = 0, walls = null;
     var look = LOOKS[(/[?&]maze=([abc])/.exec(location.search) || [])[1]] || LOOKS.a;
@@ -200,7 +201,7 @@
       var small = phone.matches, r = small ? 5 : Math.min(4 + chamber, look.most);
       return { radius: r, h: small ? 0 : look.h, v: small ? look.v : 0, arm: small ? 1 : look.arm, tunnel: chamber > 1 };
     }
-    function newGame() { chamber = 1; score = 0; lives = 3; newChamber(); }
+    function newGame() { chamber = first; score = 0; lives = 3; newChamber(); }
     function newChamber() {
       m = buildMaze(form(), Math.random); walls = null;
       seeds = {}; total = 0; eaten = 0; home = false; time = 0; winAt = 0;
@@ -525,6 +526,7 @@
           var d = nest[0], inset = HALF + CURL + (0.5 - d) * 0.6, curl = CURL * d * 2, ends = [];
           [r - d, r + d].forEach(function (w) {
             var from = meets(a, w) + inset, to = (j === N - 1 ? lapOf(f, w) : meets(b, w)) - inset;
+            if (from > to) from = to = (from + to) / 2;
             if (d < 0.5) { g.beginPath(); trace(w, from, to); ink(nest[1], nest[2]); g.stroke(); }
             ends.push([ringAt(f, w, from), ringAt(f, w, to)]);
           });
@@ -544,6 +546,18 @@
         [-1, 1].forEach(function (up) { g.moveTo(way * rim, up * 0.5); g.lineTo(way * far, up * 0.5); });
         if (f.tunnel) { ink(1.6, 0.85); g.stroke(); } else if (look.frame) { ink(1, 0.4); g.stroke(); }
       });
+      // a long middle room gets a pinstripe and a few chevrons pointing home
+      if (f.h || f.v) {
+        g.beginPath(); trace(1.3, 0, lapOf(f, 1.3)); g.closePath(); ink(0.8, 0.4); g.stroke();
+        g.beginPath();
+        [1, -1].forEach(function (way) {
+          for (var k = 0; k < (f.h ? 3 : 2); k++) {
+            var x = way * (1.75 + k * 0.55), w = 0.3 + k * 0.12, pts = [[x + way * w, -w], [x, 0], [x + way * w, w]];
+            pts.forEach(function (p, i) { g[i ? "lineTo" : "moveTo"](f.h ? p[0] : p[1], f.h ? p[1] : p[0]); });
+          }
+        });
+        ink(0.9, 0.4); g.stroke();
+      }
       // sunburst ticks outside the outer wall
       g.beginPath();
       var lapR = lapOf(f, R + 0.5), ticks = Math.round(lapR / 0.42);
@@ -703,6 +717,15 @@
     }
     function run() { if (!raf) raf = requestAnimationFrame(frame); }
 
+    if (/[?&]maze=/.test(location.search)) {   // preview only: switch between the options
+      var bar = document.createElement("div"); bar.className = "mz-looks";
+      Object.keys(LOOKS).forEach(function (k, i) {
+        var to = document.createElement("a"); to.href = "?maze=" + k + "&chamber=" + first + "#maze"; to.textContent = (i + 1) + ". " + LOOKS[k].name;
+        if (LOOKS[k] === look) to.setAttribute("aria-current", "true");
+        bar.appendChild(to);
+      });
+      root.querySelector(".mz-in").appendChild(bar);
+    }
     root.classList.toggle("is-wide", !!look.wide);
     root.style.setProperty("--mz-ratio", look.ratio); root.style.setProperty("--mz-tall", look.tallRatio);
     newGame(); fit(); draw();
