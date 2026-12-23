@@ -30,11 +30,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="lab.css?v=20261223zd">
+<link rel="stylesheet" href="lab.css?v=20261223ze">
 <link rel="stylesheet" href="brief.css?v=20261218">
 <script src="site.js" defer></script>
 <script src="brief-render.js?v=20261218" defer></script>
-<script src="lab.js?v=20261223zd" defer></script>
+<script src="lab.js?v=20261223ze" defer></script>
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -425,6 +425,64 @@
           </div>
         </div>
       </article>
+    </div>
+  </section>
+
+  <!-- ============ BRANDED GAMES: a framed window that opens the game panel at the top of the page ============ -->
+  <section id="play" class="i-band i-band-alt has-echo" aria-labelledby="play-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <div>
+          <p class="eyebrow">Branded games</p>
+          <h2 id="play-title">Let people play your&nbsp;story.</h2>
+        </div>
+        <p>A branded video game is an easy way to introduce the elements of your brand and the story behind it. These examples are fun ways to engage, and they can leave a visitor or a user with a lasting&nbsp;memory.</p>
+      </header>
+      <div class="pl">
+        <div class="pl-tabs" role="tablist" aria-label="Choose a game">
+          <button type="button" role="tab" id="play-tab-rally" aria-controls="play-rally" aria-selected="true"><img src="games/rally/icon.svg" width="24" height="24" alt=""><span>Night Garden Rally</span></button>
+          <button type="button" role="tab" id="play-tab-flight-deck" aria-controls="play-flight-deck" aria-selected="false" tabindex="-1"><img src="games/flight-deck/icon.svg" width="24" height="24" alt=""><span>Flight Deck</span></button>
+          <button type="button" role="tab" id="play-tab-roll" aria-controls="play-roll" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18.4 18.4a9 9 0 1 1 2.4-4.4" stroke-width="2.6"/></svg><span>Let it roll</span></button>
+          <button type="button" role="tab" id="play-tab-maze" aria-controls="play-maze" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 1 6.4-2.6M12 17a5 5 0 1 1 3.6-1.5M12 12v9"/></svg><span>The labyrinth</span></button>
+        </div>
+        <div class="pl-room" role="tabpanel" id="play-rally" aria-labelledby="play-tab-rally">
+          <button type="button" class="pl-shot" data-play="rally" aria-label="Play Night Garden Rally"><img src="assets/games/night-garden-rally.webp" width="1200" height="750" loading="lazy" alt="A kart race at night: the winged cat drives down a mosaic road past Feral banners, patterned trees and a gold crescent moon"><span class="pl-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span></button>
+          <div class="pl-text">
+            <p class="pl-for">For Feral Art Studio + Lunisa Arts</p>
+            <h3>Night Garden Rally</h3>
+            <p>The track runs through one of the studio&rsquo;s paintings, with its winged cat at the wheel. The race lands at Lunisa Arts camp, so one lap introduces both&nbsp;brands.</p>
+            <button type="button" class="btn btn-brass" data-play="rally">Play the game</button>
+          </div>
+        </div>
+        <div class="pl-room" role="tabpanel" id="play-flight-deck" aria-labelledby="play-tab-flight-deck" hidden>
+          <button type="button" class="pl-shot" data-play="flight-deck" aria-label="Play Flight Deck"><img src="assets/games/flight-deck.webp" width="1200" height="750" loading="lazy" alt="A yellow jet flies low over a teal sea toward the sunrise, with mountains and other planes ahead"><span class="pl-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span></button>
+          <div class="pl-text">
+            <p class="pl-for">For an aviation parts team</p>
+            <h3>Flight Deck</h3>
+            <p>A flight from sunrise to orbit in the colors of the back office we built them. It&rsquo;s tucked inside that tool, for a break between&nbsp;quotes.</p>
+            <button type="button" class="btn btn-brass" data-play="flight-deck">Play the game</button>
+          </div>
+        </div>
+        <div class="pl-room" role="tabpanel" id="play-roll" aria-labelledby="play-tab-roll" hidden>
+          <button type="button" class="pl-shot" data-play="roll" aria-label="Play Let it roll"><img src="assets/games/let-it-roll.webp" width="1200" height="750" loading="lazy" alt="A gold axolotl on a forest trail under a timber gate that carries the Kernel Lab name"><span class="pl-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span></button>
+          <div class="pl-text">
+            <p class="pl-for">For Kernel Lab</p>
+            <h3>Let it roll</h3>
+            <p>A gold axolotl runs, jumps and rolls past our trail signs and brass rings. Our labyrinth is the map, and each course goes further&nbsp;in.</p>
+            <button type="button" class="btn btn-brass" data-play="roll">Play the game</button>
+          </div>
+        </div>
+        <div class="pl-room" role="tabpanel" id="play-maze" aria-labelledby="play-tab-maze" hidden>
+          <button type="button" class="pl-shot" data-play="maze" aria-label="Play The labyrinth"><img src="assets/games/the-labyrinth.webp" width="1200" height="750" loading="lazy" alt="A round gold labyrinth in an art deco frame, dotted with seeds, with a pomegranate at the center"><span class="pl-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span></button>
+          <div class="pl-text">
+            <p class="pl-for">For Kernel Lab</p>
+            <h3>The labyrinth</h3>
+            <p>The labyrinth and pomegranate from the top of this page, made playable. Eat every seed, then find your way to the&nbsp;center.</p>
+            <button type="button" class="btn btn-brass" data-play="maze">Play the game</button>
+          </div>
+        </div>
+      </div>
+      <p class="pl-ask"><a class="textlink" href="#inquiry">Ask about a game for your brand <span aria-hidden="true">&rarr;</span></a></p>
     </div>
   </section>
 

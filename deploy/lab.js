@@ -1219,4 +1219,34 @@ var SAMPLE_BRIEF = {
   }
   window.addEventListener("hashchange", fromHash);
   fromHash();
+
+  /* the framed window further down the page: picks a game, and closing it brings you back there */
+  var win = document.querySelector("#play .pl"), back = null;
+  if (!win) return;
+  var picks = [].slice.call(win.querySelectorAll("[role=tab]")), shown = [].slice.call(win.querySelectorAll("[role=tabpanel]"));
+  function pick(i, focus) {
+    picks.forEach(function (t, k) { t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; shown[k].hidden = k !== i; });
+    if (focus) picks[i].focus({ preventScroll: true });
+  }
+  picks.forEach(function (t, i) {
+    t.addEventListener("click", function () { pick(i); });
+    t.addEventListener("keydown", function (e) {
+      var to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: picks.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); pick((to + picks.length) % picks.length, true);
+    });
+  });
+  win.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-play]");
+    if (!b) return;
+    if (box.hidden) icon.click();
+    back = b; choose(["maze", "roll"].concat(CLIENTS.map(function (c) { return c.id; })).indexOf(b.dataset.play));
+    box.scrollIntoView({ behavior: "instant" });
+    tabs[now].focus({ preventScroll: true });
+  });
+  box.addEventListener("toggle", function () {
+    if (!box.hidden || !back) return;
+    var b = back; back = null;
+    setTimeout(function () { win.scrollIntoView({ behavior: "instant", block: "center" }); b.focus({ preventScroll: true }); }, 0);
+  });
 })();
