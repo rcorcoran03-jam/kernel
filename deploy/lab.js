@@ -1063,20 +1063,33 @@ var SAMPLE_BRIEF = {
   if (location.hash) reveal(location.hash.slice(1), true);
 })();
 
-/* ---------- The labyrinth game: fetched the first time its dropdown is opened ---------- */
+/* ---------- The labyrinth game: opens over the hero from the small icon; fetched on first use ---------- */
 (function () {
-  var box = document.getElementById("maze"), asked = false;
-  if (!box) return;
+  var box = document.getElementById("maze"), icon = document.querySelector(".mz-open"), hero = document.getElementById("intro");
+  if (!box || !icon || !hero) return;
+  var close = box.querySelector(".mz-x"), asked = false;
   function load() {
-    if (!box.open || asked) return;
+    if (asked) return;
     asked = true;
     var s = document.createElement("script");
-    s.src = "maze.js?v=20261223";
+    s.src = "maze.js?v=20261223c";
     s.onload = function () { window.KernelMaze.start(box); };
     s.onerror = function () { asked = false; s.remove(); };
     document.head.appendChild(s);
   }
-  box.addEventListener("toggle", load);
-  if (location.hash === "#maze") box.open = true;
-  load();
+  function set(open) {
+    if (open === !box.hidden) return;
+    box.hidden = !open; hero.inert = open;
+    icon.setAttribute("aria-expanded", String(open));
+    box.dispatchEvent(new Event("toggle"));
+    if (open) { load(); box.querySelector(".mz-go").focus({ preventScroll: true }); }
+    else icon.focus({ preventScroll: true });
+  }
+  icon.addEventListener("click", function () { set(true); });
+  close.addEventListener("click", function () { set(false); });
+  // Escape pauses a running game first (maze.js); pressed again, it closes
+  box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) set(false); });
+  function fromHash() { if (location.hash === "#maze") { set(true); box.scrollIntoView(); } }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
 })();

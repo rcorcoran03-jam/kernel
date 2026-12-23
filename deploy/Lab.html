@@ -27,11 +27,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="lab.css?v=20261223m">
+<link rel="stylesheet" href="lab.css?v=20261223p">
 <link rel="stylesheet" href="brief.css?v=20261218">
 <script src="site.js" defer></script>
 <script src="brief-render.js?v=20261218" defer></script>
-<script src="lab.js?v=20261223m" defer></script>
+<script src="lab.js?v=20261223p" defer></script>
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -111,11 +111,13 @@
   <main id="lab" class="lab">
 
   <!-- ============ 1. INTRODUCTION ============ -->
+  <div class="hero-stack">
   <section id="intro" class="g-band intro" aria-labelledby="intro-title">
     <div class="intro-rings" aria-hidden="true"></div>
     <div class="intro-rings ir-ghost ir-ghost-a" aria-hidden="true"></div>
     <div class="intro-rings ir-ghost ir-ghost-b" aria-hidden="true"></div>
     <a class="intro-home" href="/"><span aria-hidden="true">&larr;</span> Kernel Collective</a>
+    <button type="button" class="mz-open" aria-label="Play the labyrinth game" aria-expanded="false" aria-controls="maze" title="Run the labyrinth"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><path d="M28.5 4.1A19 19 0 1 1 21.3 3.0M35.3 26.9A14.2 14.2 0 0 1 8.0 19.5M10.4 13.9A14.2 14.2 0 0 1 35.7 18.3M17.3 13.9A9.4 9.4 0 1 1 18.8 30.8M14.8 28.0A9.4 9.4 0 0 1 14.3 16.6M35.3 26.9L39.9 28.5M8.0 19.5L3.3 18.7M18.8 30.8L17.1 35.3M17.3 13.9L14.9 9.7" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M20.1 18.3 L26 22 L20.1 25.7 Z" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/></svg></button>
     <div class="wrap intro-stage">
       <div class="intro-wave" aria-hidden="true"></div>
       <div class="intro-mark" role="img" aria-label="Kernel Lab"><svg class="lk" xmlns="http://www.w3.org/2000/svg" viewBox="205 158 1360 456" width="1360" height="456" aria-hidden="true" focusable="false">
@@ -190,37 +192,38 @@
     </div>
   </section>
 
-  <!-- ============ 1b. THE LABYRINTH (a small game; maze.js loads when it is opened) ============ -->
-  <details class="maze" id="maze">
-    <summary><span class="wrap mz-sum"><span class="mz-t">Run the labyrinth</span><span class="mz-d">A small game, for when you need a minute.</span><span class="learn-i" aria-hidden="true"></span></span></summary>
+  <!-- The labyrinth game: opens over the hero from the icon, top right. maze.js loads the first time -->
+  <div class="maze" id="maze" role="region" aria-label="The labyrinth, a small game" hidden>
+    <button type="button" class="mz-x" aria-label="Close the game"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><path d="M15 15 L29 29 M29 15 L15 29" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
     <div class="wrap mz-in">
       <div class="mz-stage">
-        <canvas width="560" height="560" tabindex="0" role="application" aria-label="A round labyrinth with a pomegranate at the center. Steer the kernel to the center with the arrow keys. Escape pauses." aria-describedby="mz-how"></canvas>
+        <canvas width="560" height="560" tabindex="0" role="application" aria-label="A round labyrinth full of seeds, with a pomegranate at the center. Steer the kernel with the arrow keys. Escape pauses." aria-describedby="mz-how"></canvas>
         <div class="mz-over">
-          <p class="mz-over-t">Bring the kernel home</p>
-          <p class="mz-over-p">One seed is missing from the pomegranate. Find the way in before the light goes out.</p>
-          <button type="button" class="btn btn-brass mz-go">Start running</button>
+          <p class="mz-over-t">Feed the kernel</p>
+          <p class="mz-over-p">Eat every seed and keep clear of the dark clouds. Then run home to the&nbsp;center.</p>
+          <button type="button" class="btn btn-brass mz-go">Start</button>
         </div>
       </div>
       <div class="mz-side">
         <dl class="mz-stats">
+          <div><dt>Score</dt><dd data-mz="score">0</dd></div>
+          <div><dt>Your best</dt><dd data-mz="best">0</dd></div>
           <div><dt>Chamber</dt><dd data-mz="chamber">1</dd></div>
-          <div><dt>Your best</dt><dd data-mz="best">None yet</dd></div>
         </dl>
-        <p class="mz-k" id="mz-light-k">Light left</p>
-        <div class="mz-light" role="meter" aria-labelledby="mz-light-k" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+        <div class="mz-lives" role="img" aria-label="Lives left: 3"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg></div>
         <ul class="mz-how" id="mz-how">
-          <li class="mz-keys">Hold an arrow key, or W A S D, to run. At a fork, the key you hold picks the way.</li>
-          <li class="mz-touch">Swipe on the maze to run. You stop at each fork to choose.</li>
-          <li>Dashed walls are about to move. There is always a way&nbsp;through.</li>
-          <li>Red seeds bring back some light.</li>
+          <li class="mz-keys">Steer with the arrow keys or W A S D. The kernel runs by itself; you pick the&nbsp;turns.</li>
+          <li class="mz-touch">Swipe to steer. The kernel runs by itself; you pick the&nbsp;turns.</li>
+          <li>Gold seeds turn the clouds pale for a few seconds. Eat them while you&nbsp;can.</li>
+          <li>When every seed is eaten, the center opens. Run&nbsp;home.</li>
         </ul>
-        <label class="mz-wander"><input type="checkbox"> Just wander: no timer, and the walls stay&nbsp;put</label>
+        <label class="mz-wander"><input type="checkbox"> Just wander: no&nbsp;clouds</label>
         <button type="button" class="btn btn-ghost mz-pause" hidden>Pause</button>
         <p class="sr-only mz-say" aria-live="polite"></p>
       </div>
     </div>
-  </details>
+  </div>
+  </div>
 
   <!-- ============ 4. WHAT WE BUILD ============ -->
   <section id="build" class="i-band i-band-alt has-echo" aria-labelledby="build-title">

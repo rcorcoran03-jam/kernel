@@ -1092,19 +1092,23 @@
 .case-links{display:flex;flex-wrap:wrap;gap:8px 18px}
 @media (prefers-reduced-motion:reduce){ #work .m-duo img{transition:none} }
 
-/* The labyrinth: a small game in a dropdown under the hero */
-.maze{scroll-margin-top:58px;background:#28362E;color:#EFEADB;border-top:1px solid rgba(210,170,90,0.14)}
-.maze>summary{list-style:none;cursor:pointer;padding:0 40px}
-.maze>summary::-webkit-details-marker{display:none}
-.maze>summary:focus-visible{outline:2px solid var(--brass);outline-offset:-3px}
-.mz-sum{display:flex !important;align-items:baseline;gap:8px 18px;padding:18px 0}
-.mz-t{font-family:'Bitter',serif;font-size:19px;color:var(--brass-t)}
-.mz-d{flex:1;font-size:14px;line-height:1.6;color:var(--sage)}
-.maze .learn-i{flex:none}
-.maze .learn-i::before,.maze .learn-i::after{background:var(--brass)}
-.maze[open] .learn-i::after{transform:rotate(0)}
-.maze>summary:hover .mz-t{color:#F0C76E}
-.mz-in{display:grid;grid-template-columns:minmax(0,560px) minmax(0,340px);justify-content:center;gap:64px;align-items:center;padding:20px 0 56px}
+/* The labyrinth: a small game that opens over the hero from an icon, top right.
+   Hero and game share one grid cell, so the page only grows if the game needs the room */
+.hero-stack{display:grid;grid-template-columns:minmax(0,1fr)}
+.hero-stack>*{grid-area:1/1;min-width:0}
+.mz-open,.mz-x{position:absolute;top:14px;right:34px;z-index:3;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--brass);cursor:pointer;transition:opacity 300ms ease,color 300ms ease}
+.mz-open{opacity:0.6}
+.mz-x{opacity:0.8}
+.mz-open svg,.mz-x svg{display:block}
+.mz-open[aria-expanded=true]{visibility:hidden}
+.mz-open:hover,.mz-open:focus-visible,.mz-x:hover,.mz-x:focus-visible{opacity:1;color:#F0C76E}
+.maze{position:relative;z-index:2;display:flex;align-items:center;min-height:100vh;min-height:100svh;background:#28362E;color:#EFEADB}
+.maze[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .maze{animation:mz-drop .7s cubic-bezier(.22,.7,.25,1)}
+  @keyframes mz-drop{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0)}}
+}
+.mz-in{display:grid;grid-template-columns:minmax(0,560px) minmax(0,340px);justify-content:center;gap:64px;align-items:center;padding:64px 0 40px}
 .maze>.mz-in{width:calc(100% - 80px)}
 .mz-stage{position:relative;width:100%;max-width:min(560px,calc(100vh - 150px));min-width:280px;aspect-ratio:1;margin:0 auto}
 .mz-stage canvas{scroll-margin-top:64px;display:block;width:100%;height:100%;border-radius:50%}
@@ -1114,12 +1118,13 @@
 .mz-over[hidden]{display:none}
 .mz-over-t{font-family:'Bitter',serif;font-size:27px;line-height:1.2;color:#F7F1E8}
 .mz-over-p{max-width:300px;font-size:15px;line-height:1.6;color:var(--sage);text-wrap:balance;margin-bottom:8px}
-.mz-stats{display:flex;gap:40px;margin-bottom:24px}
-.mz-stats dt,.mz-k{font-size:13px;line-height:1.5;color:var(--sage)}
+.mz-stats{display:flex;gap:36px;margin-bottom:20px}
+.mz-stats dt{font-size:13px;line-height:1.5;color:var(--sage)}
 .mz-stats dd{font-family:'Bitter',serif;font-size:22px;line-height:1.4;color:#F7F1E8}
-.mz-light{height:4px;margin:8px 0 28px;border-radius:4px;background:rgba(210,170,90,0.2);overflow:hidden}
-.mz-light i{display:block;height:100%;background:var(--brass);transform-origin:left}
-.mz-light.is-off{opacity:0.35}
+.mz-lives{display:flex;gap:10px;margin-bottom:26px;color:#F0C76E}
+.mz-lives svg{transition:opacity 400ms ease}
+.mz-lives .is-spent{opacity:0.2}
+.mz-lives.is-off{visibility:hidden}
 .mz-how{list-style:none;display:grid;gap:10px;margin-bottom:24px;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86)}
 .mz-touch{display:none}
 @media (hover:none) and (pointer:coarse){.mz-keys{display:none}.mz-touch{display:block}}
@@ -1128,14 +1133,9 @@
 .mz-pause{margin-top:24px}
 .mz-pause[hidden]{display:inline-block !important;visibility:hidden}
 @media (max-width:860px){
-  .maze>summary{padding:0 22px}
+  .mz-open,.mz-x{top:10px;right:14px}
   .maze>.mz-in{width:calc(100% - 44px)}
-  .mz-in{grid-template-columns:minmax(0,560px);gap:28px;padding:8px 0 44px}
+  .mz-in{grid-template-columns:minmax(0,560px);gap:28px;padding:66px 0 44px}
   .mz-over-t{font-size:23px}
   .mz-over-p{font-size:14px}
-}
-@media (max-width:560px){
-  .mz-sum{display:grid !important;grid-template-columns:minmax(0,1fr) 20px;gap:2px 12px}
-  .mz-d{grid-row:2}
-  .maze .learn-i{grid-column:2;grid-row:1}
 }
