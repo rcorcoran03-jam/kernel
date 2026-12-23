@@ -1108,10 +1108,10 @@
   .maze{animation:mz-drop .7s cubic-bezier(.22,.7,.25,1)}
   @keyframes mz-drop{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0)}}
 }
-.mz-in{display:grid;grid-template-columns:minmax(0,600px) minmax(0,300px);justify-content:center;gap:64px;align-items:center;padding:80px 0 32px}
-.maze>.mz-in{width:calc(100% - 80px)}
-.mz-stage{position:relative;width:100%;max-width:min(600px,calc(100vh - 140px));min-width:280px;aspect-ratio:1;margin:0 auto}
-.mz-stage canvas{scroll-margin-top:64px;display:block;width:100%;height:100%;border-radius:42%}
+.mz-in{display:grid;grid-template-columns:minmax(0,1fr);justify-content:center;gap:14px;align-items:center;padding:80px 0 32px}
+.maze>.mz-in{width:calc(100% - 80px);max-width:none}
+.mz-stage{position:relative;width:100%;max-width:calc((100vh - 200px)*1.72);min-width:280px;aspect-ratio:1.72;margin:0 auto}
+.mz-stage canvas{scroll-margin-top:64px;display:block;width:100%;height:100%}
 .lab .mz-stage canvas:focus-visible{outline:1px solid rgba(210,170,90,0.35);outline-offset:8px}
 .mz-stage canvas.is-live{touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
 .mz-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12%;text-align:center;border-radius:30%;background:radial-gradient(closest-side,rgba(40,54,46,0.96) 52%,rgba(40,54,46,0.72))}
@@ -1130,7 +1130,7 @@
 .mz-lives.is-off{visibility:hidden}
 .mz-how{list-style:none;display:grid;gap:10px;margin-bottom:24px;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86)}
 .mz-touch{display:none}
-@media (hover:none) and (pointer:coarse){.mz-keys,.mz-more{display:none}.mz-touch{display:block}}
+@media (hover:none) and (pointer:coarse){.mz-keys{display:none}.mz-touch{display:block}}
 .mz-wander{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86);cursor:pointer}
 .mz-wander input{flex:none;width:17px;height:17px;margin-top:3px;accent-color:var(--brass)}
 .mz-pause{margin-top:24px}
@@ -1139,16 +1139,22 @@
   .maze{align-items:flex-start}
   .mz-open,.mz-x{top:10px;right:14px}
   .maze>.mz-in{width:calc(100% - 44px)}
-  .mz-in{grid-template-columns:minmax(0,560px);gap:28px;padding:112px 0 32px}
-  .mz-in{gap:18px}
+  .mz-in{gap:18px;padding:112px 0 32px}
+  .mz-stage{max-width:none}
   .mz-dash{top:62px;left:22px;right:22px;justify-content:flex-end}
   .mz-stats{gap:22px}
-  .mz-more{display:none}
   .mz-side{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
   .mz-how{width:100%;margin:0}
   .mz-pause{margin:0}
   .mz-over-t{font-size:23px}
   .mz-over-p{font-size:14px}
+}
+@media (max-width:640px){.mz-stage{aspect-ratio:1}}
+@media (min-width:861px){
+  .mz-side{display:flex;align-items:center;justify-content:center;gap:28px;min-height:44px}
+  .mz-side .mz-wander{flex:none}
+  .mz-how{margin:0;font-size:14px}
+  .mz-pause{margin:0}
 }
 
 /* Four games in one panel: the tabs, top left; the second game's room (runner.css has the rest); the client games' rooms */
@@ -1172,6 +1178,7 @@
 @media (min-width:861px) and (max-width:1160px){
   .mz-dash{top:68px;right:40px}
   .mz-in{padding-top:124px}
+  .mz-stage{max-width:calc((100vh - 252px)*1.72)}
 }
 @media (max-width:860px){
   .mz-pick{top:8px;left:8px;right:62px;gap:0;justify-content:space-between;max-width:440px}
