@@ -1130,13 +1130,14 @@ var SAMPLE_BRIEF = {
       if (!frame) {
         frame = document.createElement("iframe");
         frame.title = c.name + ", a game"; frame.allow = "autoplay; gamepad"; frame.src = c.src;
-        frame.addEventListener("load", tell);
+        frame.addEventListener("load", function () { tell(); edges(); });
+        frame.addEventListener("round", function (e) { c.playing = e.detail; fill(); });
         frame.addEventListener("leave", function () { box.querySelector(".mz-x").click(); });
         stage.appendChild(frame);
       }
       tell();
     };
-    c.tell = tell;
+    c.tell = tell; c.frame = function () { return frame; };
     if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; tell(); }).observe(stage);
     box.appendChild(el); rooms.push(el);
   });
@@ -1145,7 +1146,7 @@ var SAMPLE_BRIEF = {
     if (asked) return;
     asked = true;
     var css = document.createElement("link"), s = document.createElement("script");
-    css.rel = "stylesheet"; css.href = "runner.css?v=20261223w";
+    css.rel = "stylesheet"; css.href = "runner.css?v=20261223x";
     s.src = "runner.js?v=20261223w";
     function fail() { asked = false; css.remove(); s.remove(); choose(0); }
     css.onerror = s.onerror = fail;
@@ -1178,6 +1179,32 @@ var SAMPLE_BRIEF = {
     else CLIENTS[i - 2].show();
   }
   mark();
+
+  /* a phone on its side: the panel takes the whole screen, and the tabs step aside while a round is on */
+  var side = window.matchMedia("(orientation: landscape) and (max-height: 480px) and (pointer: coarse)"), view = document.querySelector("meta[name=viewport]"), plain = view.content, shape = "";
+  function playing() {
+    if (now > 1) return !!CLIENTS[now - 2].playing;
+    var over = rooms[now].querySelector(now ? ".kr-over" : ".mz-over");
+    return !!over && over.hidden;
+  }
+  function edges() {   // how much of each side the camera cutout covers, for the games in frames
+    var s = getComputedStyle(box), l = parseFloat(s.getPropertyValue("scroll-padding-left")) || 0, r = parseFloat(s.getPropertyValue("scroll-padding-right")) || 0;
+    CLIENTS.forEach(function (c) { var f = c.frame(), w = f && f.contentWindow; if (w && w.labEdges) w.labEdges(l, r); });
+  }
+  function fill() {
+    var full = side.matches && !box.hidden, was = shape;
+    shape = full ? playing() ? "round" : "rest" : "";
+    if (shape === was) return;
+    box.classList.toggle("is-full", full); box.classList.toggle("is-round", shape === "round");
+    document.documentElement.classList.toggle("has-game", full);
+    view.content = full ? plain + ", viewport-fit=cover" : plain;
+    if (was && !full && !box.hidden) box.scrollIntoView();
+    edges(); window.dispatchEvent(new Event("resize"));   // the labyrinth measures itself again
+  }
+  new MutationObserver(fill).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+  side.addEventListener("change", fill);
+  window.addEventListener("resize", function () { if (shape) edges(); });
+
   box.addEventListener("toggle", function () {
     if (box.hidden && game) game.pause();
     CLIENTS.forEach(function (c) { c.tell(); });

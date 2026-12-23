@@ -11,7 +11,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10201D">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,500..700,100;1,9..144,500..700,100&family=Pinyon+Script&display=swap">
-<link rel="stylesheet" href="game.css?v=20261223a">
+<link rel="stylesheet" href="game.css?v=20261223b">
 </head>
 <body data-mode="title">
 <canvas id="view" aria-label="Race view"></canvas>
@@ -60,7 +60,7 @@
 <script src="karts.js?v=20261223a"></script>
 <script src="sound.js?v=20261223a"></script>
 <script src="game.js?v=20261223a"></script>
-<script src="../embed.js?v=20261223a"></script>
-<script>LabGame({ home: () => mode === 'title', pause });</script>
+<script src="../embed.js?v=20261223b"></script>
+<script>LabGame({ home: () => mode === 'title', playing: () => mode === 'race', pause });</script>
 </body>
 </html>

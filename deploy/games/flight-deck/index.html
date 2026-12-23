@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#06243a">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="stylesheet" href="arcade.css?v=20261223a" data-arcade>
-<link rel="stylesheet" href="start.css?v=20261223a">
+<link rel="stylesheet" href="start.css?v=20261223b">
 </head>
 <body>
 <main id="start">
@@ -21,12 +21,12 @@
     <p>Fly from sunrise to orbit, and clear the bogeys on the&nbsp;way.</p>
     <button type="button" id="go">Start flying</button>
     <p class="how mouse">Aim with the mouse or arrow keys. Click or hold Space to fire. P&nbsp;pauses.</p>
-    <p class="how finger">Slide your thumb on the pad to aim. You fire while you&nbsp;touch.</p>
+    <p class="how finger">Slide your thumb to aim. You fire while you&nbsp;touch.</p>
   </div>
 </main>
-<script src="../embed.js?v=20261223a"></script>
+<script src="../embed.js?v=20261223b"></script>
 <script type="module">
-import { play } from './arcade.js?v=20261223a';
+import { play } from './arcade.js?v=20261223b';
 const go = document.getElementById('go');
 let flight = null;
 go.addEventListener('click', async () => {
@@ -35,7 +35,7 @@ go.addEventListener('click', async () => {
   flight = await play(null, { landed() { flight = null; go.focus({ preventScroll: true }); } });
   document.querySelector('.arcade-sill').insertAdjacentHTML('beforeend', '<span class="sill-brand"><img src="icon.svg" width="26" height="26" alt="">Flight Deck</span>');
 });
-LabGame({ home: () => !flight, pause() { if (flight?.state?.mode === 'fly') document.querySelector('.arcade [data-do="pause"]').click(); } });
+LabGame({ home: () => !flight, playing: () => /^(fly|falling)$/.test(flight?.state?.mode), pause() { if (flight?.state?.mode === 'fly') document.querySelector('.arcade [data-do="pause"]').click(); } });
 </script>
 </body>
 </html>
