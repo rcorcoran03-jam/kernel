@@ -1146,8 +1146,8 @@ var SAMPLE_BRIEF = {
     if (asked) return;
     asked = true;
     var css = document.createElement("link"), s = document.createElement("script");
-    css.rel = "stylesheet"; css.href = "runner.css?v=20261223x";
-    s.src = "runner.js?v=20261223w";
+    css.rel = "stylesheet"; css.href = "runner.css?v=20261223z";
+    s.src = "runner.js?v=20261223x";
     function fail() { asked = false; css.remove(); s.remove(); choose(0); }
     css.onerror = s.onerror = fail;
     // both files first, so the game never shows unstyled
@@ -1188,6 +1188,8 @@ var SAMPLE_BRIEF = {
     return !!over && over.hidden;
   }
   function edges() {   // how much of each side the camera cutout covers, for the games in frames
+    // Chrome on iPhone keeps the page clear of the cutout itself, yet still reports it: don't step aside twice
+    box.classList.toggle("is-clear", Math.max(screen.width, screen.height) - window.innerWidth > 40);
     var s = getComputedStyle(box), l = parseFloat(s.getPropertyValue("scroll-padding-left")) || 0, r = parseFloat(s.getPropertyValue("scroll-padding-right")) || 0;
     CLIENTS.forEach(function (c) { var f = c.frame(), w = f && f.contentWindow; if (w && w.labEdges) w.labEdges(l, r); });
   }
@@ -1217,4 +1219,20 @@ var SAMPLE_BRIEF = {
   }
   window.addEventListener("hashchange", fromHash);
   fromHash();
+
+  /* a game shown in the client work: its buttons open the panel, and closing it brings you back there */
+  var back = null;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-play]");
+    if (!b) return;
+    if (box.hidden) icon.click();
+    back = b; choose(["maze", "roll"].concat(CLIENTS.map(function (c) { return c.id; })).indexOf(b.dataset.play));
+    box.scrollIntoView({ behavior: "instant" });
+    tabs[now].focus({ preventScroll: true });
+  });
+  box.addEventListener("toggle", function () {
+    if (!box.hidden || !back) return;
+    var b = back; back = null;
+    setTimeout(function () { b.scrollIntoView({ behavior: "instant", block: "center" }); b.focus({ preventScroll: true }); }, 0);
+  });
 })();

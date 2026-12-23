@@ -48,7 +48,7 @@
   .kr-map{width:84px;height:84px;top:50px;right:12px;bottom:auto}
   .kr-t{font-size:26px}
   .kr-over{gap:6px;padding:40px 5% 8px}
-  .kr-pad{position:absolute;left:10px;right:10px;bottom:10px;grid-template-columns:180px 1fr 92px 100px;pointer-events:none}
+  .kr-pad{position:absolute;left:10px;right:10px;bottom:10px;grid-template-columns:minmax(0,240px) minmax(24px,1fr) 120px 120px;pointer-events:none}
   .kr-curl{grid-column:3}
   .kr-way,.kr-btn{pointer-events:auto;height:74px;background:rgba(16,26,21,0.42)}
   .kr-way span{line-height:74px}
@@ -58,8 +58,8 @@
 /* the panel covers the screen (see lab.css): the trail runs edge to edge, controls keep clear of the camera cutout */
 .maze.is-full .kr{height:100%}
 .maze.is-full .kr-stage{height:100%;max-height:none;aspect-ratio:auto;border:0;border-radius:0}
-.maze.is-full .kr-hud{padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
-.maze.is-full .kr-over{padding:8px calc(5% + env(safe-area-inset-right)) 8px calc(5% + env(safe-area-inset-left))}
-.maze.is-full .kr-map{right:calc(14px + env(safe-area-inset-right))}
-.maze.is-full .kr-pad{left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));bottom:14px}
+.maze.is-full .kr-hud{padding-left:calc(16px + var(--cut-l));padding-right:calc(10px + var(--cut-r))}
+.maze.is-full .kr-over{padding:8px calc(5% + var(--cut-r)) 8px calc(5% + var(--cut-l))}
+.maze.is-full .kr-map{right:calc(14px + var(--cut-r))}
+.maze.is-full .kr-pad{left:calc(14px + var(--cut-l));right:calc(14px + var(--cut-r));bottom:14px}
 .maze.is-full .kr:has(.kr-over:not([hidden])) .kr-hud>span:not(.kr-hud-r){visibility:hidden}

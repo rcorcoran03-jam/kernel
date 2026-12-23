@@ -1204,18 +1204,20 @@
   .gm-foot{padding:0 22px}
 }
 /* a phone on its side, any game: the panel covers the screen (lab.js adds the classes). At rest the tabs take one row; during a round they are gone */
-.has-game,.has-game body{overflow:hidden}
+.has-game,.has-game body{overflow:hidden;background:#1B2721}   /* some browsers show this beside the page, round the camera */
+.maze{--cut-l:env(safe-area-inset-left,0px);--cut-r:env(safe-area-inset-right,0px)}
+.maze.is-clear{--cut-l:0px;--cut-r:0px}
 .maze.is-full{position:fixed;inset:0;z-index:1000;display:block;min-height:0;height:100vh;height:100dvh;overflow:hidden;animation:none;overscroll-behavior:none;
-  scroll-padding-left:env(safe-area-inset-left);scroll-padding-right:env(safe-area-inset-right)}
-.maze.is-full .mz-pick{left:calc(8px + env(safe-area-inset-left))}
-.maze.is-full .mz-x{right:calc(10px + env(safe-area-inset-right))}
+  scroll-padding-left:var(--cut-l);scroll-padding-right:var(--cut-r)}
+.maze.is-full .mz-pick{left:calc(8px + var(--cut-l))}
+.maze.is-full .mz-x{right:calc(10px + var(--cut-r))}
 .maze.is-round .mz-pick,.maze.is-round .mz-x{display:none}
 .maze.is-full>.mz-in,.maze.is-full>.kr-room,.maze.is-full>.gm-room{width:100%;height:100%;padding:52px 0 0}
 .maze.is-round>.mz-in,.maze.is-round>.kr-room,.maze.is-round>.gm-room{padding:0}
 .maze.is-full>[hidden]{display:none}
 .maze.is-full .gm-stage{height:100%;min-height:0;max-height:none;border:0}
 .maze.is-full .gm-foot{display:none}
-.maze.is-full>.mz-in:not([hidden]){display:grid;grid-template:minmax(0,1fr)/104px minmax(0,1fr) 104px;gap:0 8px;align-items:center;padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+.maze.is-full>.mz-in:not([hidden]){display:grid;grid-template:minmax(0,1fr)/104px minmax(0,1fr) 104px;gap:0 8px;align-items:center;padding-left:calc(14px + var(--cut-l));padding-right:calc(14px + var(--cut-r))}
 .maze.is-full .mz-dash{position:static;flex-direction:column;align-items:flex-start;gap:12px}
 .maze.is-full .mz-stats{flex-direction:column;gap:6px;text-align:left}
 .maze.is-full .mz-lives{order:0}
@@ -1225,3 +1227,18 @@
 .maze.is-full .mz-wander{max-width:110px;font-size:13px}
 .maze.is-round .mz-wander{display:none}
 .maze.is-full .mz-over{padding:4% 12%;gap:8px}
+
+/* the branded game inside the client card (Lab.html #play, last part of lab.js) */
+.case-game{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px;align-items:start}
+.cg-shot{display:block;padding:0;border:0;background:none;cursor:pointer;border-radius:6px}
+.cg-shot img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 6px 18px rgba(35,48,42,0.16);transition:box-shadow 220ms ease}
+.cg-shot:hover img{box-shadow:0 0 0 2px var(--brass),0 6px 18px rgba(35,48,42,0.16)}
+.cg-play{margin-top:2px;min-height:40px;padding:0;border:0;background:none;font-family:'DM Sans',sans-serif;cursor:pointer}
+@media (max-width:860px){
+  .case-game{grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:0 14px}
+  .case-game>div{display:contents}
+  .cg-shot{grid-row:1/3}
+  .case-game h4{line-height:1.6;margin:2px 0 0 !important}
+  .cg-play{grid-column:2;grid-row:2;justify-self:start;align-self:end;margin:0}
+  .case-game p{grid-column:1/3;margin-top:12px}
+}
