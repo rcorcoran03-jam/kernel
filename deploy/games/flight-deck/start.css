@@ -22,3 +22,7 @@ h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -.0
 html:not(.night) .arcade-sill { --metal: #0a2f4a; --rim: #d9a441; --text: #eaf6ff; }
 .sill-brand { position: relative; display: flex; align-items: center; gap: 10px; color: #eaf6ff; font-weight: 700; }
 .sill-brand img { border-radius: 6px; }
+/* a phone on its side: no sill, so the sky gets the height; controls keep clear of the camera cutout */
+.arcade-bar { padding-left: calc(16px + var(--cut-l, 0px)); padding-right: calc(16px + var(--cut-r, 0px)); }
+.words { padding-left: calc(max(24px, 6vw) + var(--cut-l, 0px)); }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 480px) { .arcade { --sill: 0px; } .arcade .arcade-sill { display: none; } }

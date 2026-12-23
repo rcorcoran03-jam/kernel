@@ -340,7 +340,7 @@ export async function play(from, cockpit = {}) {
     aim = null;
     paintSky();
     announce('Get ready', matchMedia('(pointer: coarse)').matches
-      ? 'Slide your thumb on the pad to aim. You fire while you touch.'
+      ? 'Slide your thumb to aim. You fire while you touch.'
       : 'Aim with the mouse or arrow keys. Click or hold Space to fire.', 3.2);
     $('.arcade-boss').hidden = true;
     card();

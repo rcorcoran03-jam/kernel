@@ -98,3 +98,11 @@ kbd{display:inline-block;font:700 13px/1 "DM Sans",sans-serif;padding:6px 8px;ma
 .camp #hud{color:#3d2f63;text-shadow:0 0 6px #fff3e2,0 0 2px #fff3e2}.camp #call{color:#fff8ee;text-shadow:0 2px 10px #4c3d76}.camp #place{color:#8a1b33}
 #visit{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:0}
 #visit a{color:var(--gold);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+
+/* Kernel Lab panel, phone on its side: keep the controls clear of the camera cutout */
+#hud{left:var(--cut-l,0px);right:var(--cut-r,0px)}
+#title{padding-left:calc(max(24px,6vw) + var(--cut-l,0px))}
+#stick{left:calc(14px + var(--cut-l,0px))}
+#drift{right:calc(16px + var(--cut-r,0px))}#tools{right:calc(14px + var(--cut-r,0px))}
+@media(min-aspect-ratio:1/1){.touch #item{right:calc(136px + var(--cut-r,0px))}}
+@media(max-height:330px){#title #word,#title #lede{display:none}#title #keys2{max-width:410px}}
