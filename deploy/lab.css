@@ -1108,34 +1108,45 @@
   .maze{animation:mz-drop .7s cubic-bezier(.22,.7,.25,1)}
   @keyframes mz-drop{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0)}}
 }
-.mz-in{display:grid;grid-template-columns:minmax(0,560px) minmax(0,340px);justify-content:center;gap:64px;align-items:center;padding:64px 0 40px}
+.mz-in{display:grid;grid-template-columns:minmax(0,600px) minmax(0,300px);justify-content:center;gap:64px;align-items:center;padding:80px 0 32px}
 .maze>.mz-in{width:calc(100% - 80px)}
-.mz-stage{position:relative;width:100%;max-width:min(560px,calc(100vh - 150px));min-width:280px;aspect-ratio:1;margin:0 auto}
-.mz-stage canvas{scroll-margin-top:64px;display:block;width:100%;height:100%;border-radius:50%}
-.lab .mz-stage canvas:focus-visible{outline:1px solid rgba(210,170,90,0.5);outline-offset:4px}
+.mz-stage{position:relative;width:100%;max-width:min(600px,calc(100vh - 140px));min-width:280px;aspect-ratio:1;margin:0 auto}
+.mz-stage canvas{scroll-margin-top:64px;display:block;width:100%;height:100%;border-radius:42%}
+.lab .mz-stage canvas:focus-visible{outline:1px solid rgba(210,170,90,0.35);outline-offset:8px}
 .mz-stage canvas.is-live{touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
-.mz-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12%;text-align:center;border-radius:50%;background:radial-gradient(closest-side,rgba(40,54,46,0.96) 52%,rgba(40,54,46,0.72))}
+.mz-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12%;text-align:center;border-radius:30%;background:radial-gradient(closest-side,rgba(40,54,46,0.96) 52%,rgba(40,54,46,0.72))}
 .mz-over[hidden]{display:none}
 .mz-over-t{font-family:'Bitter',serif;font-size:27px;line-height:1.2;color:#F7F1E8}
 .mz-over-p{max-width:300px;font-size:15px;line-height:1.6;color:var(--sage);text-wrap:balance;margin-bottom:8px}
-.mz-stats{display:flex;gap:36px;margin-bottom:20px}
-.mz-stats dt{font-size:13px;line-height:1.5;color:var(--sage)}
-.mz-stats dd{font-family:'Bitter',serif;font-size:22px;line-height:1.4;color:#F7F1E8}
-.mz-lives{display:flex;gap:10px;margin-bottom:26px;color:#F0C76E}
+/* the score, top right, beside the close button; it leaves with .mz-in, so .mz-in must not hold it in place */
+.lab .mz-in{position:static}
+.mz-dash{position:absolute;top:18px;right:98px;z-index:2;display:flex;align-items:center;gap:28px}
+.mz-stats{display:flex;gap:28px;text-align:right}
+.mz-stats dt{font-size:12px;line-height:1.5;color:var(--sage)}
+.mz-stats dd{font-family:'Bitter',serif;font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums;color:#F7F1E8}
+.mz-lives{display:flex;gap:7px;order:-1;color:#F0C76E}
 .mz-lives svg{transition:opacity 400ms ease}
 .mz-lives .is-spent{opacity:0.2}
 .mz-lives.is-off{visibility:hidden}
 .mz-how{list-style:none;display:grid;gap:10px;margin-bottom:24px;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86)}
 .mz-touch{display:none}
-@media (hover:none) and (pointer:coarse){.mz-keys{display:none}.mz-touch{display:block}}
+@media (hover:none) and (pointer:coarse){.mz-keys,.mz-more{display:none}.mz-touch{display:block}}
 .mz-wander{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86);cursor:pointer}
 .mz-wander input{flex:none;width:17px;height:17px;margin-top:3px;accent-color:var(--brass)}
 .mz-pause{margin-top:24px}
 .mz-pause[hidden]{display:inline-block !important;visibility:hidden}
 @media (max-width:860px){
+  .maze{align-items:flex-start}
   .mz-open,.mz-x{top:10px;right:14px}
   .maze>.mz-in{width:calc(100% - 44px)}
-  .mz-in{grid-template-columns:minmax(0,560px);gap:28px;padding:66px 0 44px}
+  .mz-in{grid-template-columns:minmax(0,560px);gap:28px;padding:112px 0 32px}
+  .mz-in{gap:18px}
+  .mz-dash{top:62px;left:22px;right:22px;justify-content:flex-end}
+  .mz-stats{gap:22px}
+  .mz-more{display:none}
+  .mz-side{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .mz-how{width:100%;margin:0}
+  .mz-pause{margin:0}
   .mz-over-t{font-size:23px}
   .mz-over-p{font-size:14px}
 }

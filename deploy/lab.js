@@ -1072,7 +1072,7 @@ var SAMPLE_BRIEF = {
     if (asked) return;
     asked = true;
     var s = document.createElement("script");
-    s.src = "maze.js?v=20261223d";
+    s.src = "maze.js?v=20261223e";
     s.onload = function () { window.KernelMaze.start(box); };
     s.onerror = function () { asked = false; s.remove(); };
     document.head.appendChild(s);
@@ -1114,7 +1114,7 @@ var SAMPLE_BRIEF = {
     css.onerror = s.onerror = fail;
     // both files first, so the game never shows unstyled
     css.onload = function () { document.head.appendChild(s); };
-    s.onload = function () { game = window.KernelRunner.mount(room); if (!room.hidden && !box.hidden) ready(); };
+    s.onload = function () { game = window.KernelRunner.mount(room); game.ready.then(function () { if (!room.hidden && !box.hidden) ready(); }); };
     document.head.appendChild(css);
   }
   function ready() { var go = room.querySelector("[data-kr=go]"); if (go) go.focus({ preventScroll: true }); }

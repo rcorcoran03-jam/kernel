@@ -12,40 +12,92 @@
 
   /* ---------- the maze ---------- */
 
-  // A square grid trimmed to a circle, so the labyrinth looks round while up, down,
-  // left and right always mean exactly that on screen.
-  // cells: {i, x, y, nb:[ids]}, with 0,0 in the middle. Cell 0 is the center: a room
-  // three cells wide with a gate on each side, shut until openCenter().
+  // Every ring is the same rounded octagon at a different size. This walks its outline
+  // clockwise from the middle of the top edge, for a ring of size 1.
+  var ROUND = 0.55, FLAT = Math.tan(Math.PI / 8) * (1 - ROUND), BEND = ROUND * Math.PI / 4;
+  var FACET = 2 * FLAT + BEND, LAP = 8 * FACET;
+  function outline(u) {
+    u = ((u % LAP) + LAP) % LAP;
+    var n = Math.floor((u + FLAT) / FACET), v = u - n * FACET, turn = n * Math.PI / 4, x, y, a = 0;
+    if (v <= FLAT) { x = v; y = -1; }
+    else { a = (v - FLAT) / ROUND; x = FLAT + ROUND * Math.sin(a); y = -(1 - ROUND) - ROUND * Math.cos(a); }
+    var c = Math.cos(turn), s = Math.sin(turn);
+    return { x: x * c - y * s, y: x * s + y * c, tx: Math.cos(a + turn), ty: Math.sin(a + turn) };   // tx, ty: the way ahead
+  }
+
+  // Rings of corridor round a middle room, like the labyrinth in the hero. The rings
+  // only join or stop on the flat top, right, bottom and left of the maze, so every
+  // choice of turn is a true up, down, left or right on the screen.
+  // cells: {i, r, u, x, y, nb:[ids]}; r is the ring, u the place on its outline.
+  // Cell 0 is the middle room, shut until openCenter().
   function buildMaze(radius, rand) {
-    var cells = [{ i: 0, x: 0, y: 0, nb: [] }], at = {}, x, y;
-    for (y = -radius; y <= radius; y++) for (x = -radius; x <= radius; x++) {
-      if (Math.hypot(x, y) > radius + 0.35 || (Math.abs(x) < 2 && Math.abs(y) < 2)) continue;
-      at[x + "," + y] = cells.length;
-      cells.push({ i: cells.length, x: x, y: y, nb: [] });
+    var cells = [{ i: 0, r: 0, u: 0, x: 0, y: 0, nb: [] }], edges = {}, open = {}, rows = {}, r, side, k;
+    var m = { cells: cells, edges: edges, open: open, radius: radius, gates: [], doors: [], spokes: [], ways: [] };
+    function link(a, b, e) { a.nb.push(b.i); b.nb.push(a.i); e.a = a.i; edges[key(a.i, b.i)] = e; return key(a.i, b.i); }
+    function add(ring, u) {
+      var p = outline(u), c = { i: cells.length, r: ring, u: u, x: p.x * ring, y: p.y * ring, nb: [] };
+      cells.push(c); return c;
     }
-    function link(a, b) { if (a && b) { a.nb.push(b.i); b.nb.push(a.i); } }
-    cells.forEach(function (c) { if (c.i) { link(c, cells[at[(c.x + 1) + "," + c.y]]); link(c, cells[at[c.x + "," + (c.y + 1)]]); } });
-    var gates = ["0,-2", "-2,0", "2,0", "0,2"].map(function (k) { return at[k]; });
-    gates.forEach(function (g) { link(cells[0], cells[g]); });
-    var m = { cells: cells, at: at, gates: gates, open: {}, radius: radius };
-    // carve one connected maze, going straight on more often than not
-    var seen = { 0: true }, stack = [gates[0]], before = {};
-    seen[gates[0]] = true;
-    while (stack.length) {
-      var cur = cells[stack[stack.length - 1]];
-      var next = cur.nb.filter(function (j) { return !seen[j]; });
-      if (!next.length) { stack.pop(); continue; }
-      var j = next[Math.floor(rand() * next.length)], b = before[cur.i];
-      var ahead = b && at[(2 * cur.x - b.x) + "," + (2 * cur.y - b.y)];
-      if (ahead && next.indexOf(ahead) >= 0 && rand() < 0.6) j = ahead;
-      m.open[key(cur.i, j)] = true; seen[j] = true; before[j] = cur; stack.push(j);
+    function along(a, b, du) { return link(a, b, { du: du, len: du * a.r }); }
+    for (r = 2; r <= radius; r++) {
+      var spots = r > 4 ? [-1.5, -0.5, 0.5, 1.5] : [-0.5, 0.5], first = null, prev = null;
+      for (side = 0; side < 4; side++) {
+        var mid = side * 2 * FACET;
+        for (k = 0; k < spots.length; k++) {
+          var c = add(r, mid + spots[k] / r);
+          rows[r + "," + side + "," + spots[k]] = c;
+          if (!first) first = c;
+          else if (spots[k] === 0.5) m.spokes.push({ e: along(prev, c, c.u - prev.u), r: r, side: side });
+          else open[along(prev, c, c.u - prev.u)] = true;
+          prev = c;
+        }
+        // the long curve round to the next side, in even steps
+        var end = (side + 1) * 2 * FACET + spots[0] / r, gap = end - prev.u, steps = Math.round(gap * r);
+        for (k = 1; k < steps; k++) { var n = add(r, prev.u + gap / steps); open[along(prev, n, gap / steps)] = true; prev = n; }
+      }
+      open[along(prev, first, first.u + LAP - prev.u)] = true;
     }
-    // then open every dead end, and a few walls more, so there is always a way out
-    function shut(c) { return c.nb.filter(function (j) { return j !== 0 && !m.open[key(c.i, j)]; }); }
-    shuffle(cells.slice(1), rand).forEach(function (c, n) {
-      var walls = shut(c);
-      if (walls.length && (exits(m, c.i).length < 2 || n < cells.length * 0.08)) m.open[key(c.i, walls[Math.floor(rand() * walls.length)])] = true;
+    // possible ways between one ring and the next
+    for (r = 2; r < radius; r++) for (side = 0; side < 4; side++) [-1.5, -0.5, 0.5, 1.5].forEach(function (at) {
+      var a = rows[r + "," + side + "," + at], b = rows[(r + 1) + "," + side + "," + at];
+      if (a && b) m.ways.push({ e: link(a, b, { len: 1 }), r: r, side: side, at: at });
     });
+    for (side = 0; side < 4; side++) {
+      m.gates.push(rows["2," + side + ",-0.5"]);
+      [-0.5, 0.5].forEach(function (at) { m.doors.push({ e: link(cells[0], rows["2," + side + "," + at], { len: 2 }), side: side, at: at }); });
+    }
+    m.gates = [m.gates[0].i, m.gates[3].i, m.gates[1].i, m.gates[2].i];
+    m.start = rows[radius + ",2,-0.5"].i;
+
+    // on each side most rings pair up in hairpin turns, back to back against a post,
+    // and the rest run straight on past
+    function post(ring, on) { return m.spokes.some(function (o) { return o.r === ring && o.side === on && !open[o.e]; }); }
+    for (side = 0; side < 4; side++) for (r = 2; r <= radius; r++) {
+      if (r < radius && rand() < 0.72) {
+        m.ways.forEach(function (o) { if (o.r === r && o.side === side && Math.abs(o.at) === 0.5) open[o.e] = true; });
+        r++;
+      } else m.spokes.forEach(function (o) { if (o.r === r && o.side === side) open[o.e] = true; });
+    }
+    // two ways side by side, with no post between, would leave a hole in the wall: a last resort
+    function crowded(w) {
+      return w.at !== undefined && m.ways.some(function (o) {
+        return open[o.e] && o.r === w.r && o.side === w.side && Math.abs(o.at - w.at) === 1 && !(o.at === -w.at && (post(w.r, w.side) || post(w.r + 1, w.side)));
+      });
+    }
+    // join everything up, then make sure nothing is a dead end, then add a few more ways
+    var options = shuffle(m.ways.slice(), rand).concat(shuffle(m.spokes.slice(), rand)), root = {};
+    function find(i) { while (root[i] !== undefined) i = root[i]; return i; }
+    Object.keys(open).forEach(function (e) { var q = e.split("-"), a = find(q[0]), b = find(q[1]); if (a !== b) root[a] = b; });
+    function join(o) { var q = o.e.split("-"), a = find(q[0]), b = find(q[1]); if (a === b) return; root[a] = b; open[o.e] = true; }
+    options.forEach(function (o) { if (!crowded(o)) join(o); });
+    options.forEach(join);
+    cells.forEach(function (c) {
+      if (!c.i || exits(m, c.i).length > 1) return;
+      var mine = options.filter(function (o) { return !open[o.e] && o.e.split("-").indexOf(String(c.i)) >= 0; });
+      open[(mine.filter(function (o) { return !crowded(o); })[0] || mine[0]).e] = true;
+    });
+    var extra = Math.round(m.ways.length * 0.12);
+    options.forEach(function (o) { if (extra > 0 && !open[o.e] && !crowded(o)) { open[o.e] = true; extra--; } });
     return m;
   }
   function openCenter(m) { m.cells[0].nb.forEach(function (j) { m.open[key(0, j)] = true; }); }
@@ -57,8 +109,7 @@
   }
   function exits(m, i) { return m.cells[i].nb.filter(function (j) { return m.open[key(i, j)]; }); }
 
-  // corridor length between two neighbors, in cells
-  function span(m, a, b) { return a === 0 || b === 0 ? 2 : 1; }
+  function span(m, a, b) { return m.edges[key(a, b)].len; }   // corridor length between two neighbors
   // walking distance from every cell to one cell
   function distances(m, to) {
     var d = m.cells.map(function () { return Infinity; }), queue = [to];
@@ -83,8 +134,9 @@
     var elLives = root.querySelector(".mz-lives"), say = root.querySelector(".mz-say");
     var still = window.matchMedia("(prefers-reduced-motion: reduce)");
     var phone = window.matchMedia("(max-width: 640px)");
-    var SPEED = 4.6;              // the kernel, in cells a second
+    var SPEED = 4.6;              // the kernel, in corridor widths a second
     var PALE = 7, READY = 1.3, FALL = 1.1;   // seconds
+    var KEEP_TURN = 1.6;          // how long an early turn is remembered
     var mark = readMark();
 
     var chamber = 1, score = 0, lives = 3, best = 0, state = "idle";
@@ -114,7 +166,7 @@
       m.cells.forEach(function (c) { if (c.i) { seeds[c.i] = 1; total++; } });
       // four gold seeds, one to a quarter, away from the center
       for (var q = 0; q < 4; q++) {
-        var spots = m.cells.filter(function (c) { return Math.hypot(c.x, c.y) > m.radius - 1.4 && c.x * (q % 2 ? 1 : -1) > 0 && c.y * (q > 1 ? 1 : -1) > 0; });
+        var spots = m.cells.filter(function (c) { return c.r >= m.radius - 1 && c.x * (q % 2 ? 1 : -1) > 0 && c.y * (q > 1 ? 1 : -1) > 0; });
         seeds[spots[Math.floor(Math.random() * spots.length)].i] = 2;
       }
       takePlaces();
@@ -123,7 +175,7 @@
     }
     // everyone back to the start: a new chamber, or a life lost
     function takePlaces() {
-      me = { at: m.at["0," + m.radius], to: null, back: null, t: 0, face: { x: 1, y: 0 }, off: false };
+      me = { waiting: true, at: m.start, to: null, back: null, t: 0, face: { x: 1, y: 0 }, off: false };
       want = null; pale = 0; streak = 0; ready = READY; fallAt = 0;
       var count = chamber === 1 ? 2 : chamber < 4 ? 3 : 4;
       clouds = [];
@@ -134,19 +186,25 @@
     /* ---------- moving, shared by the kernel and the clouds ---------- */
 
     function pos(i) { return m.cells[i]; }
-    function heading(a, b) {
-      var A = pos(a), B = pos(b), x = B.x - A.x, y = B.y - A.y, l = Math.hypot(x, y) || 1;
-      return { x: x / l, y: y / l };
+    // which way the corridor runs on screen, part of the way (t) from cell a to cell b
+    function along(a, b, t) {
+      var e = m.edges[key(a, b)], A = m.cells[a], B = m.cells[b], way = e.a === a ? 1 : -1;
+      if (e.du) { var p = outline(A.u + e.du * way * t); return { x: p.tx * way, y: p.ty * way }; }
+      // between rings it is straight up, down, left or right
+      var x = B.x - A.x, y = B.y - A.y;
+      return Math.abs(x) > Math.abs(y) ? { x: x > 0 ? 1 : -1, y: 0 } : { x: 0, y: y > 0 ? 1 : -1 };
     }
-    // the open way out of a cell in one screen direction, if there is one
-    function wayOut(from, dir) {
-      var found = exits(m, from).filter(function (j) { var h = heading(from, j); return h.x * dir.x + h.y * dir.y > 0.9; });
-      return found.length ? found[0] : null;
+    // the open way that best fits a screen direction, if one fits at least this well
+    function wayOut(from, list, dir, fit) {
+      var found = null;
+      list.forEach(function (j) { var h = along(from, j, 0), dot = h.x * dir.x + h.y * dir.y; if (dot > fit) { fit = dot; found = j; } });
+      return found;
     }
     function where(o) {
       var A = pos(o.at);
       if (o.to === null) return A;
-      var B = pos(o.to);
+      var e = m.edges[key(o.at, o.to)], B = pos(o.to);
+      if (e.du) { var p = outline(A.u + e.du * (e.a === o.at ? 1 : -1) * o.t); return { x: p.x * A.r, y: p.y * A.r }; }
       return { x: A.x + (B.x - A.x) * o.t, y: A.y + (B.y - A.y) * o.t };
     }
     function turnBack(o) { var at = o.at; o.at = o.to; o.to = at; o.back = o.at; o.t = 1 - o.t; }
@@ -172,20 +230,38 @@
     function steer(x, y, held) {
       if (!x && !y) return;
       want = Math.abs(x) > Math.abs(y) ? { x: x > 0 ? 1 : -1, y: 0, held: held } : { x: 0, y: y > 0 ? 1 : -1, held: held };
-      me.off = true;
-      if (me.to !== null) {   // between cells: turn straight round if asked
-        var h = heading(me.at, me.to);
-        if (h.x * want.x + h.y * want.y < -0.9) { turnBack(me); me.face = { x: want.x, y: want.y }; if (!held) want = null; }
+      want.at = time; me.off = true;
+      if (me.to) {   // not at rest, and not already stepping into the center (cell 0)
+        // part way along a corridor: turn round if that is what the direction means here,
+        // unless it is also the next turning, just ahead
+        var h = along(me.at, me.to, me.t);
+        if (h.x * want.x + h.y * want.y < -0.5 && !turningAhead()) {
+          turnBack(me); h = along(me.at, me.to, me.t); me.face = h;
+          if (!held) want = null;
+        }
       }
     }
-    // the direction you asked for is taken at the first opening; until then it
-    // carries straight on, and it stops at a wall
+    function turningAhead() {
+      var from = me.at, to = me.to, left = (1 - me.t) * span(m, from, to);
+      while (left < 1.3) {
+        var on = exits(m, to).filter(function (j) { return j !== from; });
+        if (on.length !== 1) return wayOut(to, on, want, 0.9) !== null;
+        from = to; to = on[0]; left += span(m, from, to);
+      }
+      return false;
+    }
+    // the direction you asked for is taken at the first opening. Until then it follows
+    // the corridor round, and it waits where the way splits and nothing lies straight on
     function nextForMe() {
       if (!me.off) return null;
-      var j = want ? wayOut(me.at, want) : null;
-      if (j !== null) { if (!want.held) want = null; }
-      else j = wayOut(me.at, me.face);
-      if (j !== null) me.face = heading(me.at, j);
+      if (want && !want.held && time - want.at > KEEP_TURN) want = null;
+      var all = exits(m, me.at), moving = me.back !== null && !me.waiting, j = null;
+      var on = moving ? all.filter(function (q) { return q !== me.back; }) : all;
+      if (moving) { var b = along(me.at, me.back, 0); me.face = { x: -b.x, y: -b.y }; }
+      if (want) j = wayOut(me.at, on, want, moving ? 0.8 : 0.35);
+      if (j !== null) { if (!want.held && (on.length > 1 || !moving)) want = null; }
+      else if (moving) j = on.length === 1 ? on[0] : wayOut(me.at, on, me.face, 0.8);
+      me.waiting = j === null;
       return j;
     }
     function eat() {
@@ -229,7 +305,7 @@
           return;
         }
         if (c.wait > 0) c.wait -= dt;
-        else move(c, dt * SPEED * (pale > 0 ? 0.5 : Math.min(0.94, 0.68 + chamber * 0.045)), nextForCloud);
+        else move(c, dt * SPEED * (pale > 0 ? 0.5 : Math.min(0.92, 0.6 + chamber * 0.04)), nextForCloud);
         var q = where(c);
         if (Math.hypot(q.x - p.x, q.y - p.y) > 0.6) return;
         if (pale > 0) { streak++; score += 100 * Math.pow(2, streak); c.gone = 4; paintSide(); }
@@ -360,25 +436,58 @@
       size = w; canvas.width = canvas.height = Math.round(w * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    function unit() { return (size / 2 - 5) / (m.radius + 0.95); }   // pixels in one cell
+    function unit() { return (size / 2 - 3) / (m.radius + 0.56); }   // pixels in one corridor width
     function oval(x, y, rx, ry, a) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, a, 0, TAU); ctx.fill(); }
 
     function drawWalls(u) {
-      ctx.lineCap = "round"; ctx.strokeStyle = "#D2AA5A"; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.72;
+      ctx.lineCap = "round"; ctx.strokeStyle = "#D2AA5A"; ctx.lineJoin = "round"; ctx.lineWidth = u > 30 ? 2 : 1.6; ctx.globalAlpha = 0.78;
       ctx.beginPath();
-      m.cells.forEach(function (c) {
-        if (!c.i) return;
-        [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d, side) {
-          var j = m.at[(c.x + d[0]) + "," + (c.y + d[1])];
-          if (j === undefined && m.gates.indexOf(c.i) >= 0 && c.x * d[0] + c.y * d[1] < 0) j = 0;
-          if (j !== undefined && m.open[key(c.i, j)]) return;
-          if (j && side > 1) return;   // a shared wall is drawn once
-          var x = (c.x + d[0] / 2) * u, y = (c.y + d[1] / 2) * u, ex = d[1] / 2 * u, ey = d[0] / 2 * u;
-          ctx.moveTo(x - ex, y - ey); ctx.lineTo(x + ex, y + ey);
+      // walls between the rings, with a gap at each open way and hairpin ends like the hero's
+      var gaps = {}, posts = {}, curl = 0.42;
+      function gap(w, side, at) { (gaps[w] = gaps[w] || []).push({ side: side, at: at }); }
+      m.ways.forEach(function (o) { if (m.open[o.e]) gap(o.r + 0.5, o.side, o.at); });
+      m.doors.forEach(function (o) { if (m.open[o.e]) gap(1.5, o.side, o.at); });
+      m.spokes.forEach(function (o) { posts[o.r + "," + o.side] = !m.open[o.e]; });
+      function shut(w, side, at) { return !(gaps[w] || []).some(function (g) { return g.side === side && g.at === at; }); }
+      function spot(side, x, y) {   // x to the right, y outward, seen from one side of the maze
+        var c = [1, 0, -1, 0][side], s = [0, 1, 0, -1][side];
+        return [(x * c + y * s) * u, (x * s - y * c) * u];
+      }
+      function trace(w, from, to) {
+        var steps = Math.max(2, Math.ceil((to - from) * w * 5));
+        for (var i = 0; i <= steps; i++) { var p = outline(from + (to - from) * i / steps); ctx[i ? "lineTo" : "moveTo"](p.x * w * u, p.y * w * u); }
+      }
+      for (var ring = 1; ring <= m.radius; ring++) {
+        var w = ring + 0.5, cuts = [];
+        (gaps[w] || []).forEach(function (g) { var c = g.side * 2 * FACET + g.at / w; cuts.push([c - 0.5 / w, c + 0.5 / w]); });
+        for (var side = 0; side < 4; side++) {
+          // where a post meets a wall, the corner is drawn as a curve on each side
+          var inner = posts[ring + "," + side], outer = posts[(ring + 1) + "," + side], c0 = side * 2 * FACET;
+          [-1, 1].forEach(function (hand) {
+            if (!(inner || outer) || !shut(w, side, hand / 2)) return;
+            cuts.push(hand > 0 ? [c0, c0 + curl / w] : [c0 - curl / w, c0]);
+            [inner && -1, outer && 1].forEach(function (up) {
+              if (!up) return;
+              var a = spot(side, hand * curl, w), b = spot(side, 0, w), c = spot(side, 0, w + up * curl);
+              ctx.moveTo(a[0], a[1]); ctx.arcTo(b[0], b[1], c[0], c[1], curl * u); ctx.lineTo(c[0], c[1]);
+              posts[up > 0 ? (ring + 1) + "," + side + ",in" : ring + "," + side + ",out"] = true;
+            });
+          });
+        }
+        if (!cuts.length) { trace(w, 0, LAP); continue; }
+        cuts.sort(function (p, q) { return p[0] - q[0]; });
+        cuts.forEach(function (c, i) {
+          var next = i + 1 < cuts.length ? cuts[i + 1][0] : cuts[0][0] + LAP;
+          if (next - c[1] > 1e-6) trace(w, c[1], next);
         });
+      }
+      m.spokes.forEach(function (o) {
+        var id = o.r + "," + o.side;
+        if (!posts[id]) return;
+        var a = spot(o.side, 0, o.r - 0.5 + (posts[id + ",in"] ? curl : 0)), b = spot(o.side, 0, o.r + 0.5 - (posts[id + ",out"] ? curl : 0));
+        ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
       });
-      var R = (m.radius + 0.95) * u;
-      ctx.moveTo(R, 0); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+      ctx.stroke();
     }
 
     // the logo's pomegranate: its seeds fill in as the maze empties
@@ -444,12 +553,12 @@
         var c = pos(i), gold = seeds[i] === 2;
         var swell = gold && !still.matches ? 1 + 0.12 * Math.sin(time * 3) : 1;
         ctx.globalAlpha = 1; ctx.fillStyle = gold ? "#F0C76E" : "#D9826F";
-        oval(c.x * u, c.y * u, u * (gold ? 0.17 : 0.075) * swell, u * (gold ? 0.26 : 0.12) * swell, 0.35);
+        oval(c.x * u, c.y * u, u * (gold ? 0.17 : 0.075) * swell, u * (gold ? 0.26 : 0.12) * swell, c.x || c.y ? Math.atan2(c.y, c.x) + Math.PI / 2 : 0);
       });
       if (won && !still.matches) {   // one slow ring when the kernel gets home, like the hero
         var q = Math.min(1, (time - winAt) / 1.9);
         ctx.globalAlpha = 0.5 * (1 - q); ctx.strokeStyle = "#F0C76E"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(0, 0, (1 - Math.pow(1 - q, 2)) * (m.radius + 0.95) * u, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, (1 - Math.pow(1 - q, 2)) * (m.radius + 0.5) * u, 0, TAU); ctx.stroke();
       }
       if (!won) {
         drawKernel(u);

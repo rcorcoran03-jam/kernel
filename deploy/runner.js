@@ -627,7 +627,6 @@
         forest = window.KernelForest.create(canvas, readMark());
         if (!forest) { state = "failed"; text.textContent = "This game needs 3D graphics, which this browser has turned off. Try another browser or device."; pick.hidden = true; return; }
         load(0); fit(); idle();
-        if (root.offsetParent && (!document.activeElement || document.activeElement === document.body)) go.focus({ preventScroll: true });
       }, function () { state = "failed"; text.textContent = "The forest didn't load. Check your connection, then close this and open it again."; });
     }
     var ready = begin();

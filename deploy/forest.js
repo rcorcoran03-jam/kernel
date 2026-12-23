@@ -212,7 +212,7 @@
       shaft: new T.MeshBasicMaterial({ map: tex.shaft, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }),
       mist: new T.SpriteMaterial({ map: tex.mist, transparent: true, opacity: 0.55, depthWrite: false, fog: false }),
       glow: new T.SpriteMaterial({ map: tex.glow, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false }),
-      badge: new T.MeshBasicMaterial({ map: badge, transparent: true, alphaTest: 0.2, side: T.DoubleSide }),
+      badge: new T.MeshBasicMaterial({ map: badge, toneMapped: false, transparent: true, alphaTest: 0.2, side: T.DoubleSide }),
       word: new T.MeshBasicMaterial({ map: word, transparent: true, side: T.DoubleSide }),
       sign: new T.MeshStandardMaterial({ color: 0x24382d, roughness: 0.6 }),
       leaf: new T.MeshStandardMaterial({ color: 0x9DBB72, roughness: 0.5, side: T.DoubleSide }),
@@ -357,7 +357,7 @@
       function gate(u, final) {
         var gt = new T.Group(), y = land(u, 0);
         if (final) {
-          var disc = new T.Mesh(new T.PlaneGeometry(4.6, 4.6), mats.badge); disc.position.y = 4.1; gt.add(disc); stand(gt, u, y, 1.9); lamp(u, y + 4.1, 1.5, 15);
+          var disc = new T.Mesh(new T.PlaneGeometry(4.6, 4.6), mats.badge); disc.position.y = 4.1; gt.add(disc); stand(gt, u, y, 1.9); lamp(u, y + 4.1, 2.8, 17);
           for (i = 1; i < 5; i++) { var h = new T.Mesh(new T.TorusGeometry(2.3 + i * 0.62, 0.075, 8, 64, TAU - 0.5), mats.brass); h.position.y = 4.1; h.rotation.z = i * 1.7; gt.add(h); a.halo = gt; }
           return;
         }
@@ -373,7 +373,7 @@
 
       /* things that move or can be picked up */
       a.ringMesh = new T.InstancedMesh(ringGeo, mats.brass, c.rings.length); a.ringMesh.frustumCulled = false; scene.add(a.ringMesh);
-      c.rings.forEach(function (o) { var u = o.x / PX, l = 0; for (var i = 0; i < c.loops.length; i++) { var q = c.loops[i]; if (Math.abs(o.x - q.x) < q.r && o.y < q.y + q.r - 10 && o.y > q.y - q.r) l = Math.sin(0); } a.rings.push({ o: o, u: u, h: -o.y / PX + 0.12, l: l }); });
+      c.rings.forEach(function (o) { var u = o.x / PX; a.rings.push({ o: o, u: u, h: -o.y / PX + 0.12 }); });
       c.checks.forEach(function (o) {
         var m = new T.Group(), p = new T.Mesh(new T.CylinderGeometry(0.07, 0.1, 2.5, 8).translate(0, 1.25, 0), mats.wood), hoop = new T.Mesh(new T.TorusGeometry(0.42, 0.05, 8, 30, TAU - 0.6), mats.brass), core = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), new T.MeshStandardMaterial({ color: 0x55634f, emissive: 0xFFB84A, emissiveIntensity: 0 }));
         hoop.position.y = core.position.y = 2.85; m.add(p, hoop, core); p.castShadow = true; stand(m, o.x / PX, -o.y / PX, 1.95); var gw = lamp(o.x / PX, -o.y / PX + 2.85, 1.7, 0.01); a.checks.push({ o: o, hoop: hoop, core: core, glow: gw, t: 0 });
