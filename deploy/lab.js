@@ -1094,43 +1094,100 @@ var SAMPLE_BRIEF = {
   fromHash();
 })();
 
-/* ---------- The second game, "Let it roll": a choice of two inside the same panel; fetched on first use ---------- */
+/* ---------- Four games in one panel: tabs above the labyrinth, "Let it roll", and two games we built for clients.
+   Each is fetched the first time its tab is picked. The client games live in games/, one page each, in a frame ---------- */
 (function () {
   var box = document.getElementById("maze"), first = box && box.querySelector(".mz-in"), icon = document.querySelector(".mz-open");
   if (!first || !icon) return;
-  var room = document.createElement("div"), bar = document.createElement("div"), game = null, asked = false;
+  var LINE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">';
+  var CLIENTS = [
+    { id: "flight-deck", name: "Flight Deck", src: "games/flight-deck/",
+      note: "Flight Deck is the back office we built for an aviation parts team. This game is tucked inside it, for a break between&nbsp;quotes." },
+    { id: "rally", name: "Night Garden Rally", src: "games/rally/",
+      note: 'We made this race for <a href="https://lunisaarts.com/feral" target="_blank" rel="noopener">Feral Art Studio<span class="sr-only"> (opens in a new tab)</span></a> and <a href="https://lunisaarts.com" target="_blank" rel="noopener">Lunisa Arts<span class="sr-only"> (opens in a new tab)</span></a>. The track runs through the Feral painting and lands at&nbsp;camp.' }
+  ];
+  var room = document.createElement("div"), bar = document.createElement("div"), game = null, asked = false, now = 0;
   room.className = "wrap kr-room"; room.hidden = true;
-  bar.className = "mz-pick"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Choose a game");
-  bar.innerHTML = '<button type="button" aria-pressed="true">The labyrinth</button><button type="button" aria-pressed="false">Let it roll</button>';
+  bar.className = "mz-pick"; bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "Choose a game");
+  function pic(c) { return '<img src="' + c.src + 'icon.svg" width="24" height="24" alt="">'; }
+  bar.innerHTML = '<button type="button">' + LINE + '<path d="M12 21a9 9 0 1 1 6.4-2.6M12 17a5 5 0 1 1 3.6-1.5M12 12v9"/></svg><span>The labyrinth</span></button>' +
+    '<button type="button">' + LINE + '<path d="M18.4 18.4a9 9 0 1 1 2.4-4.4" stroke-width="2.6"/></svg><span>Let it roll</span></button>' +
+    CLIENTS.map(function (c) { return '<button type="button">' + pic(c) + "<span>" + c.name + "</span></button>"; }).join("");
   box.insertBefore(bar, box.firstChild); box.appendChild(room);
-  var tabs = bar.children;
+  var tabs = [].slice.call(bar.children), rooms = [first, room];
+
+  /* the client games */
+  CLIENTS.forEach(function (c) {
+    var el = document.createElement("div"), frame = null, seen = true;
+    el.className = "wrap gm-room"; el.hidden = true;
+    el.innerHTML = '<div class="gm-stage"></div><div class="gm-foot"><p>' + c.note + '</p><p class="gm-by">Built by <img src="assets/kernel-lab-wordmark-brass.svg" alt="Kernel Lab"></p></div>';
+    var stage = el.firstChild;
+    function tell() {   // out of sight, the game pauses and stops drawing
+      var w = frame && frame.contentWindow, on = !el.hidden && !box.hidden && seen;
+      if (w && w.labPause) { if (on) w.labResume(); else w.labPause(); }
+    }
+    c.show = function () {
+      if (!frame) {
+        frame = document.createElement("iframe");
+        frame.title = c.name + ", a game"; frame.allow = "autoplay; gamepad"; frame.src = c.src;
+        frame.addEventListener("load", tell);
+        frame.addEventListener("leave", function () { box.querySelector(".mz-x").click(); });
+        stage.appendChild(frame);
+      }
+      tell();
+    };
+    c.tell = tell;
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; tell(); }).observe(stage);
+    box.appendChild(el); rooms.push(el);
+  });
+
   function load() {
     if (asked) return;
     asked = true;
     var css = document.createElement("link"), s = document.createElement("script");
     css.rel = "stylesheet"; css.href = "runner.css?v=20261223t";
     s.src = "runner.js?v=20261223t";
-    function fail() { asked = false; css.remove(); s.remove(); choose(false); }
+    function fail() { asked = false; css.remove(); s.remove(); choose(0); }
     css.onerror = s.onerror = fail;
     // both files first, so the game never shows unstyled
     css.onload = function () { document.head.appendChild(s); };
-    s.onload = function () { game = window.KernelRunner.mount(room); game.ready.then(function () { if (!room.hidden && !box.hidden) ready(); }); };
+    s.onload = function () { game = window.KernelRunner.mount(room); game.ready.then(function () { if (!room.hidden && !box.hidden && !bar.contains(document.activeElement)) ready(); }); };
     document.head.appendChild(css);
   }
   function ready() { var go = room.querySelector("[data-kr=go]"); if (go) go.focus({ preventScroll: true }); }
-  function choose(second) {
-    tabs[0].setAttribute("aria-pressed", String(!second)); tabs[1].setAttribute("aria-pressed", String(second));
-    if (room.hidden === !second) return;
-    if (second) { var p = box.querySelector(".mz-pause"); if (p && !p.hidden) p.click(); }
-    else if (game) game.pause();
-    room.hidden = !second; first.hidden = second;
-    if (second) { load(); ready(); }
-    else box.dispatchEvent(new Event("toggle"));   // the labyrinth measures itself again when it is back
+  function mark() { tabs.forEach(function (t, i) { t.setAttribute("aria-selected", String(i === now)); t.tabIndex = i === now ? 0 : -1; }); }
+  tabs.forEach(function (t, i) {
+    t.id = "mz-tab-" + i; t.setAttribute("role", "tab");
+    rooms[i].id = "mz-room-" + i; rooms[i].setAttribute("role", "tabpanel"); rooms[i].setAttribute("aria-labelledby", t.id); t.setAttribute("aria-controls", rooms[i].id);
+    t.addEventListener("click", function () { choose(i); });
+  });
+  bar.addEventListener("keydown", function (e) {
+    var to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); choose((to + tabs.length) % tabs.length); tabs[now].focus({ preventScroll: true });
+  });
+  function choose(i) {
+    if (i === now) return;
+    if (now === 0) { var p = box.querySelector(".mz-pause"); if (p && !p.hidden) p.click(); }
+    if (now === 1 && game) game.pause();
+    now = i; mark();
+    rooms.forEach(function (r, k) { r.hidden = k !== i; });
+    CLIENTS.forEach(function (c) { c.tell(); });
+    if (i === 0) box.dispatchEvent(new Event("toggle"));   // the labyrinth measures itself again when it is back
+    else if (i === 1) load();
+    else CLIENTS[i - 2].show();
   }
-  tabs[0].addEventListener("click", function () { choose(false); });
-  tabs[1].addEventListener("click", function () { choose(true); });
-  box.addEventListener("toggle", function () { if (box.hidden && game) game.pause(); });
-  function fromHash() { if (location.hash === "#roll") { if (box.hidden) icon.click(); choose(true); box.scrollIntoView(); } }
+  mark();
+  box.addEventListener("toggle", function () {
+    if (box.hidden && game) game.pause();
+    CLIENTS.forEach(function (c) { c.tell(); });
+  });
+  function fromHash() {
+    var i = ["#maze", "#roll"].concat(CLIENTS.map(function (c) { return "#" + c.id; })).indexOf(location.hash);
+    if (i < 0) return;
+    if (box.hidden) icon.click();
+    choose(i); box.scrollIntoView();
+  }
   window.addEventListener("hashchange", fromHash);
   fromHash();
 })();
