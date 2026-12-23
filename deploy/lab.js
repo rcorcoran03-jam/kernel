@@ -1062,3 +1062,21 @@ var SAMPLE_BRIEF = {
   window.addEventListener("hashchange", function () { reveal(location.hash.slice(1), true); });
   if (location.hash) reveal(location.hash.slice(1), true);
 })();
+
+/* ---------- The labyrinth game: fetched the first time its dropdown is opened ---------- */
+(function () {
+  var box = document.getElementById("maze"), asked = false;
+  if (!box) return;
+  function load() {
+    if (!box.open || asked) return;
+    asked = true;
+    var s = document.createElement("script");
+    s.src = "maze.js?v=20261223";
+    s.onload = function () { window.KernelMaze.start(box); };
+    s.onerror = function () { asked = false; s.remove(); };
+    document.head.appendChild(s);
+  }
+  box.addEventListener("toggle", load);
+  if (location.hash === "#maze") box.open = true;
+  load();
+})();

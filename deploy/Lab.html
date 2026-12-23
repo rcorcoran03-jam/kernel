@@ -27,11 +27,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="lab.css?v=20261222e">
+<link rel="stylesheet" href="lab.css?v=20261223m">
 <link rel="stylesheet" href="brief.css?v=20261218">
 <script src="site.js" defer></script>
 <script src="brief-render.js?v=20261218" defer></script>
-<script src="lab.js?v=20261219" defer></script>
+<script src="lab.js?v=20261223m" defer></script>
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -189,6 +189,38 @@
 
     </div>
   </section>
+
+  <!-- ============ 1b. THE LABYRINTH (a small game; maze.js loads when it is opened) ============ -->
+  <details class="maze" id="maze">
+    <summary><span class="wrap mz-sum"><span class="mz-t">Run the labyrinth</span><span class="mz-d">A small game, for when you need a minute.</span><span class="learn-i" aria-hidden="true"></span></span></summary>
+    <div class="wrap mz-in">
+      <div class="mz-stage">
+        <canvas width="560" height="560" tabindex="0" role="application" aria-label="A round labyrinth with a pomegranate at the center. Steer the kernel to the center with the arrow keys. Escape pauses." aria-describedby="mz-how"></canvas>
+        <div class="mz-over">
+          <p class="mz-over-t">Bring the kernel home</p>
+          <p class="mz-over-p">One seed is missing from the pomegranate. Find the way in before the light goes out.</p>
+          <button type="button" class="btn btn-brass mz-go">Start running</button>
+        </div>
+      </div>
+      <div class="mz-side">
+        <dl class="mz-stats">
+          <div><dt>Chamber</dt><dd data-mz="chamber">1</dd></div>
+          <div><dt>Your best</dt><dd data-mz="best">None yet</dd></div>
+        </dl>
+        <p class="mz-k" id="mz-light-k">Light left</p>
+        <div class="mz-light" role="meter" aria-labelledby="mz-light-k" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+        <ul class="mz-how" id="mz-how">
+          <li class="mz-keys">Hold an arrow key, or W A S D, to run. You stop at each fork to choose.</li>
+          <li class="mz-touch">Swipe on the maze to run. You stop at each fork to choose.</li>
+          <li>Dashed walls are about to move. There is always a way&nbsp;through.</li>
+          <li>Red seeds bring back some light.</li>
+        </ul>
+        <label class="mz-wander"><input type="checkbox"> Just wander: no timer, and the walls stay&nbsp;put</label>
+        <button type="button" class="btn btn-ghost mz-pause" hidden>Pause</button>
+        <p class="sr-only mz-say" aria-live="polite"></p>
+      </div>
+    </div>
+  </details>
 
   <!-- ============ 4. WHAT WE BUILD ============ -->
   <section id="build" class="i-band i-band-alt has-echo" aria-labelledby="build-title">
