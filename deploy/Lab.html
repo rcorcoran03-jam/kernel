@@ -27,11 +27,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="lab.css?v=20261223q">
+<link rel="stylesheet" href="lab.css?v=20261223r">
 <link rel="stylesheet" href="brief.css?v=20261218">
 <script src="site.js" defer></script>
 <script src="brief-render.js?v=20261218" defer></script>
-<script src="lab.js?v=20261223q" defer></script>
+<script src="lab.js?v=20261223r" defer></script>
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -196,6 +196,14 @@
   <div class="maze" id="maze" role="region" aria-label="The labyrinth, a small game" hidden>
     <button type="button" class="mz-x" aria-label="Close the game"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><path d="M15 15 L29 29 M29 15 L15 29" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
     <div class="wrap mz-in">
+      <div class="mz-dash">
+        <dl class="mz-stats">
+          <div><dt>Score</dt><dd data-mz="score">0</dd></div>
+          <div><dt>Your best</dt><dd data-mz="best">0</dd></div>
+          <div><dt>Chamber</dt><dd data-mz="chamber">1</dd></div>
+        </dl>
+        <div class="mz-lives" role="img" aria-label="Lives left: 3"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg></div>
+      </div>
       <div class="mz-stage">
         <canvas width="560" height="560" tabindex="0" role="application" aria-label="A round labyrinth full of seeds, with a pomegranate at the center. Steer the kernel with the arrow keys. Escape pauses." aria-describedby="mz-how"></canvas>
         <div class="mz-over">
@@ -205,17 +213,11 @@
         </div>
       </div>
       <div class="mz-side">
-        <dl class="mz-stats">
-          <div><dt>Score</dt><dd data-mz="score">0</dd></div>
-          <div><dt>Your best</dt><dd data-mz="best">0</dd></div>
-          <div><dt>Chamber</dt><dd data-mz="chamber">1</dd></div>
-        </dl>
-        <div class="mz-lives" role="img" aria-label="Lives left: 3"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M10 15 L17 10.4 A8.4 8.4 0 1 0 17 19.6 Z M6.6 8 L5.2 2.6 L8.4 4.8 L10 1 L11.6 4.8 L14.8 2.6 L13.4 8 Z" fill="currentColor"/></svg></div>
         <ul class="mz-how" id="mz-how">
-          <li class="mz-keys">Steer with the arrow keys or W A S D. The kernel keeps going until it meets a&nbsp;wall.</li>
-          <li class="mz-touch">Swipe up, down, left or right. The kernel keeps going until it meets a&nbsp;wall.</li>
-          <li>Gold seeds turn the clouds pale for a few seconds. Eat them while you&nbsp;can.</li>
-          <li>When every seed is eaten, the center opens. Run&nbsp;home.</li>
+          <li class="mz-touch">Swipe to steer. Eat every seed, then run home.</li>
+          <li class="mz-keys">Steer with the arrow keys or W A S D. The kernel follows each path round; you pick the&nbsp;turns.</li>
+          <li class="mz-more">Gold seeds turn the clouds pale for a few seconds. Eat them while you&nbsp;can.</li>
+          <li class="mz-more">When every seed is eaten, the center opens. Run&nbsp;home.</li>
         </ul>
         <label class="mz-wander"><input type="checkbox"> Just wander: no&nbsp;clouds</label>
         <button type="button" class="btn btn-ghost mz-pause" hidden>Pause</button>
