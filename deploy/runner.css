@@ -58,8 +58,8 @@
 /* the panel covers the screen (see lab.css): the trail runs edge to edge, controls keep clear of the camera cutout */
 .maze.is-full .kr{height:100%}
 .maze.is-full .kr-stage{height:100%;max-height:none;aspect-ratio:auto;border:0;border-radius:0}
-.maze.is-full .kr-hud{padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
-.maze.is-full .kr-over{padding:8px calc(5% + env(safe-area-inset-right)) 8px calc(5% + env(safe-area-inset-left))}
-.maze.is-full .kr-map{right:calc(14px + env(safe-area-inset-right))}
-.maze.is-full .kr-pad{left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));bottom:14px}
+.maze.is-full .kr-hud{padding-left:calc(16px + var(--cut-l));padding-right:calc(10px + var(--cut-r))}
+.maze.is-full .kr-over{padding:8px calc(5% + var(--cut-r)) 8px calc(5% + var(--cut-l))}
+.maze.is-full .kr-map{right:calc(14px + var(--cut-r))}
+.maze.is-full .kr-pad{left:calc(14px + var(--cut-l));right:calc(14px + var(--cut-r));bottom:14px}
 .maze.is-full .kr:has(.kr-over:not([hidden])) .kr-hud>span:not(.kr-hud-r){visibility:hidden}

@@ -1146,7 +1146,7 @@ var SAMPLE_BRIEF = {
     if (asked) return;
     asked = true;
     var css = document.createElement("link"), s = document.createElement("script");
-    css.rel = "stylesheet"; css.href = "runner.css?v=20261223x";
+    css.rel = "stylesheet"; css.href = "runner.css?v=20261223y";
     s.src = "runner.js?v=20261223w";
     function fail() { asked = false; css.remove(); s.remove(); choose(0); }
     css.onerror = s.onerror = fail;
@@ -1188,6 +1188,8 @@ var SAMPLE_BRIEF = {
     return !!over && over.hidden;
   }
   function edges() {   // how much of each side the camera cutout covers, for the games in frames
+    // Chrome on iPhone keeps the page clear of the cutout itself, yet still reports it: don't step aside twice
+    box.classList.toggle("is-clear", Math.max(screen.width, screen.height) - window.innerWidth > 40);
     var s = getComputedStyle(box), l = parseFloat(s.getPropertyValue("scroll-padding-left")) || 0, r = parseFloat(s.getPropertyValue("scroll-padding-right")) || 0;
     CLIENTS.forEach(function (c) { var f = c.frame(), w = f && f.contentWindow; if (w && w.labEdges) w.labEdges(l, r); });
   }
