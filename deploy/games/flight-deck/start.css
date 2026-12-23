@@ -1,0 +1,24 @@
+/* The start screen, and Flight Deck's name on the sill where the desk's own lamps sit in the real one. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d6478; }
+#start { position: fixed; inset: 0; display: flex; align-items: center; overflow: hidden; color: #eaf6ff; font: 500 1rem/1.55 system-ui, sans-serif;
+  background: linear-gradient(#2467b8, #66aee6 38%, #ffd9a8 62%, #ffc489 68%); }
+.sun { position: absolute; left: 70%; top: 68%; width: 34vmin; height: 34vmin; transform: translate(-50%, -62%); border-radius: 50%; background: #fff6d8; box-shadow: 0 0 22vmin 9vmin rgba(255, 210, 122, .75); }
+.ground { position: absolute; inset: 68% 0 0; background: linear-gradient(#5fa39c, #0d6478 45%, #0a4a5c); }
+.words { position: relative; display: grid; justify-items: start; gap: 14px; box-sizing: border-box; width: 100%; min-height: 100%; align-content: center;
+  padding: 20px max(24px, 6vw); background: linear-gradient(90deg, rgba(4, 28, 48, .9), rgba(4, 28, 48, .72) 34%, rgba(4, 28, 48, 0) 66%); }
+.words > * { max-width: 24rem; margin: 0; }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.1rem; }
+.brand img { border-radius: 10px; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -.02em; }
+#go { min-height: 52px; padding: 0 26px; border: 0; border-radius: 12px; background: #ffd35c; color: #10283c; font: 700 1.1rem/1 system-ui, sans-serif; cursor: pointer; }
+#go:hover { background: #ffe08a; }
+#go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.how { font-size: .92rem; color: #d3e6f2; }
+.finger { display: none; }
+@media (pointer: coarse) { .mouse { display: none; } .finger { display: block; } }
+@media (max-aspect-ratio: 1/1) { .words { align-content: end; padding: 20px; background: linear-gradient(0deg, rgba(4, 28, 48, .94) 40%, rgba(4, 28, 48, 0) 72%); } .sun { left: 50%; top: 40%; } .ground { top: 40%; }
+  #start { background: linear-gradient(#2467b8, #66aee6 20%, #ffd9a8 36%, #ffc489 40%); } }
+@media (max-height: 430px) { .words { gap: 8px; } h1 { font-size: 1.7rem; } #go { min-height: 46px; } }
+html:not(.night) .arcade-sill { --metal: #0a2f4a; --rim: #d9a441; --text: #eaf6ff; }
+.sill-brand { position: relative; display: flex; align-items: center; gap: 10px; color: #eaf6ff; font-weight: 700; }
+.sill-brand img { border-radius: 6px; }

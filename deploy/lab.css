@@ -1151,14 +1151,48 @@
   .mz-over-p{font-size:14px}
 }
 
-/* Two games in one panel: the choice, top left, and the second game's room (runner.css has the rest) */
-.mz-pick{position:absolute;top:14px;left:28px;z-index:3;display:flex;gap:4px}
-.mz-pick button{min-height:44px;padding:0 12px;border:0;background:none;font:400 15px/1 'DM Sans',sans-serif;color:var(--sage);cursor:pointer;transition:color 220ms ease}
+/* Four games in one panel: the tabs, top left; the second game's room (runner.css has the rest); the client games' rooms */
+.mz-pick{position:absolute;top:12px;left:28px;z-index:3;display:flex;gap:4px}
+.mz-pick button{position:relative;display:flex;align-items:center;gap:9px;min-height:48px;padding:0 14px;border:0;background:none;font:400 15px/1.15 'DM Sans',sans-serif;color:var(--sage);cursor:pointer;transition:color 220ms ease}
+.mz-pick svg,.mz-pick img{flex:none;display:block}
 .mz-pick button:hover{color:#F7F1E8}
-.mz-pick button[aria-pressed=true]{color:var(--brass-t);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
-.mz-in[hidden],.kr-room[hidden]{display:none}
-.maze>.kr-room{width:calc(100% - 80px);align-self:flex-start;padding:70px 0 28px}
+.mz-pick button::after{content:"";position:absolute;left:14px;right:14px;bottom:2px;height:1px;background:transparent}
+.mz-pick button[aria-selected=true]{color:var(--brass-t)}
+.mz-pick button[aria-selected=true]::after{background:var(--brass)}
+.mz-in[hidden],.kr-room[hidden],.gm-room[hidden]{display:none}
+.maze>.kr-room,.maze>.gm-room{width:calc(100% - 80px);align-self:flex-start;padding:76px 0 28px}
+.gm-stage{height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:420px;max-height:860px;border-radius:12px;overflow:hidden;background:#10201D;border:1px solid var(--brass-rule)}
+.gm-stage iframe{display:block;width:100%;height:100%;border:0}
+.gm-foot{display:flex;align-items:center;justify-content:space-between;gap:12px 40px;margin-top:16px;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86)}
+.gm-foot p{max-width:640px}
+.gm-foot a{color:var(--brass-t);text-underline-offset:3px}
+.gm-foot .gm-by{flex:none;display:flex;align-items:center;gap:10px;color:var(--sage)}
+.gm-by img{display:block;width:auto;height:34px}
+/* the tabs reach the score from here down, so the score takes the next row */
+@media (min-width:861px) and (max-width:1160px){
+  .mz-dash{top:68px;right:40px}
+  .mz-in{padding-top:124px}
+}
 @media (max-width:860px){
-  .mz-pick{top:10px;left:10px}
-  .maze>.kr-room{width:calc(100% - 32px);padding:64px 0 32px}
+  .mz-pick{top:8px;left:8px;right:62px;gap:0;justify-content:space-between;max-width:440px}
+  .mz-pick button{flex-direction:column;justify-content:flex-start;gap:5px;min-height:62px;padding:4px 5px;font-size:12px;text-align:center}
+  .mz-pick button span{max-width:76px}
+  .mz-pick button::after{left:5px;right:5px;bottom:-3px}
+  .mz-dash{top:78px}
+  .mz-in{padding-top:128px}
+  .maze>.kr-room{width:calc(100% - 32px);padding:86px 0 32px}
+  .maze>.gm-room{width:100%;padding:82px 0 24px}
+  .gm-stage{height:calc(100vh - 150px);height:calc(100svh - 150px);min-height:480px;border-width:1px 0;border-radius:0}
+  .gm-foot{flex-direction:column;align-items:flex-start;padding:0 22px}
+}
+/* a phone on its side: the tabs go back to one line, and the game fits under them */
+@media (max-height:480px) and (min-width:640px) and (max-width:1160px){
+  .mz-pick{top:2px;max-width:none;justify-content:flex-start}
+  .mz-pick button{flex-direction:row;align-items:center;gap:8px;min-height:46px;padding:0 10px;font-size:14px}
+  .mz-pick button span{max-width:none}
+  .mz-pick button::after{left:10px;right:10px;bottom:2px}
+  .mz-x{top:3px}
+  .maze>.gm-room{width:100%;padding:52px 0 24px}
+  .gm-stage{height:calc(100vh - 54px);height:calc(100svh - 54px);min-height:260px;border-width:1px 0;border-radius:0}
+  .gm-foot{padding:0 22px}
 }
