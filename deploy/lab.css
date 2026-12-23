@@ -1108,10 +1108,13 @@
   .maze{animation:mz-drop .7s cubic-bezier(.22,.7,.25,1)}
   @keyframes mz-drop{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0)}}
 }
-.mz-in{display:grid;grid-template-columns:minmax(0,600px) minmax(0,300px);justify-content:center;gap:64px;align-items:center;padding:80px 0 32px}
+.mz-in{display:grid;grid-template-columns:minmax(0,760px) minmax(0,270px);justify-content:center;gap:48px;align-items:center;padding:80px 0 32px}
 .maze>.mz-in{width:calc(100% - 80px)}
-.mz-stage{position:relative;width:100%;max-width:min(600px,calc(100vh - 140px));min-width:280px;aspect-ratio:1;margin:0 auto}
-.mz-stage canvas{scroll-margin-top:64px;display:block;width:100%;height:100%;border-radius:42%}
+/* the wide mazes take the full width, with the help in one line underneath */
+.maze.is-wide>.mz-in{grid-template-columns:minmax(0,1fr);gap:14px;padding:76px 0 16px;max-width:none}
+.maze.is-wide .mz-stage{max-width:calc((100vh - 152px)*var(--mz-ratio,1))}
+.mz-stage{position:relative;width:100%;max-width:calc((100vh - 112px)*var(--mz-ratio,1));min-width:280px;aspect-ratio:var(--mz-ratio,1);margin:0 auto}
+.mz-stage canvas{scroll-margin-top:64px;display:block;width:100%;height:100%}
 .lab .mz-stage canvas:focus-visible{outline:1px solid rgba(210,170,90,0.35);outline-offset:8px}
 .mz-stage canvas.is-live{touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
 .mz-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12%;text-align:center;border-radius:30%;background:radial-gradient(closest-side,rgba(40,54,46,0.96) 52%,rgba(40,54,46,0.72))}
@@ -1130,7 +1133,14 @@
 .mz-lives.is-off{visibility:hidden}
 .mz-how{list-style:none;display:grid;gap:10px;margin-bottom:24px;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86)}
 .mz-touch{display:none}
+@media (min-width:861px){
+  .is-wide .mz-side{display:flex;align-items:center;justify-content:center;gap:28px;min-height:44px}
+  .is-wide .mz-how{margin:0;font-size:14px}
+  .is-wide .mz-more{display:none}
+  .is-wide .mz-pause{margin:0}
+}
 @media (hover:none) and (pointer:coarse){.mz-keys,.mz-more{display:none}.mz-touch{display:block}}
+@media (max-width:640px){.mz-stage{aspect-ratio:var(--mz-tall,1) !important}}
 .mz-wander{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.6;color:rgba(239,234,219,0.86);cursor:pointer}
 .mz-wander input{flex:none;width:17px;height:17px;margin-top:3px;accent-color:var(--brass)}
 .mz-pause{margin-top:24px}
@@ -1141,6 +1151,8 @@
   .maze>.mz-in{width:calc(100% - 44px)}
   .mz-in{grid-template-columns:minmax(0,560px);gap:28px;padding:112px 0 32px}
   .mz-in{gap:18px}
+  .mz-stage,.maze.is-wide .mz-stage{max-width:none;aspect-ratio:var(--mz-ratio,1)}
+  .maze.is-wide>.mz-in{gap:18px;padding:112px 0 32px}
   .mz-dash{top:62px;left:22px;right:22px;justify-content:flex-end}
   .mz-stats{gap:22px}
   .mz-more{display:none}
