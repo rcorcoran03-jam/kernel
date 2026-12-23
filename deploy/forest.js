@@ -72,6 +72,13 @@
       for (var i = 0; i < 420; i++) { var x = R() * w, y = R() * h; g.strokeStyle = R() < 0.5 ? "rgba(20,16,12,0.5)" : "rgba(140,112,80,0.35)"; g.lineWidth = 1 + R() * 3; var dx = R() * 6 - 3, dy = 14 + R() * 46; [0, -h].forEach(function (o) { g.beginPath(); g.moveTo(x, y + o); g.lineTo(x + dx, y + dy + o); g.stroke(); }); }
     }, true);
   }
+  // running water: pale streaks, level for a creek and upright for its falls
+  function ripple(upright) {
+    return paint(128, 128, function (g, w, h) {
+      var R = rng(5); if (!upright) { g.fillStyle = "#b9c9c2"; g.fillRect(0, 0, w, h); } g.lineCap = "round";
+      for (var i = 0; i < 70; i++) { var x = R() * w, y = R() * h, l = 14 + R() * 40; g.strokeStyle = "rgba(255,255,255," + (0.15 + R() * 0.55) + ")"; g.lineWidth = 1 + R() * 2.5; [0, -h].forEach(function (o) { g.beginPath(); g.moveTo(x, y + o); g.lineTo(x + (upright ? 0 : 3), y + o + l); g.stroke(); }); }
+    }, true);
+  }
   // cut timber: the growth rings are a labyrinth, broken where you would walk through
   function logTex() {
     return paint(256, 256, function (g) {
@@ -160,9 +167,9 @@
         smear.material.opacity = calm ? 0 : clamp((me.on ? v + me.rev * 40 : 12) / 50, 0, 0.6);
         cycle += dt * (me.on ? 5 + v * 1.15 : 5);
         var lope = me.on && v > 0.6 ? 1 : 0;
-        legs.forEach(function (l) { l.rotation.z = lerp(l.rotation.z, me.on ? lope * Math.sin(cycle + l.userData.phase) * (0.45 + run * 0.65) : (l.position.x > 0 ? 1.1 : -0.9), k); });
+        legs.forEach(function (l) { l.rotation.z = lerp(l.rotation.z, me.on ? lope * Math.sin(cycle + l.userData.phase) * (0.45 + run * 0.65) : (me.zip ? (l.position.x > 0 ? 2.5 : -0.5 + Math.sin(t * 7) * 0.2) : l.position.x > 0 ? 1.1 : -0.9), k); });
         body.position.y = 0.52 + (lope ? Math.abs(Math.sin(cycle)) * 0.09 * run : Math.sin(t * 2.2) * 0.015);
-        body.rotation.z = lerp(body.rotation.z, me.on ? 0.1 + lope * (Math.sin(cycle) * 0.05 - run * 0.02) : clamp(-me.vy / 1500, -0.5, 0.5), k);
+        body.rotation.z = lerp(body.rotation.z, me.zip ? 0.6 : me.on ? 0.1 + lope * (Math.sin(cycle) * 0.05 - run * 0.02) : clamp(-me.vy / 1500, -0.5, 0.5), k);
         head.rotation.z = lerp(head.rotation.z, me.on ? -0.02 - lope * Math.sin(cycle + 0.6) * 0.05 : 0.1, k); head.rotation.y = lope ? -0.16 : -0.5 + Math.sin(t * 0.7) * 0.12;
         tail.rotation.y = Math.sin(lope ? cycle : t * 2) * (0.16 + run * 0.3); tail.rotation.z = me.on ? 0.1 * run : 0.25;
         gills.forEach(function (s) { var u = s.userData; s.rotation.z = lerp(s.rotation.z, run * [0.42, 0.2, -0.08][u.i] + Math.sin(t * 3 + u.i * 1.1 + cycle * lope) * (0.05 + run * 0.05), k); s.rotation.y = u.k * (0.6 - run * 0.42); });
@@ -179,7 +186,7 @@
     var still = window.matchMedia("(prefers-reduced-motion: reduce)");
     var cam = new T.PerspectiveCamera(40, 1, 0.3, 190), scene, act = null, view = null, clock = 0, slow = 0, dpr = Math.min(2, window.devicePixelRatio || 1), W = 1, H = 1;
     var tex = {
-      firs: [firTex(1, "#1c382b", "#3a5f45"), firTex(2, "#19322a", "#325743"), firTex(3, "#213f31", "#466b4a")], fern: fernTex(), ground: groundTex(), bark: barkTex(), log: logTex(),
+      firs: [firTex(1, "#1c382b", "#3a5f45"), firTex(2, "#19322a", "#325743"), firTex(3, "#213f31", "#466b4a")], fern: fernTex(), ripple: ripple(), falls: ripple(true), ground: groundTex(), bark: barkTex(), log: logTex(),
       glow: soft([[0, "rgba(255,240,200,1)"], [0.25, "rgba(255,214,130,0.55)"], [1, "rgba(255,200,100,0)"]]), mist: soft([[0, "rgba(150,185,150,0.5)"], [0.5, "rgba(130,165,135,0.22)"], [1, "rgba(120,150,125,0)"]]),
       shaft: paint(64, 256, function (g, w, h) { var a = g.createLinearGradient(0, 0, w, 0); a.addColorStop(0, "rgba(255,232,170,0)"); a.addColorStop(0.5, "rgba(255,232,170,0.75)"); a.addColorStop(1, "rgba(255,232,170,0)"); g.fillStyle = a; g.fillRect(0, 0, w, h); var b = g.createLinearGradient(0, 0, 0, h); b.addColorStop(0, "rgba(0,0,0,0)"); b.addColorStop(0.15, "rgba(0,0,0,1)"); b.addColorStop(1, "rgba(0,0,0,0)"); g.globalCompositeOperation = "destination-in"; g.fillStyle = b; g.fillRect(0, 0, w, h); })
     };
@@ -216,6 +223,11 @@
       word: new T.MeshBasicMaterial({ map: word, transparent: true, side: T.DoubleSide }),
       sign: new T.MeshStandardMaterial({ color: 0x24382d, roughness: 0.6 }),
       leaf: new T.MeshStandardMaterial({ color: 0x9DBB72, roughness: 0.5, side: T.DoubleSide }),
+      water: new T.MeshStandardMaterial({ color: 0x2c4a44, map: tex.ripple, roughness: 0.2, metalness: 0.15, transparent: true, opacity: 0.9, envMapIntensity: 0.8, side: T.DoubleSide }),
+      falls: new T.MeshBasicMaterial({ color: 0x9fd0bd, map: tex.falls, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide }),
+      hollow: new T.MeshStandardMaterial({ color: 0xc79a63, map: tex.bark, roughness: 0.85, envMapIntensity: 0.9, emissive: 0xb07a3c, emissiveMap: tex.bark, emissiveIntensity: 1.7, side: T.DoubleSide }),
+      shell: new T.MeshPhysicalMaterial({ color: 0x2f6a5a, roughness: 0.3, clearcoat: 0.7 }), slug: new T.MeshStandardMaterial({ color: 0xE4D3A4, roughness: 0.55 }),
+      thorn: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), old: new T.MeshStandardMaterial({ color: 0x8d7c66, map: tex.bark, roughness: 0.9, envMapIntensity: 0.4 }),
       cloud: new T.MeshStandardMaterial({ color: 0x46524f, roughness: 0.8, envMapIntensity: 0.9 }),
       eye: new T.MeshBasicMaterial({ color: 0xFFCB66 })
     };
@@ -225,7 +237,7 @@
     function load(run, index) {
       if (scene) scene.traverse(function (o) { if (o.geometry && o.geometry !== ringGeo) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
       scene = new T.Scene(); scene.environment = env;
-      var c = run.course, R = rng(40 + index), end = c.end / PX, a = act = { run: run, index: index, rings: [], clouds: [], springs: [], checks: [], gusts: [], bits: [], trail: [], cam: null };
+      var c = run.course, R = rng(40 + index), end = c.end / PX, a = act = { run: run, index: index, rings: [], clouds: [], springs: [], checks: [], gusts: [], foes: [], loose: [], zips: [], bits: [], trail: [], cam: null };
       var deep = [0, 0.5, 1][index], fogC = new T.Color(MIST).lerp(new T.Color(0x1f382d), deep * 0.75);
       scene.fog = new T.Fog(fogC, 17, 66 - deep * 6); scene.background = fogC;
       scene.add(new T.HemisphereLight(0xcfe6c4, 0x2b2a1c, 1.25 - deep * 0.3));
@@ -243,7 +255,7 @@
       var solid = c.spans.filter(function (s) { return !s.thin; });
       function top(px) {   // height of the trail, and whether there is a trail here at all
         for (var i = 0; i < solid.length; i++) {
-          var s = solid[i]; if (px > s.x1 && solid[i + 1] && px < solid[i + 1].x0) { var n = solid[i + 1], t = (px - s.x1) / (n.x0 - s.x1); return { h: -lerp(s.top[s.top.length - 1].y, n.top[0].y, t) / PX, gap: Math.min(1, 0.35 + Math.min(px - s.x1, n.x0 - px) / 60) }; }
+          var s = solid[i]; if (px > s.x1 && solid[i + 1] && px < solid[i + 1].x0) { var n = solid[i + 1], t = (px - s.x1) / (n.x0 - s.x1); if (n.x0 - s.x1 < 10) return { h: -(t < 0.5 ? s.top[s.top.length - 1] : n.top[0]).y / PX, gap: 0 }; return { h: -lerp(s.top[s.top.length - 1].y, n.top[0].y, t) / PX, gap: Math.min(1, 0.35 + Math.min(px - s.x1, n.x0 - px) / 60) }; }
         }
         return { h: -run.groundY(c, px) / PX, gap: 0 };
       }
@@ -296,7 +308,7 @@
       }
       var card = new T.PlaneGeometry(1, 2).translate(0, 1, 0), firs = mats.firs.map(function (m) { return batch(card, m); });
       var trunks = batch(new T.CylinderGeometry(0.62, 1, 1, 9, 1, true).translate(0, 0.5, 0), mats.bark, 2), ferns = batch(new T.PlaneGeometry(1.5, 1).translate(0, 0.46, 0), mats.fern), rocks = batch(rockGeo(), mats.rock, 2);
-      var planks = batch(new T.BoxGeometry(1, 1, 1), mats.plank, 2), posts = batch(new T.CylinderGeometry(1, 1, 1, 8).translate(0, -0.5, 0), mats.wood, 2), ends = batch(new T.CircleGeometry(1, 20), mats.end), logs = batch(new T.CylinderGeometry(1, 1, 1, 12, 1, true).rotateX(Math.PI / 2), mats.bark, 2);
+      var planks = batch(new T.BoxGeometry(1, 1, 1), mats.plank, 2), posts = batch(new T.CylinderGeometry(1, 1, 1, 8).translate(0, -0.5, 0), mats.wood, 2), ends = batch(new T.CircleGeometry(1, 20), mats.end), logs = batch(new T.CylinderGeometry(1, 1, 1, 12, 1, true).rotateX(Math.PI / 2), mats.bark, 2), posts2 = batch(new T.CylinderGeometry(1, 1, 1, 8).translate(0, -0.5, 0), mats.wood, 1), caps = batch(new T.SphereGeometry(1, 12, 8), mats.brass);
       function open(u) { return top(u * PX).gap > 0 || top((u + 1.2) * PX).gap > 0 || top((u - 1.2) * PX).gap > 0; }
       for (u = U0 + 8; u < end + 46; u += 0.8) {
         var lat = 7 + R() * 5, s;
@@ -314,7 +326,7 @@
         [-1.5, 1.5].forEach(function (l) { posts.put(r.x1 / PX - 0.12, -run.groundY(c, r.x1) / PX + 0.1, l, 0.13, 4, 0.13); });
       });
       c.spans.forEach(function (sp) {
-        if (!sp.thin) return; var y = -sp.pts[0].y / PX, w = (sp.x1 - sp.x0) / PX, n = Math.round(w / 0.36), k;
+        if (!sp.thin || sp.loose !== undefined) return; var y = -sp.pts[0].y / PX, w = (sp.x1 - sp.x0) / PX, n = Math.round(w / 0.36), k;
         for (k = 0; k <= n; k++) planks.put(sp.x0 / PX + w * k / n, y - 0.05, 0, 0.27, 0.1, 2.5, (R() - 0.5) * 0.05);
         [-0.95, 0.95].forEach(function (l) { for (k = 0; k <= 8; k++) planks.put(sp.x0 / PX + w * k / 8, y - 0.2, l, w / 8 + 0.05, 0.16, 0.16); });
         [0.08, 0.92].forEach(function (q) { [-0.95, 0.95].forEach(function (l) { var pu = sp.x0 / PX + w * q; posts.put(pu, y - 0.12, l, 0.12, Math.max(1, y - land(pu, l) + 1), 0.12); }); });
@@ -371,6 +383,79 @@
         stand(port, gu, land(gu, 0) + 1.9, 0, Math.PI / 2 - 0.75); a.halo = port; lamp(gu, land(gu, 0) + 1.9, 0.4, 9);
       }
 
+      /* creeks run under the gaps, and spill over toward you */
+      solid.forEach(function (s, i) {
+        var n = solid[i + 1]; if (!n || n.x0 - s.x1 < 10) return;
+        var ua = s.x1 / PX - 1, ub = n.x0 / PX + 1, y = -Math.max(s.top[s.top.length - 1].y, n.top[0].y) / PX - 2.7, k = Math.max(2, Math.ceil((ub - ua) / 1.5));
+        [[mats.water, 15, y, -4.2, y], [mats.falls, -4.2, y + 0.02, -4.7, y - 12]].forEach(function (w) {
+          var pos = [], uv = [], idx = [];
+          for (var j = 0; j <= k; j++) { var uu = lerp(ua, ub, j / k); a.at(uu, w[2], w[1], v3); pos.push(v3.x, v3.y, v3.z); a.at(uu, w[4], w[3], v3); pos.push(v3.x, v3.y, v3.z); uv.push(uu / 4, w[1] === 15 ? 5 : 3, uu / 4, 0); if (j) idx.push(j * 2 - 2, j * 2 - 1, j * 2, j * 2, j * 2 - 1, j * 2 + 1); }
+          var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new T.Mesh(g, w[0]));
+        });
+      });
+      /* hollow logs to run through, cut away on the near side, with brass hoops at each end */
+      c.tunnels.forEach(function (o) {
+        var ua = o.x0 / PX, ub = o.x1 / PX, n = Math.ceil((ub - ua) / 1.2), y = -run.groundY(c, o.x0) / PX, pos = [], uv = [], idx = [], K = 14, j, k;
+        [2.7, 3.05].forEach(function (rad, w) {
+          for (j = 0; j <= n; j++) for (k = 0; k <= K; k++) {
+            var q = -0.35 + (Math.PI / 2 + 0.75) * k / K, ragged = k === K ? Math.sin(j * 2.3) * 0.12 : 0; a.at(lerp(ua, ub, j / n), y + 0.9 + Math.sin(q + ragged) * rad, Math.cos(q + ragged) * rad, v3); pos.push(v3.x, v3.y, v3.z); uv.push(k / 5, j / 5);
+            if (j && k) { var p = w * (n + 1) * (K + 1) + j * (K + 1) + k; idx.push(p, p - 1, p - K - 2, p, p - K - 2, p - K - 1); }
+          }
+        });
+        var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); var m = new T.Mesh(g, mats.hollow); m.castShadow = m.receiveShadow = true; scene.add(m);
+        for (j = 0; j <= 4; j++) { var list = []; for (k = 0; k <= 20; k++) { var b = -0.3 + (Math.PI / 2 + 0.7) * k / 20; list.push(a.at(lerp(ua, ub, j / 4), y + 0.9 + Math.sin(b) * 2.62, Math.cos(b) * 2.62)); } along(list, j % 4 ? 0.045 : 0.1, mats.brass); }
+        for (j = 0; j < 3; j++) lamp(lerp(ua, ub, (j + 0.5) / 3), y + 2.2, 1.2, 1.9);
+      });
+      /* cables: a brass line between two posts, and a grip that rides along */
+      c.zips.forEach(function (z) {
+        var A = [z.x0 / PX, -z.y0 / PX], B = [z.x1 / PX, -z.y1 / PX], list = [], k;
+        for (k = 0; k <= 12; k++) list.push(a.at(lerp(A[0], B[0], k / 12), lerp(A[1], B[1], k / 12), 0)); along(list, 0.05, mats.brass);
+        [A, B].forEach(function (e) {
+          var g = new T.Group(), h = 6, p = new T.Mesh(new T.CylinderGeometry(0.15, 0.2, h, 9).translate(0, -h / 2 + 0.5, 0), mats.wood), arm = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 1.7, 8).rotateX(Math.PI / 2).translate(0, 0, 0.75), mats.wood), hub = new T.Mesh(new T.TorusGeometry(0.34, 0.07, 8, 28, TAU - 0.6), mats.brass);
+          p.castShadow = true; hub.position.z = 1.5; g.add(p, arm, hub); stand(g, e[0], e[1], 1.5);
+        });
+      });
+      a.grip = new T.Group(); var gw1 = new T.Mesh(new T.TorusGeometry(0.17, 0.05, 8, 20), mats.brass), gb = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.5, 8).translate(0, -0.3, 0), mats.brass), gh = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.8, 8).rotateX(Math.PI / 2).translate(0, -0.55, 0), mats.wood); a.grip.add(gw1, gb, gh); a.grip.visible = false; scene.add(a.grip);
+      /* loose planks: grey, uneven, and gone soon after you land */
+      c.spans.forEach(function (sp) {
+        if (sp.loose === undefined) return;
+        var g = new T.Group(), w = (sp.x1 - sp.x0) / PX, n = Math.round(w / 0.42), geo = new T.BoxGeometry(0.34, 0.12, 2.3), mid = (sp.x0 + sp.x1) / 2 / PX, y = -sp.pts[0].y / PX;
+        stand(g, mid, y, 0);
+        for (var k = 0; k <= n; k++) { var m = new T.Mesh(geo, mats.old), q = w * (k / n - 0.5); m.position.set(q, -0.07, (R() - 0.5) * 0.3); m.rotation.set(0, (R() - 0.5) * 0.16, 0); m.userData = { d: R() * 0.35, s: (R() - 0.5) * 5 }; g.add(m); }
+        // ropes hold it up between brass-capped poles standing in the water
+        [-1, 1].forEach(function (e) { [-1, 1].forEach(function (l) { posts2.put(mid + e * w / 2, y + 0.75, l * 1.25, 0.09, 6, 0.09); caps.put(mid + e * w / 2, y + 0.8, l * 1.25, 0.13, 0.13, 0.13); }); });
+        [-1, 1].forEach(function (l) { var list = []; for (var k = 0; k <= 8; k++) list.push(a.at(mid + w * (k / 8 - 0.5), y + 0.72 - Math.sin(Math.PI * k / 8) * 0.45, l * 1.25)); along(list, 0.03, mats.wood); });
+        a.loose.push({ o: sp, g: g });
+      });
+      posts2.done(); caps.done();
+      /* the locals */
+      c.foes.forEach(function (o, n) {
+        var m = new T.Group(), body, i;
+        if (o.kind === "snail") {
+          var sh = new T.Group(); sh.add(new T.Mesh(new T.SphereGeometry(0.56, 24, 18).scale(1, 1, 0.72), mats.shell)); body = new T.Group();
+          for (i = 1; i < 4; i++) [-1, 1].forEach(function (k) { var tr = new T.Mesh(new T.TorusGeometry(i * 0.15, 0.034, 8, 32, TAU - 0.75), mats.brass); tr.rotation.z = i * 2.1; tr.position.z = k * 0.4 * Math.sqrt(1 - Math.pow(i * 0.15 / 0.56, 2)) + k * 0.01; sh.add(tr); });
+          var rim = new T.Mesh(new T.TorusGeometry(0.56, 0.05, 8, 40), mats.brass); sh.add(rim); sh.position.set(0.12, 0.06, 0);
+          body.add(new T.Mesh(ball(0.3, -0.1, -0.5, 0, 2.6, 0.55, 0.95), mats.slug), new T.Mesh(ball(0.25, -0.8, -0.24, 0, 0.95, 1.2, 0.95), mats.slug));
+          [-1, 1].forEach(function (k) { body.add(new T.Mesh(tube([[-0.86, -0.05, 0.1 * k], [-0.95, 0.2, 0.15 * k], [-1.0, 0.36, 0.17 * k]], 0.045, 0.03, 6), mats.slug), new T.Mesh(ball(0.075, -1.0, 0.4, 0.17 * k), new T.MeshStandardMaterial({ color: 0x14110d, roughness: 0.2 }))); });
+          m.add(sh, body); m.userData = { shell: sh, body: body };
+        } else if (o.kind === "log") {
+          body = new T.Group(); var cy = new T.Mesh(new T.CylinderGeometry(0.74, 0.74, 2.7, 18, 1, true).rotateX(Math.PI / 2), mats.bark); body.add(cy);
+          [1, -1].forEach(function (k) { var e = new T.Mesh(new T.CircleGeometry(0.74, 24), mats.end); e.position.z = k * 1.351; if (k < 0) e.rotation.y = Math.PI; body.add(e); var hoop = new T.Mesh(new T.TorusGeometry(0.76, 0.05, 8, 30), mats.brass); hoop.position.z = k * 1.05; body.add(hoop); });
+          m.add(body); m.userData = { body: body };
+        } else {
+          var parts = [], Z = rng(n * 7 + 3);
+          for (i = 0; i < 7; i++) {
+            var cv = [], x0 = -0.95 + Z() * 0.7, x1 = 0.25 + Z() * 0.75, hi = 0.65 + Z() * 0.75, z0 = (Z() - 0.5) * 1.7, z1 = (Z() - 0.5) * 1.7;
+            for (var k = 0; k <= 6; k++) { var q = k / 6; cv.push([lerp(x0, x1, q) + Math.sin(q * 9 + i) * 0.08, Math.sin(Math.PI * q) * hi - 0.36, lerp(z0, z1, q)]); }
+            parts.push([tube(cv, 0.075, 0.05, 14), i % 2 ? "#6E2F3A" : "#4E2430"]);
+            for (k = 1; k < 6; k++) [0, 1].forEach(function (e) { parts.push([new T.ConeGeometry(0.05, 0.3, 5).translate(0, 0.16, 0).rotateZ((Z() - 0.5) * 3).rotateX((Z() - 0.5) * 2.4).translate(cv[k][0], cv[k][1], cv[k][2]), e ? "#F3C9A0" : "#E8906E"]); });
+          }
+          for (i = 0; i < 6; i++) parts.push([ball(0.1, (Z() - 0.5) * 1.5, Z() * 0.6 - 0.1, (Z() - 0.5) * 1.6), "#E2553F"]);
+          m.add(new T.Mesh(join(parts), mats.thorn));
+        }
+        m.traverse(function (x) { if (x.isMesh) x.castShadow = true; }); scene.add(m); a.foes.push({ o: o, m: m, tuck: 0 });
+      });
+
       /* things that move or can be picked up */
       a.ringMesh = new T.InstancedMesh(ringGeo, mats.brass, c.rings.length); a.ringMesh.frustumCulled = false; scene.add(a.ringMesh);
       c.rings.forEach(function (o) { var u = o.x / PX; a.rings.push({ o: o, u: u, h: -o.y / PX + 0.12 }); });
@@ -415,6 +500,10 @@
       if (!act) return;
       if (e.name === "ring") spray(e.x, e.y, 0xFFD67E, 5, 3);
       if (e.name === "burst") spray(e.x, e.y, 0x7f9486, 18, 6, 3);
+      if (e.name === "smash") { spray(e.x, e.y, 0xB58A52, 18, 7, 3); spray(e.x, e.y, 0xE6BE6C, 8, 5, 4); }
+      if (e.name === "bounce") spray(e.x, e.y - 24, 0xFFE3A0, 10, 4, 3);
+      if (e.name === "crumble") spray(e.x, e.y, 0x8d7c66, 14, 6, 1);
+      if (e.name === "fall") spray(e.x, e.y, 0xCFEADF, 26, 6, 7);
       if (e.name === "land") spray(e.x, e.y + 16, 0x9a7650, 7, 3.4);
       if (e.name === "launch" || e.name === "gust") spray(e.x, e.y + 14, 0xFFC65A, 16, 7);
       if (e.name === "check" || e.name === "spring") spray(e.x, e.y - 20, 0xFFE3A0, 12, 4, 3);
@@ -434,7 +523,7 @@
       a.at(u - sinA * foot, h - cosA * foot, a.lat, hero.position); b = a.bend(u);
       hero.rotation.set(0, -b.a, -a.pitch, "YXZ"); a.yaw = lerp(a.yaw, me.face < 0 ? Math.PI : 0, dt ? ease(14, dt) : 1); hero.children[0].rotation.y = a.yaw;
       a.hero.pose(me, t, dt, calm); hero.visible = !(me.hurt > 0 && me.hurt < 1.5 && !calm && Math.floor(me.hurt * 11) % 2);
-      var floor = -run.groundY(run.course, me.x) / PX, drop = h - foot - floor; a.blob.visible = !me.loop && drop > 0.4 && drop < 9; a.at(u, floor + 0.09, a.lat, a.blob.position); a.blob.scale.setScalar(clamp(1.25 - drop * 0.09, 0.4, 1.2));
+      var floor = -run.groundY(run.course, me.x) / PX, drop = h - foot - floor; a.blob.visible = !me.loop && run.lipY(run.course, me.x) === run.groundY(run.course, me.x) && drop > 0.4 && drop < 9; a.at(u, floor + 0.09, a.lat, a.blob.position); a.blob.scale.setScalar(clamp(1.25 - drop * 0.09, 0.4, 1.2));
 
       // camera: beside the trail, a little behind, looking on ahead
       var speed = (me.on ? me.v * Math.cos(me.a) : me.vx) / PX, tall = cam.aspect < 1.25, fast = calm ? 0 : clamp((Math.abs(speed) - 12) / 18, 0, 1);
@@ -458,6 +547,21 @@
         if (k.m.visible) { a.at(o.x / PX, y, 0, k.m.position); k.m.rotation.y = -a.bend(o.x / PX).a - 0.25; k.m.scale.setScalar(1.12 * (1 + gone * 2) * (gone ? 1 - gone / 0.32 : 1) + 0.001); }
         for (var j = 0; j < 4; j++) { var fall = calm ? j * 0.1 : (t * 1.7 + j * 0.27 + i) % 0.55; if (k.m.visible && !gone) { a.at(o.x / PX - 0.5 + j * 0.34, y - 0.5 - fall, 0.25, p5); m4.makeTranslation(p5.x, p5.y, p5.z); } else m4.makeScale(0, 0, 0); a.drops.setMatrixAt(i * 4 + j, m4); }
       }); a.drops.instanceMatrix.needsUpdate = true;
+      a.foes.forEach(function (k) {
+        var o = k.o, u1 = o.x / PX, d = k.m.userData; k.m.visible = Math.abs(u1 - u) < 60 && !(o.gone > 0.02); if (!k.m.visible) return;
+        a.at(u1, -(o.y || run.groundY(run.course, o.x) - 24) / PX, 0, k.m.position); k.m.rotation.set(0, -a.bend(u1).a, Math.atan2(run.groundY(run.course, o.x - 14) - run.groundY(run.course, o.x + 14), 28), "YXZ");
+        if (o.kind === "log") d.body.rotation.z = calm && !o.awake ? 0 : (o.home - o.x) / 27;
+        if (o.kind === "snail") {   // tucks in when bumped, and the shell gives like a spring
+          k.tuck = lerp(k.tuck, o.t < 1.3 ? 1 : 0, dt ? ease(14, dt) : 1); var give = o.t < 0.5 ? Math.exp(-o.t * 7) * Math.cos(o.t * 30) : 0;
+          d.shell.scale.set(1 + give * 0.2, 1 - give * 0.45, 1); d.body.scale.setScalar(1 - k.tuck * 0.6); d.body.position.set(k.tuck * 0.1 + (calm ? 0 : Math.sin(t * 3) * 0.03), -k.tuck * 0.15, 0);
+        }
+      });
+      a.loose.forEach(function (k) {
+        var s = k.o.loose, fell = s - 0.8;   // CRUMBLE in runner.js
+        k.g.children.forEach(function (m) { var q = Math.max(0, fell - m.userData.d); m.visible = fell < 1.6 || s === 0; m.position.y = -0.07 - 14 * q * q + (s && fell < 0 && !calm ? Math.sin(t * 60 + m.position.x * 5) * 0.035 : 0); m.rotation.z = q * m.userData.s; });
+      });
+      a.grip.visible = !!me.zip; if (me.zip) { var z = me.zip, zq = (me.x - z.x0) / (z.x1 - z.x0); a.at(u, -lerp(z.y0, z.y1, zq) / PX, 0, a.grip.position); a.grip.rotation.y = -b.a; }
+      if (!calm) { tex.ripple.offset.y = t * 0.45 % 1; tex.falls.offset.y = t * 1.6 % 1; }
       a.springs.forEach(function (k) { var q = k.o.t < 0.5 ? Math.exp(-k.o.t * 7) * Math.cos(k.o.t * 34) : 0; k.top.scale.set(1 + q * 0.18, 1 - q * 0.55, 1 + q * 0.18); });
       a.checks.forEach(function (k) { k.t = lerp(k.t, k.o.on ? 1 : 0, dt ? ease(5, dt) : k.o.on ? 1 : 0); k.core.material.emissiveIntensity = k.t * 2.4; k.glow.scale.setScalar(0.01 + k.t * 3.4); k.hoop.rotation.set(0, k.t * (calm ? 0 : t * 1.4), k.t * Math.PI); });
       a.gusts.forEach(function (m) { m.children.forEach(function (q, i) { q.material.opacity = calm ? 0.8 : 0.3 + 0.7 * Math.max(0, Math.sin(t * 7 - i * 0.9)); }); });
