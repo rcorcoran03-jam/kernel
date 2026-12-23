@@ -12,56 +12,25 @@
 
   /* ---------- the maze ---------- */
 
-  // The maze is rings of corridor round a middle block, h wide and v tall each way from the
-  // center. With no block the rings are true circles, like the labyrinth in the hero; with
-  // one they stretch into a long oval. This walks a ring clockwise from the top middle:
-  // r is how far out it lies, s the distance walked.
-  var AHEAD = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 0]], OUT = [[0, -1], [1, 0], [0, 1], [-1, 0], [0, -1]];
-  function lapOf(f, r) { return 4 * f.h + 4 * f.v + TAU * r; }
-  function ringAt(f, r, s) {
-    var lap = lapOf(f, r), bend = r * TAU / 4, h = f.h, v = f.v;
-    var from = [[0, -v], [h, -v], [h, v], [-h, v], [-h, -v]], flat = [h, 2 * v, 2 * h, 2 * v, h];
-    s = ((s % lap) + lap) % lap;
-    for (var q = 0; q < 5; q++) {
-      var d = AHEAD[q], n = OUT[q], c = from[q];
-      if (s <= flat[q] || q === 4) return { x: c[0] + d[0] * s + n[0] * r, y: c[1] + d[1] * s + n[1] * r, tx: d[0], ty: d[1] };
-      s -= flat[q];
-      if (s <= bend) {
-        var a = s / r, co = Math.cos(a), si = Math.sin(a); c = from[q + 1];
-        return { x: c[0] + r * (n[0] * co + d[0] * si), y: c[1] + r * (n[1] * co + d[1] * si), tx: d[0] * co - n[0] * si, ty: d[1] * co - n[1] * si };
-      }
-      s -= bend;
-    }
+  // The maze is rings of corridor, true circles like the labyrinth in the hero. This walks
+  // one clockwise from the top: r is its radius, s the distance walked.
+  function ringAt(r, s) {
+    var a = s / r, co = Math.cos(a), si = Math.sin(a);
+    return { x: r * si, y: -r * co, tx: co, ty: si };   // tx, ty: the way ahead
   }
-  // The cross corridors, clockwise from the top. Each cuts through the rings at the top,
-  // right, bottom or left, so every choice of turn is a true up, down, left or right.
-  // A corridor meets ring r at distance d + q quarter turns.
-  function crossings(f) {
-    var h = f.h, v = f.v, list = [{ d: 0, q: 0, mid: true }];
-    if (h) list.push({ d: h, q: 0 });
-    if (v) list.push({ d: h, q: 1 });
-    list.push({ d: h + v, q: 1, mid: true });
-    if (v) list.push({ d: h + 2 * v, q: 1 });
-    if (h) list.push({ d: h + 2 * v, q: 2 });
-    list.push({ d: 2 * h + 2 * v, q: 2, mid: true });
-    if (h) list.push({ d: 3 * h + 2 * v, q: 2 });
-    if (v) list.push({ d: 3 * h + 2 * v, q: 3 });
-    list.push({ d: 3 * h + 3 * v, q: 3, mid: true });
-    if (v) list.push({ d: 3 * h + 4 * v, q: 3 });
-    if (h) list.push({ d: 3 * h + 4 * v, q: 4 });
-    return list;
-  }
-  function meets(c, r) { return c.d + c.q * r * TAU / 4; }
+  // Four cross corridors cut through the rings at the top, right, bottom and left, so every
+  // choice of turn is a true up, down, left or right. This is where corridor j meets ring r.
+  function meets(j, r) { return j * r * TAU / 4; }
 
-  // f: {radius, h, v, arm, tunnel}. Between two cross corridors a stretch of ring is either
+  // f: {radius, arm, tunnel}; arm is how far the side paths run out. Between two cross corridors a stretch of ring is either
   // open at both ends or sealed at both, with the hairpin ends of the hero's labyrinth, so
   // there is never a dead end. Some walls run straight across a cross corridor.
   // With a tunnel, the side corridors run on out of the maze and lead to the opposite side.
   // cells: {i, r, s, x, y, nb:[ids]}. Cell 0 is the middle room, shut until openCenter().
   function buildMaze(f, rand) {
-    var R = f.radius, cols = crossings(f), N = cols.length, r, j, k;
+    var R = f.radius, N = 4, r, j, k;
     var cells = [{ i: 0, r: 0, s: 0, x: 0, y: 0, nb: [] }], edges = {}, open = {};
-    var m = { cells: cells, edges: edges, open: open, form: f, radius: R, cols: cols, sealed: {}, across: {}, gates: [], ends: [] };
+    var m = { cells: cells, edges: edges, open: open, form: f, radius: R, sealed: {}, across: {}, gates: [], ends: [] };
     var list = [], sealed = m.sealed, across = m.across;
     function id(r, j) { return r + "," + ((j + N) % N); }
     // does everything still join up, with two ways or more out of every crossing?
@@ -99,28 +68,27 @@
     });
 
     function add(r, s, x, y) { var c = { i: cells.length, r: r, s: s, x: x, y: y, nb: [] }; cells.push(c); return c; }
-    function onRing(r, s) { var p = ringAt(f, r, s); return add(r, s, p.x, p.y); }
+    function onRing(r, s) { var p = ringAt(r, s); return add(r, s, p.x, p.y); }
     function link(a, b, e, on) { a.nb.push(b.i); b.nb.push(a.i); e.a = a.i; edges[key(a.i, b.i)] = e; if (on) open[key(a.i, b.i)] = true; }
     var at = {};
-    for (r = 2; r <= R; r++) for (j = 0; j < N; j++) at[id(r, j)] = onRing(r, meets(cols[j], r));
+    for (r = 2; r <= R; r++) for (j = 0; j < N; j++) at[id(r, j)] = onRing(r, meets(j, r));
     for (r = 2; r <= R; r++) for (j = 0; j < N; j++) {
       var a = at[id(r, j)], b = at[id(r, j + 1)];
       if (r < R) link(a, at[id(r + 1, j)], { len: 1 }, !across[id(r, j)]);
       if (sealed[id(r, j)]) continue;
-      var gap = (j === N - 1 ? lapOf(f, r) : b.s) - a.s, steps = Math.max(1, Math.round(gap)), prev = a;
+      var gap = (j === N - 1 ? TAU * r : b.s) - a.s, steps = Math.max(1, Math.round(gap)), prev = a;
       for (k = 1; k <= steps; k++) {
         var n = k === steps ? b : onRing(r, a.s + gap * k / steps);
         link(prev, n, { du: gap / steps, len: gap / steps }, true); prev = n;
       }
     }
-    var mids = [];
-    cols.forEach(function (c, i) { if (c.mid) mids.push(at[id(2, i)]); if (c.mid && c.q === 2) m.start = at[id(R, i)].i; });
-    mids.forEach(function (c) { link(cells[0], c, { len: Math.hypot(c.x, c.y) }, false); });
-    m.gates = [mids[0].i, mids[3].i, mids[1].i, mids[2].i];
+    m.start = at[id(R, 2)].i;
+    for (j = 0; j < N; j++) link(cells[0], at[id(2, j)], { len: 2 }, false);
+    m.gates = [at["2,0"].i, at["2,3"].i, at["2,1"].i, at["2,2"].i];
     if (f.tunnel) {
       [1, -1].forEach(function (way) {
-        var last = cells.filter(function (c) { return c.r === R && Math.abs(c.y) < 1e-6 && c.x * way > 0; })[0];
-        for (k = 1; k <= f.arm; k++) { var c = add(R + k, 0, way * (f.h + R + k), 0); link(last, c, { len: 1 }, true); last = c; }
+        var last = at[id(R, way > 0 ? 1 : 3)];
+        for (k = 1; k <= f.arm; k++) { var c = add(R + k, 0, way * (R + k), 0); link(last, c, { len: 1 }, true); last = c; }
         m.ends.push(last);
       });
       link(m.ends[0], m.ends[1], { len: 2, wrap: true }, true);
@@ -153,14 +121,6 @@
 
   /* ---------- the game ---------- */
 
-  // Three looks to compare. h, v: how far the rings stretch, wide on a desktop and tall on
-  // a phone. arm: how far the side paths run out. most: the most rings.
-  var LOOKS = {
-    a: { name: "Round", h: 0, v: 0, arm: 1, most: 7, ratio: 1.16, tallRatio: 1.12 },
-    b: { name: "Deco frame", h: 0, v: 0, arm: 5, most: 7, ratio: 1.72, tallRatio: 1, frame: true, wide: true },
-    c: { name: "Wide oval", h: 4, v: 2, arm: 1, most: 6, ratio: 1.6, tallRatio: 0.86, wide: true }
-  };
-
   function start(root) {
     var canvas = root.querySelector("canvas"), ctx = canvas.getContext("2d");
     var overlay = root.querySelector(".mz-over"), overTitle = root.querySelector(".mz-over-t"), overText = root.querySelector(".mz-over-p");
@@ -174,10 +134,8 @@
     var KEEP_TURN = 1.6;          // how long an early turn is remembered
     var mark = readMark();
 
-    var first = +(/[?&]chamber=(\d)/.exec(location.search) || [])[1] || 1;   // preview only
     var chamber = 1, score = 0, lives = 3, best = 0, state = "idle";
     var m, me, want, seeds, total, eaten, clouds, pale, streak, ready, fallAt, home, time, winAt, last = 0, raf = 0, size = 0, tall = 0, walls = null;
-    var look = LOOKS[(/[?&]maze=([abc])/.exec(location.search) || [])[1]] || LOOKS.a;
     try { best = parseInt(localStorage.getItem("kernel-maze-score"), 10) || 0; } catch (e) { /* private mode: no best score */ }
 
     // the pomegranate from the logo at the top of the page
@@ -198,10 +156,10 @@
 
     // the shape of this chamber. The side paths open from chamber 2
     function form() {
-      var small = phone.matches, r = small ? 5 : Math.min(4 + chamber, look.most);
-      return { radius: r, h: small ? 0 : look.h, v: small ? look.v : 0, arm: small ? 1 : look.arm, tunnel: chamber > 1 };
+      var small = phone.matches;
+      return { radius: small ? 5 : Math.min(4 + chamber, 7), arm: small ? 1 : 5, tunnel: chamber > 1 };
     }
-    function newGame() { chamber = first; score = 0; lives = 3; newChamber(); }
+    function newGame() { chamber = 1; score = 0; lives = 3; newChamber(); }
     function newChamber() {
       m = buildMaze(form(), Math.random); walls = null;
       seeds = {}; total = 0; eaten = 0; home = false; time = 0; winAt = 0;
@@ -231,7 +189,7 @@
     // which way the corridor runs on screen, part of the way (t) from cell a to cell b
     function along(a, b, t) {
       var e = m.edges[key(a, b)], A = m.cells[a], B = m.cells[b], way = e.a === a ? 1 : -1;
-      if (e.du) { var p = ringAt(m.form, A.r, A.s + e.du * way * t); return { x: p.tx * way, y: p.ty * way }; }
+      if (e.du) { var p = ringAt(A.r, A.s + e.du * way * t); return { x: p.tx * way, y: p.ty * way }; }
       if (e.wrap) return { x: way, y: 0 };
       // between rings it is straight up, down, left or right
       var x = B.x - A.x, y = B.y - A.y;
@@ -247,7 +205,7 @@
       var A = pos(o.at);
       if (o.to === null) return A;
       var e = m.edges[key(o.at, o.to)], B = pos(o.to);
-      if (e.du) return ringAt(m.form, A.r, A.s + e.du * (e.a === o.at ? 1 : -1) * o.t);
+      if (e.du) return ringAt(A.r, A.s + e.du * (e.a === o.at ? 1 : -1) * o.t);
       // out at one side of the maze, in at the other
       if (e.wrap) return { x: o.t < 0.5 ? A.x + (A.x > 0 ? 1 : -1) * o.t * e.len : B.x + (B.x > 0 ? 1 : -1) * (1 - o.t) * e.len, y: 0 };
       return { x: A.x + (B.x - A.x) * o.t, y: A.y + (B.y - A.y) * o.t };
@@ -484,14 +442,13 @@
     }
     // pixels in one corridor width
     function unit() {
-      var f = m.form, rim = look.frame ? 1.25 : 0.62;
-      return Math.min(size / 2 / (f.h + f.radius + f.arm + 0.56), (tall / 2 - 2) / (f.v + f.radius + rim));
+      return Math.min(size / 2 / (m.radius + m.form.arm + 0.56), (tall / 2 - 2) / (m.radius + 1.25));
     }
     function oval(x, y, rx, ry, a) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, a, 0, TAU); ctx.fill(); }
 
     // The walls and everything round them are drawn once and kept, in the hero's gold hairlines.
     function drawWalls(g, u) {
-      var f = m.form, R = m.radius, N = m.cols.length, HALF = 0.5, CURL = 0.45, dots = [];
+      var f = m.form, R = m.radius, N = 4, HALF = 0.5, CURL = 0.45, dots = [];
       var dpr = walls.width / size, edgeX = size / 2 / u, edgeY = tall / 2 / u;
       g.setTransform(dpr * u, 0, 0, dpr * u, walls.width / 2, walls.height / 2);   // from here on, one unit is one corridor
       var gold = g.createLinearGradient(-edgeY, edgeY, edgeY, -edgeY);
@@ -500,16 +457,16 @@
       function ink(px, alpha) { g.lineWidth = px / u; g.globalAlpha = alpha; }
       function trace(w, from, to) {
         var steps = Math.max(2, Math.ceil((to - from) * 6));
-        for (var i = 0; i <= steps; i++) { var p = ringAt(f, w, from + (to - from) * i / steps); g[i ? "lineTo" : "moveTo"](p.x, p.y); }
+        for (var i = 0; i <= steps; i++) { var p = ringAt(w, from + (to - from) * i / steps); g[i ? "lineTo" : "moveTo"](p.x, p.y); }
       }
-      function isOpen(r, j) { return r === 1 ? home && m.cols[j].mid : r === R ? f.tunnel && m.cols[j].mid && m.cols[j].q % 2 === 1 : !m.across[r + "," + j]; }
+      function isOpen(r, j) { return r === 1 ? home : r === R ? f.tunnel && j % 2 === 1 : !m.across[r + "," + j]; }
       function shutLane(r, j) { return !!m.sealed[r + "," + ((j + N) % N)]; }
 
       for (var r = 1; r <= R; r++) {
-        var w = r + 0.5, cuts = [], lap = lapOf(f, w), strong = r === R || r === 1 || (R - r) % 3 === 0;
+        var w = r + 0.5, cuts = [], lap = TAU * w, strong = r === R || r === 1 || (R - r) % 3 === 0;
         for (var j = 0; j < N; j++) {
           if (!isOpen(r, j)) continue;
-          var s = meets(m.cols[j], w);
+          var s = meets(j, w);
           // beside a sealed stretch the wall bends away into the hairpin
           var left = shutLane(r, j - 1) || shutLane(r + 1, j - 1), right = shutLane(r, j) || shutLane(r + 1, j);
           cuts.push([s - HALF - (left ? CURL : 0), s + HALF + (right ? CURL : 0)]);
@@ -521,14 +478,13 @@
       }
       // the sealed stretches: a hairpin at each end, and a finer one nested inside
       Object.keys(m.sealed).forEach(function (id) {
-        var q = id.split(","), r = +q[0], j = +q[1], a = m.cols[j], b = m.cols[(j + 1) % N];
+        var q = id.split(","), r = +q[0], j = +q[1];
         [[0.5, 1.4, 0.8], [0.2, 0.8, 0.45]].forEach(function (nest) {
           var d = nest[0], inset = HALF + CURL + (0.5 - d) * 0.6, curl = CURL * d * 2, ends = [];
           [r - d, r + d].forEach(function (w) {
-            var from = meets(a, w) + inset, to = (j === N - 1 ? lapOf(f, w) : meets(b, w)) - inset;
-            if (from > to) from = to = (from + to) / 2;
+            var from = meets(j, w) + inset, to = meets(j + 1, w) - inset;
             if (d < 0.5) { g.beginPath(); trace(w, from, to); ink(nest[1], nest[2]); g.stroke(); }
-            ends.push([ringAt(f, w, from), ringAt(f, w, to)]);
+            ends.push([ringAt(w, from), ringAt(w, to)]);
           });
           g.beginPath();
           [0, 1].forEach(function (end) {
@@ -540,34 +496,22 @@
         });
       });
       // the side paths out of the maze, or their place in the frame while they are shut
-      var rim = f.h + R + 0.5, far = edgeX + 0.1;
+      var rim = R + 0.5, far = edgeX + 0.1;
       [1, -1].forEach(function (way) {
         g.beginPath();
         [-1, 1].forEach(function (up) { g.moveTo(way * rim, up * 0.5); g.lineTo(way * far, up * 0.5); });
-        if (f.tunnel) { ink(1.6, 0.85); g.stroke(); } else if (look.frame) { ink(1, 0.4); g.stroke(); }
+        if (f.tunnel) { ink(1.6, 0.85); g.stroke(); } else { ink(1, 0.4); g.stroke(); }
       });
-      // a long middle room gets a pinstripe and a few chevrons pointing home
-      if (f.h || f.v) {
-        g.beginPath(); trace(1.3, 0, lapOf(f, 1.3)); g.closePath(); ink(0.8, 0.4); g.stroke();
-        g.beginPath();
-        [1, -1].forEach(function (way) {
-          for (var k = 0; k < (f.h ? 3 : 2); k++) {
-            var x = way * (1.75 + k * 0.55), w = 0.3 + k * 0.12, pts = [[x + way * w, -w], [x, 0], [x + way * w, w]];
-            pts.forEach(function (p, i) { g[i ? "lineTo" : "moveTo"](f.h ? p[0] : p[1], f.h ? p[1] : p[0]); });
-          }
-        });
-        ink(0.9, 0.4); g.stroke();
-      }
       // sunburst ticks outside the outer wall
       g.beginPath();
-      var lapR = lapOf(f, R + 0.5), ticks = Math.round(lapR / 0.42);
+      var lapR = TAU * (R + 0.5), ticks = Math.round(lapR / 0.42);
       for (var t = 0; t < ticks; t++) {
-        var p = ringAt(f, R + 0.5, lapR * t / ticks), len = t % 3 ? 0.1 : 0.2;
+        var p = ringAt(R + 0.5, lapR * t / ticks), len = t % 3 ? 0.1 : 0.2;
         if (Math.abs(p.y) < 0.75) continue;
         g.moveTo(p.x + p.ty * 0.13, p.y - p.tx * 0.13); g.lineTo(p.x + p.ty * (0.13 + len), p.y - p.tx * (0.13 + len));
       }
       ink(0.8, 0.5); g.stroke();
-      if (look.frame) drawFrame(g, ink, f.h + R, edgeX, edgeY);
+      drawFrame(g, ink, R, edgeX, edgeY);
       // six small lights on the hairpins, spread round the maze
       dots.sort(function (p, q) { return Math.atan2(p[1], p[0]) - Math.atan2(q[1], q[0]); });
       for (var n = 0; n < Math.min(6, dots.length); n++) {
@@ -717,17 +661,6 @@
     }
     function run() { if (!raf) raf = requestAnimationFrame(frame); }
 
-    if (/[?&]maze=/.test(location.search)) {   // preview only: switch between the options
-      var bar = document.createElement("div"); bar.className = "mz-looks";
-      Object.keys(LOOKS).forEach(function (k, i) {
-        var to = document.createElement("a"); to.href = "?maze=" + k + "&chamber=" + first + "#maze"; to.textContent = (i + 1) + ". " + LOOKS[k].name;
-        if (LOOKS[k] === look) to.setAttribute("aria-current", "true");
-        bar.appendChild(to);
-      });
-      root.querySelector(".mz-in").appendChild(bar);
-    }
-    root.classList.toggle("is-wide", !!look.wide);
-    root.style.setProperty("--mz-ratio", look.ratio); root.style.setProperty("--mz-tall", look.tallRatio);
     newGame(); fit(); draw();
     show("Feed the kernel", "Eat every seed and keep clear of the dark clouds. Then run home to the center.", "Start");
     window.addEventListener("resize", function () { fit(); draw(); });
