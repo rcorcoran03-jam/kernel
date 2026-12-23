@@ -4,6 +4,7 @@
 import { newId, now, recordEvent, addNote } from './events.js';
 import { totals, proposalFor } from './proposals.js';
 import { applyProposal, scorecardFor } from './scorecard.js';
+import { isTestLead } from './test-leads.js';
 
 const FIELDS = ['name', 'business', 'email', 'website', 'phone', 'location'];
 const INTAKE = ['room', 'stuck', 'admire', 'interested', 'operations', 'team', 'tools', 'filter', 'message'];
@@ -30,6 +31,7 @@ export async function board(db) {
       s: l.stage, f: l.furthest_stage, src: l.source,
       t: parse(l.tags_json, []), u: l.updated_at,
     };
+    if (isTestLead({ ...l, tags: card.t })) card.x = 1;
     if (l.brief_status) card.bs = l.brief_status;
     if (l.next_step) card.nx = l.next_step;
     if (l.due_date) card.d = l.due_date;
@@ -52,6 +54,7 @@ export async function detail(db, id) {
     website: l.website || '', phone: l.phone || '', location: l.location || '',
     source: l.source, stage: l.stage, furthest: l.furthest_stage,
     tags: parse(l.tags_json, []),
+    test: isTestLead({ ...l, tags: parse(l.tags_json, []) }),
     notes: notes.map((n) => ({ at: n.at, by: n.by, kind: n.kind, text: n.text })),
     proposal: prop ? prop.body : null,
     proposalStatus: prop ? prop.version.status : null,

@@ -41,6 +41,27 @@ section('Access · the board is told why, not just no');
   eq((await call(db, 'GET')).status, 200, 'the local bypass needs both variables set');
 }
 
+// -------------------------------------------------------------------- test leads
+section('Test leads · marked on the board, overridable, never hidden');
+{
+  const { db } = fresh();
+  const add = async (lead) => (await call(db, 'POST', { action: 'create', lead })).body.lead;
+  const cases = [
+    [{ business: 'Vega Ceramics (TEST)' }, true], [{ name: "marcy o'donnel TEST 2026-12-17" }, true],
+    [{ name: 'Push Test' }, true], [{ name: 'Ryan', email: 'ryan+test2@mail.example' }, true],
+    [{ name: 'Ryan', email: 'ryan+hqtest@mail.example' }, true],
+    [{ business: 'Contest Kitchen' }, false], [{ business: 'Latest Greatest', email: 'hi@testkitchen.example' }, false],
+  ];
+  for (const [lead, want] of cases) eq((await add(lead)).test, want, JSON.stringify(lead));
+  const board = async () => (await call(db, 'GET')).body.leads;
+  eq((await board()).length, cases.length, 'every test lead is still on the board');
+  eq((await board()).filter((l) => l.x).length, 5, 'and carries the mark the dashboard reads');
+  const prep = await add({ business: 'Test Prep Co' });
+  const tag = (tags) => call(db, 'POST', { action: 'update', id: prep.id, fields: { tags } });
+  eq((await tag(['Referral', 'not-test'])).body.lead.test, false, 'a real business that trips the guess can be put right');
+  eq((await tag(['test'])).body.lead.test, true, 'and any lead can be marked by hand');
+}
+
 // ------------------------------------------------------------------- the board
 section('Board · shapes the front end already expects');
 {
