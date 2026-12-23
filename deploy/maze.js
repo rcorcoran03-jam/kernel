@@ -4,7 +4,7 @@
    lab.js loads this file the first time someone opens it, so visitors
    who never open it download nothing extra.
 
-   Steer a chomping kernel round a circular labyrinth, eat every seed,
+   Steer a chomping kernel through a round labyrinth, eat every seed,
    keep clear of the dark clouds, then run home to the pomegranate. */
 (function () {
   "use strict";
@@ -12,40 +12,39 @@
 
   /* ---------- the maze ---------- */
 
-  // rings: [{n, first}], ring 0 is the center. cells: {i, r, k, a, nb:[ids]}
-  // The center starts closed off; openCenter() lets the kernel in at the end.
-  function buildMaze(ringCount, rand) {
-    var rings = [{ n: 1, first: 0 }], cells = [{ i: 0, r: 0, k: 0, a: 0, nb: [] }];
-    var n = 8, r, k;
-    for (r = 1; r <= ringCount; r++) {
-      // double the cells when they would get wide, so corridors stay even
-      if (r > 1 && TAU * (r + 0.8) / n > 2.1) n *= 2;
-      rings.push({ n: n, first: cells.length });
-      for (k = 0; k < n; k++) cells.push({ i: cells.length, r: r, k: k, a: (k + 0.5) / n * TAU, nb: [] });
+  // A square grid trimmed to a circle, so the labyrinth looks round while up, down,
+  // left and right always mean exactly that on screen.
+  // cells: {i, x, y, nb:[ids]}, with 0,0 in the middle. Cell 0 is the center: a room
+  // three cells wide with a gate on each side, shut until openCenter().
+  function buildMaze(radius, rand) {
+    var cells = [{ i: 0, x: 0, y: 0, nb: [] }], at = {}, x, y;
+    for (y = -radius; y <= radius; y++) for (x = -radius; x <= radius; x++) {
+      if (Math.hypot(x, y) > radius + 0.35 || (Math.abs(x) < 2 && Math.abs(y) < 2)) continue;
+      at[x + "," + y] = cells.length;
+      cells.push({ i: cells.length, x: x, y: y, nb: [] });
     }
-    function link(a, b) { a.nb.push(b.i); b.nb.push(a.i); }
-    for (r = 1; r <= ringCount; r++) {
-      var ring = rings[r], inner = rings[r - 1];
-      for (k = 0; k < ring.n; k++) {
-        var c = cells[ring.first + k];
-        link(c, cells[ring.first + (k + 1) % ring.n]);
-        link(c, cells[inner.first + Math.floor(k * inner.n / ring.n)]);
-      }
-    }
-    var m = { rings: rings, cells: cells, open: {}, ringCount: ringCount };
-    // carve one connected maze, then open every dead end so there is always a way out
-    var seen = { 0: true, 1: true }, stack = [1];
+    function link(a, b) { if (a && b) { a.nb.push(b.i); b.nb.push(a.i); } }
+    cells.forEach(function (c) { if (c.i) { link(c, cells[at[(c.x + 1) + "," + c.y]]); link(c, cells[at[c.x + "," + (c.y + 1)]]); } });
+    var gates = ["0,-2", "-2,0", "2,0", "0,2"].map(function (k) { return at[k]; });
+    gates.forEach(function (g) { link(cells[0], cells[g]); });
+    var m = { cells: cells, at: at, gates: gates, open: {}, radius: radius };
+    // carve one connected maze, going straight on more often than not
+    var seen = { 0: true }, stack = [gates[0]], before = {};
+    seen[gates[0]] = true;
     while (stack.length) {
       var cur = cells[stack[stack.length - 1]];
       var next = cur.nb.filter(function (j) { return !seen[j]; });
       if (!next.length) { stack.pop(); continue; }
-      var j = next[Math.floor(rand() * next.length)];
-      m.open[key(cur.i, j)] = true; seen[j] = true; stack.push(j);
+      var j = next[Math.floor(rand() * next.length)], b = before[cur.i];
+      var ahead = b && at[(2 * cur.x - b.x) + "," + (2 * cur.y - b.y)];
+      if (ahead && next.indexOf(ahead) >= 0 && rand() < 0.6) j = ahead;
+      m.open[key(cur.i, j)] = true; seen[j] = true; before[j] = cur; stack.push(j);
     }
-    cells.forEach(function (c) {
-      if (c.r === 0 || exits(m, c.i).length > 1) return;
-      var shut = c.nb.filter(function (j) { return j !== 0 && !m.open[key(c.i, j)]; });
-      m.open[key(c.i, shut[Math.floor(rand() * shut.length)])] = true;
+    // then open every dead end, and a few walls more, so there is always a way out
+    function shut(c) { return c.nb.filter(function (j) { return j !== 0 && !m.open[key(c.i, j)]; }); }
+    shuffle(cells.slice(1), rand).forEach(function (c, n) {
+      var walls = shut(c);
+      if (walls.length && (exits(m, c.i).length < 2 || n < cells.length * 0.08)) m.open[key(c.i, walls[Math.floor(rand() * walls.length)])] = true;
     });
     return m;
   }
@@ -58,11 +57,8 @@
   }
   function exits(m, i) { return m.cells[i].nb.filter(function (j) { return m.open[key(i, j)]; }); }
 
-  // corridor length between two neighbors, in ring widths
-  function span(m, a, b) {
-    var A = m.cells[a], B = m.cells[b];
-    return A.r === B.r ? TAU / m.rings[A.r].n * (A.r + 0.8) : (A.r === 0 || B.r === 0 ? 1.8 : 1);
-  }
+  // corridor length between two neighbors, in cells
+  function span(m, a, b) { return a === 0 || b === 0 ? 2 : 1; }
   // walking distance from every cell to one cell
   function distances(m, to) {
     var d = m.cells.map(function () { return Infinity; }), queue = [to];
@@ -87,9 +83,8 @@
     var elLives = root.querySelector(".mz-lives"), say = root.querySelector(".mz-say");
     var still = window.matchMedia("(prefers-reduced-motion: reduce)");
     var phone = window.matchMedia("(max-width: 640px)");
-    var SPEED = 4.2;              // the kernel, in ring widths a second
+    var SPEED = 4.6;              // the kernel, in cells a second
     var PALE = 7, READY = 1.3, FALL = 1.1;   // seconds
-    var KEEP_TURN = 1.5;          // how long an early turn is remembered
     var mark = readMark();
 
     var chamber = 1, score = 0, lives = 3, best = 0, state = "idle";
@@ -114,12 +109,12 @@
 
     function newGame() { chamber = 1; score = 0; lives = 3; newChamber(); }
     function newChamber() {
-      m = buildMaze(Math.min(3 + chamber, phone.matches ? 6 : 7), Math.random);
+      m = buildMaze(Math.min(4 + chamber, phone.matches ? 6 : 7), Math.random);
       seeds = {}; total = 0; eaten = 0; home = false; time = 0; winAt = 0;
-      m.cells.forEach(function (c) { if (c.r) { seeds[c.i] = 1; total++; } });
+      m.cells.forEach(function (c) { if (c.i) { seeds[c.i] = 1; total++; } });
       // four gold seeds, one to a quarter, away from the center
       for (var q = 0; q < 4; q++) {
-        var spots = m.cells.filter(function (c) { return c.r >= m.ringCount - 1 && Math.floor(c.a / TAU * 4) === q; });
+        var spots = m.cells.filter(function (c) { return Math.hypot(c.x, c.y) > m.radius - 1.4 && c.x * (q % 2 ? 1 : -1) > 0 && c.y * (q > 1 ? 1 : -1) > 0; });
         seeds[spots[Math.floor(Math.random() * spots.length)].i] = 2;
       }
       takePlaces();
@@ -128,37 +123,31 @@
     }
     // everyone back to the start: a new chamber, or a life lost
     function takePlaces() {
-      var outer = m.rings[m.ringCount];
-      me = { at: outer.first + Math.floor(outer.n / 4), to: null, back: null, t: 0, face: { x: 1, y: 0 } };
+      me = { at: m.at["0," + m.radius], to: null, back: null, t: 0, face: { x: 1, y: 0 }, off: false };
       want = null; pale = 0; streak = 0; ready = READY; fallAt = 0;
       var count = chamber === 1 ? 2 : chamber < 4 ? 3 : 4;
       clouds = [];
       // they gather round the pomegranate, starting on the far side from the kernel
-      for (var i = 0; i < count; i++) clouds.push({ at: 1 + [6, 4, 7, 5][i], to: null, back: null, t: 0, wait: 0.4 + i * 1.8, kind: i, gone: 0 });
+      for (var i = 0; i < count; i++) clouds.push({ at: m.gates[i], to: null, back: null, t: 0, wait: 0.4 + i * 1.8, kind: i, gone: 0 });
     }
 
     /* ---------- moving, shared by the kernel and the clouds ---------- */
 
-    function pos(i) {
-      var c = m.cells[i], r = c.r === 0 ? 0 : c.r + 0.8;
-      return { r: r, a: c.a, x: Math.cos(c.a) * r, y: Math.sin(c.a) * r };
-    }
+    function pos(i) { return m.cells[i]; }
     function heading(a, b) {
       var A = pos(a), B = pos(b), x = B.x - A.x, y = B.y - A.y, l = Math.hypot(x, y) || 1;
       return { x: x / l, y: y / l };
     }
-    function bestMatch(from, list, dir, least) {
-      var found = null;
-      list.forEach(function (j) { var h = heading(from, j), dot = h.x * dir.x + h.y * dir.y; if (dot > least) { least = dot; found = j; } });
-      return found;
+    // the open way out of a cell in one screen direction, if there is one
+    function wayOut(from, dir) {
+      var found = exits(m, from).filter(function (j) { var h = heading(from, j); return h.x * dir.x + h.y * dir.y > 0.9; });
+      return found.length ? found[0] : null;
     }
     function where(o) {
       var A = pos(o.at);
       if (o.to === null) return A;
-      var B = pos(o.to), a = A.r === 0 ? B.a : A.a, b = B.r === 0 ? A.a : B.a, da = b - a;
-      if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
-      var r = A.r + (B.r - A.r) * o.t; a += da * o.t;
-      return { r: r, a: a, x: Math.cos(a) * r, y: Math.sin(a) * r };
+      var B = pos(o.to);
+      return { x: A.x + (B.x - A.x) * o.t, y: A.y + (B.y - A.y) * o.t };
     }
     function turnBack(o) { var at = o.at; o.at = o.to; o.to = at; o.back = o.at; o.t = 1 - o.t; }
     // carry something along; choose(o) names the next cell whenever it stands in one
@@ -179,28 +168,24 @@
 
     /* ---------- the kernel ---------- */
 
+    // up, down, left or right on the screen, whichever is closest
     function steer(x, y, held) {
-      var l = Math.hypot(x, y);
-      if (!l) { if (want) want.held = false; return; }
-      want = { x: x / l, y: y / l, held: held, at: time };
-      if (me.to !== null) {   // mid-corridor: turn straight round if asked
-        // on a round maze "left" can mean back, or the next turn: take whichever fits better
-        var h = heading(me.at, me.to), back = -(h.x * want.x + h.y * want.y), came = me.at;
-        var ahead = bestMatch(me.to, exits(m, me.to).filter(function (j) { return j !== came; }), want, back);
-        if (back > 0.5 && ahead === null) { turnBack(me); want = null; }
+      if (!x && !y) return;
+      want = Math.abs(x) > Math.abs(y) ? { x: x > 0 ? 1 : -1, y: 0, held: held } : { x: 0, y: y > 0 ? 1 : -1, held: held };
+      me.off = true;
+      if (me.to !== null) {   // between cells: turn straight round if asked
+        var h = heading(me.at, me.to);
+        if (h.x * want.x + h.y * want.y < -0.9) { turnBack(me); me.face = { x: want.x, y: want.y }; if (!held) want = null; }
       }
     }
-    // it runs on by itself: a turn you asked for comes first, then straight on,
-    // then round a bend. It stops where the way ahead is blocked and there is a choice
+    // the direction you asked for is taken at the first opening; until then it
+    // carries straight on, and it stops at a wall
     function nextForMe() {
-      var all = exits(m, me.at), on = all.filter(function (j) { return j !== me.back; }), j = null;
-      if (want && !want.held && time - want.at > KEEP_TURN) want = null;
-      if (want) j = bestMatch(me.at, me.back === null || me.stopped ? all : on, want, 0.4);
-      if (j !== null) { if (!want.held || on.length > 1) want = null; me.stopped = false; return j; }
-      if (me.back === null || me.stopped) return null;
-      if (on.length === 1) return on[0];
-      j = bestMatch(me.at, on, me.face, 0.5);
-      if (j === null) me.stopped = true;
+      if (!me.off) return null;
+      var j = want ? wayOut(me.at, want) : null;
+      if (j !== null) { if (!want.held) want = null; }
+      else j = wayOut(me.at, me.face);
+      if (j !== null) me.face = heading(me.at, j);
       return j;
     }
     function eat() {
@@ -227,7 +212,7 @@
       var goal = me.at;
       if (c.kind === 1 && pale <= 0) {   // this one tries to cut the kernel off
         var p = where(me), nearest = Infinity;
-        m.cells.forEach(function (q) { if (!q.r) return; var z = pos(q.i), far = Math.hypot(z.x - p.x - me.face.x * 2.5, z.y - p.y - me.face.y * 2.5); if (far < nearest) { nearest = far; goal = q.i; } });
+        m.cells.forEach(function (q) { if (!q.i) return; var z = pos(q.i), far = Math.hypot(z.x - p.x - me.face.x * 2.5, z.y - p.y - me.face.y * 2.5); if (far < nearest) { nearest = far; goal = q.i; } });
       }
       var d = distances(m, goal);
       on.sort(function (a, b) { return pale > 0 ? d[b] - d[a] : d[a] - d[b]; });
@@ -240,7 +225,7 @@
       clouds.forEach(function (c) {
         if (c.gone > 0) {   // blown away: gathers again by the center
           c.gone -= dt;
-          if (c.gone <= 0) { c.gone = 0; c.at = 1 + (c.kind * 2 + 1) % 8; c.to = c.back = null; c.t = 0; c.wait = 0.8; }
+          if (c.gone <= 0) { c.gone = 0; c.at = m.gates[c.kind]; c.to = c.back = null; c.t = 0; c.wait = 0.8; }
           return;
         }
         if (c.wait > 0) c.wait -= dt;
@@ -260,7 +245,7 @@
       overTitle.textContent = title; overText.textContent = text; go.textContent = button;
       overlay.hidden = false; pauseBtn.hidden = true; canvas.classList.remove("is-live");
     }
-    function letGo() { want = null; keys = {}; touch = null; }
+    function letGo() { want = null; me.off = false; keys = {}; touch = null; }
     function play() {
       state = "play"; overlay.hidden = true; pauseBtn.hidden = false; canvas.classList.add("is-live");
       canvas.focus({ preventScroll: true });
@@ -327,7 +312,13 @@
       if (e.repeat || keys[e.code]) return;
       keys[e.code] = true; steer(DIRS[e.code][0], DIRS[e.code][1], true);
     });
-    canvas.addEventListener("keyup", function (e) { delete keys[e.code]; if (want && !Object.keys(keys).length) { want.held = false; want.at = time; } });
+    canvas.addEventListener("keyup", function (e) {
+      if (!keys[e.code]) return;
+      delete keys[e.code];
+      var still = Object.keys(keys);   // a key still held takes over again
+      if (still.length) steer(DIRS[still[still.length - 1]][0], DIRS[still[still.length - 1]][1], true);
+      else if (want) want.held = false;
+    });
     canvas.addEventListener("blur", pause);
 
     // touch or mouse: swipe to turn, or tap to head toward a spot
@@ -369,26 +360,24 @@
       size = w; canvas.width = canvas.height = Math.round(w * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    function unit() { return (size / 2 - 5) / (m.ringCount + 1.3); }   // pixels in one ring width
+    function unit() { return (size / 2 - 5) / (m.radius + 0.95); }   // pixels in one cell
     function oval(x, y, rx, ry, a) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, a, 0, TAU); ctx.fill(); }
 
     function drawWalls(u) {
       ctx.lineCap = "round"; ctx.strokeStyle = "#D2AA5A"; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.72;
       ctx.beginPath();
       m.cells.forEach(function (c) {
-        c.nb.forEach(function (j) {
-          if (j > c.i || m.open[key(c.i, j)]) return;
-          var o = m.cells[j], n = m.rings[c.r].n;
-          if (o.r === c.r) {   // spoke between neighbors on one ring
-            var at = (Math.abs(c.k - o.k) === 1 ? Math.max(c.k, o.k) : 0) / n * TAU, x = Math.cos(at) * u, y = Math.sin(at) * u;
-            ctx.moveTo(x * (c.r + 0.3), y * (c.r + 0.3)); ctx.lineTo(x * (c.r + 1.3), y * (c.r + 1.3));
-          } else {             // arc between a ring and the one inside it
-            var from = c.k / n * TAU, r = (c.r + 0.3) * u;
-            ctx.moveTo(Math.cos(from) * r, Math.sin(from) * r); ctx.arc(0, 0, r, from, (c.k + 1) / n * TAU);
-          }
+        if (!c.i) return;
+        [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d, side) {
+          var j = m.at[(c.x + d[0]) + "," + (c.y + d[1])];
+          if (j === undefined && m.gates.indexOf(c.i) >= 0 && c.x * d[0] + c.y * d[1] < 0) j = 0;
+          if (j !== undefined && m.open[key(c.i, j)]) return;
+          if (j && side > 1) return;   // a shared wall is drawn once
+          var x = (c.x + d[0] / 2) * u, y = (c.y + d[1] / 2) * u, ex = d[1] / 2 * u, ey = d[0] / 2 * u;
+          ctx.moveTo(x - ex, y - ey); ctx.lineTo(x + ex, y + ey);
         });
       });
-      var R = (m.ringCount + 1.3) * u;
+      var R = (m.radius + 0.95) * u;
       ctx.moveTo(R, 0); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
     }
 
@@ -406,7 +395,6 @@
     // the chomping kernel: the pomegranate mark in profile, crown up, mouth first
     function drawKernel(u) {
       var p = where(me), left = 1;
-      if (me.to !== null) me.face = heading(me.at, me.to);
       if (fallAt) left = Math.max(0, 1 - (time - fallAt) / (FALL * 0.8));
       if (!left) return;
       var r = u * 0.36 * left, bite = still.matches ? 0.5 : 0.08 + 0.62 * Math.abs(Math.sin(time * 9));
@@ -456,12 +444,12 @@
         var c = pos(i), gold = seeds[i] === 2;
         var swell = gold && !still.matches ? 1 + 0.12 * Math.sin(time * 3) : 1;
         ctx.globalAlpha = 1; ctx.fillStyle = gold ? "#F0C76E" : "#D9826F";
-        oval(c.x * u, c.y * u, u * (gold ? 0.17 : 0.075) * swell, u * (gold ? 0.26 : 0.12) * swell, c.a + Math.PI / 2);
+        oval(c.x * u, c.y * u, u * (gold ? 0.17 : 0.075) * swell, u * (gold ? 0.26 : 0.12) * swell, 0.35);
       });
       if (won && !still.matches) {   // one slow ring when the kernel gets home, like the hero
         var q = Math.min(1, (time - winAt) / 1.9);
         ctx.globalAlpha = 0.5 * (1 - q); ctx.strokeStyle = "#F0C76E"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(0, 0, (1 - Math.pow(1 - q, 2)) * (m.ringCount + 1.3) * u, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, (1 - Math.pow(1 - q, 2)) * (m.radius + 0.95) * u, 0, TAU); ctx.stroke();
       }
       if (!won) {
         drawKernel(u);

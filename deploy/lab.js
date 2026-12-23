@@ -1072,7 +1072,7 @@ var SAMPLE_BRIEF = {
     if (asked) return;
     asked = true;
     var s = document.createElement("script");
-    s.src = "maze.js?v=20261223c";
+    s.src = "maze.js?v=20261223d";
     s.onload = function () { window.KernelMaze.start(box); };
     s.onerror = function () { asked = false; s.remove(); };
     document.head.appendChild(s);
