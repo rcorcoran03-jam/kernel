@@ -8,9 +8,10 @@ const campAt = (x, z, n = TRACK.near(x, z)) => campK(n.s) * (1 - smooth(50, 80, 
 // roadside pieces, as [metres round the track, metres from the middle, turn]; the garden leaves room in front of each
 const FRAMES = [[668, -22, .5], [1800, 22, -.5], [1850, -22, .5], [1910, 22, -.5]], EASELS = [[1462, 20, -.55], [1530, -20, .55], [1650, 20, -.55]];
 const TENTS = [[1392, -25], [1408, 25], [1476, -26], [1500, 30], [1556, 27], [1612, -25], [1668, -27]];
-const CLEAR = [...FRAMES, ...EASELS].flatMap(([s, l]) => [[s, l, 8], [s - 9, l * .85, 7], [s - 18, l * .75, 5]]).concat(TENTS.map(([s, l]) => [s, l, 7])).map(([s, l, r]) => ({ ...TRACK.at(s, l), r }));
+// billboards that name each place: [metres round the track, metres from the middle, turn, title, line, camp paper?]
+const SIGNS = [[112, 21, -.45, 'The night garden', 'Three laps by moonlight'], [738, 21, -.45, 'The river', 'Spread your wings'], [1372, 21, -.45, 'Lunisa Arts camp', 'Rocky\u2019s art camp for kids', 1], [1762, 21, -.45, 'The gallery', 'Straight from the Feral home page']];
+const CLEAR = [...FRAMES, ...EASELS, ...SIGNS].flatMap(([s, l]) => [[s, l, 8], [s - 9, l * .85, 7], [s - 18, l * .75, 5]]).concat(SIGNS.flatMap(([s, l]) => [[s - 28, l * .85, 7], [s - 40, l * .8, 6]])).concat(TENTS.map(([s, l]) => [s, l, 7])).map(([s, l, r]) => ({ ...TRACK.at(s, l), r }));
 const isClear = (x, z) => CLEAR.some(c => Math.hypot(c.x - x, c.z - z) < c.r) || Math.hypot(x - 330, z - 188) < 34;
-const PLACES = [[0, 'The night garden', ''], [440, 'Untamed curiosity', 'Intentional craft'], [830, 'The river', 'Spread your wings'], [1330, 'Lunisa Arts camp', 'Rocky\u2019s art camp for kids'], [1745, 'The gallery', 'Straight from the Feral home page']];
 
 const BRAND = {}, A = 'assets/';
 const FILES = { cat: ['hero-cat.webp'], painting: ['painting.webp'], sky: ['moonrise-sky.webp'], brush: [A + 'feral/scroll/brush.webp'], mountain: [A + 'lunisa/mountain-painting-800.webp'], feral: [A + 'brand/feral-word.svg', 1000, 440], mark: [A + 'brand/feral-cat.svg', 494, 700], lunisa: [A + 'lunisa/lunisa-word.svg', 1000, 330], moon: [A + 'lunisa/moon.svg', 300, 300] };
@@ -63,6 +64,17 @@ function buildBrand(scene, world, strip) {
   // the painting itself, framed at the roadside
   const pt = texOf('painting'), frame = (s, lat, turn, w) => { const g = at(s, lat, turn), h = w * BRAND.painting.height / BRAND.painting.width; add(g, new T.BoxGeometry(w + .9, h + .9, .4), gold, [0, h / 2 + 2.4, -.25]); add(g, new T.PlaneGeometry(w, h), B({ map: pt }), [0, h / 2 + 2.4, 0]); for (const x of [-1, 1]) add(g, cyl, pole, [x * w * .36, 1.2, -.3], [.18, 2.6, .18]); };
   for (const f of FRAMES) frame(...f, 13);
+
+  // billboards, in Feral's oxblood and gold or the camp's torn paper
+  for (const [s, l, turn, title, sub, paper] of SIGNS) {
+    const g = at(s, l, turn), w = 14, h = 5.6, post = paper ? L({ color: 0xb9a6d9 }) : pole;
+    const tex = sheet(w, h, 1120, (c, W, H) => {
+      if (paper) torn(c, W, H, '#fff1dd', 21); else { c.fillStyle = '#54171e'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e8b04e'; c.lineWidth = 12; c.strokeRect(20, 20, W - 40, H - 40); }
+      c.textAlign = 'center'; c.textBaseline = 'middle'; const line = (t, y, px, font, color) => { do c.font = font.replace('$', px); while (c.measureText(t).width > W - 130 && (px -= 4) > 20); c.fillStyle = color; c.fillText(t, W / 2, y); };
+      line(title, H * .4, 150, '600 $px Fraunces, Georgia, serif', paper ? '#5b4b8a' : '#e8b04e'); line(sub, H * .71, 74, '700 $px "DM Sans", sans-serif', paper ? '#4c3d76' : '#f6ebda');
+    });
+    add(g, new T.PlaneGeometry(w, h), B({ map: tex, alphaTest: .5 }), [0, h / 2 + 2.6, 0]); for (const x of [-1, 1]) add(g, cyl, post, [x * w * .34, 1.6, -.2], [.2, 5, .2]);
+  }
 
   // the cat mark painted on the road
   const decal = canvasTex(256, 384, (g, w, h) => fit(g, tint('mark', '#e8b04e'), 10, 10, w - 20, h - 20)), dm = B({ map: decal, transparent: true, opacity: .85, depthWrite: false });

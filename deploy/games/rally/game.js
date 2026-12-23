@@ -1,6 +1,6 @@
 /* Race rules, driving, rivals, camera and screens. Tuning knobs are at the top. */
 const SPEEDS = [{ name: 'Stroll', top: 25, ai: .84, assist: .55, slide: .65 }, { name: 'Prowl', top: 31, ai: .93, assist: .12, slide: .5 }, { name: 'Pounce', top: 37, ai: .97, assist: 0, slide: .34 }];
-const TUNE = { accel: 17, steer: 1.55, driftSteer: 1.25, grass: .55, gravity: 19, glide: 11, sink: 7.5, flap: 6.2, flaps: 2, boost: 1.36, tiers: [.4, 1.05, 1.9], tierBoost: [.8, 1.35, 2.1] };
+const TUNE = { accel: 17, steer: 1.55, driftSteer: 1.25, grass: .55, gravity: 19, glide: 11, sink: 7.5, flap: 6.2, flaps: 2, hop: 4.6, boost: 1.36, tiers: [.4, 1.05, 1.9], tierBoost: [.8, 1.35, 2.1] };
 const TIER_COL = ['#f6ebda', '#ffd27a', '#ff9a6b', '#ff5fa2'];
 const drop = '<path d="M32 6c14 18 19 27 19 35a19 19 0 0 1-38 0c0-8 5-17 19-35z" fill="#e8b04e"/><path d="M22 40a10 10 0 0 0 10 11" stroke="#f6ebda" stroke-width="4" fill="none" stroke-linecap="round"/>';
 const nana = '<path d="M9 14c-1 27 16 42 40 38 6-1 8-7 3-9-15-3-24-13-26-30-1-7-16-7-17 1z" fill="#ff4fa0"/><path d="M17 17c1 15 9 25 21 28" stroke="#ffc2dd" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M11 11l2-8h8l3 7z" fill="#f6ebda"/>';
@@ -49,7 +49,7 @@ function reset() {
   trail.pos.fill(0); trail.m.geometry.attributes.position.needsUpdate = true; world.boxes.forEach(b => b.wait = 0);
   const grid = [1, 2, 3, 4, 5, 0]; // the cat starts last, so there is someone to catch
   grid.forEach((ri, g) => { const k = karts[ri], s = -8 - g * 4.6, lat = g % 2 ? 3.2 : -3.2, p = TRACK.at(s, lat);
-    Object.assign(k, { prog: s, s: TRACK.wrap(s), lat, x: p.x, z: p.z, yaw: p.yaw, vis: p.yaw, y: hill(p.x, p.z), vy: 0, air: false, airT: 0, v: 0, steer: 0, drift: 0, charge: 0, tier: 0, boost: 0, spin: 0, safe: 0, shield: 0, item: null, itemT: 0, roll: 0, done: 0, mark: null, near: TRACK.near(p.x, p.z).i, pitch: 0, tilt: 0, slip: 0, seed: ri * 1.7, bias: [0, 1, .75, .3, .05, .55][ri], uses: 0, flaps: 0, comet: 0, tangle: 0, want: 0, float: 0, settle: 0, driftWas: false, wing: 0, maxLap: 0, wrong: 0, lapT: 0, bestLap: 1e9 }); place(k, 0); });
+    Object.assign(k, { prog: s, s: TRACK.wrap(s), lat, x: p.x, z: p.z, yaw: p.yaw, vis: p.yaw, y: hill(p.x, p.z), vy: 0, air: false, airT: 0, v: 0, steer: 0, drift: 0, charge: 0, tier: 0, boost: 0, spin: 0, safe: 0, shield: 0, item: null, itemT: 0, roll: 0, done: 0, mark: null, near: TRACK.near(p.x, p.z).i, pitch: 0, tilt: 0, slip: 0, seed: ri * 1.7, bias: [0, 1, .75, .3, .05, .55][ri], uses: 0, flaps: 0, comet: 0, tangle: 0, want: 0, hop: false, float: 0, settle: 0, driftWas: false, wing: 0, maxLap: 0, wrong: 0, lapT: 0, bestLap: 1e9 }); place(k, 0); });
   hangRings(); rank(); const p = karts[0]; camYaw = p.yaw; camPos.set(0, -999, 0);
 }
 // Fly a pretend kart off each ramp at this speed and hang the rings where it goes.
@@ -107,23 +107,23 @@ function placeFlowers(k) {
 }
 function throwFlower(k, col, target) { const m = flowerMesh(col); m.scale.setScalar(1.15); scene.add(m); pods.push({ m, col, prog: k.prog + 2.5, lat: k.lat, from: k, t: 0, target, aim: clamp(k.lat, -7, 7) }); }
 function useItem(k) {
-  const it = k.item; if (!it || k.roll > 0 || k.spin > 0 || k.comet > 0) return false; const say = (n, t) => { if (k === me) { SOUND.play(n); if (t) call(t, 1); } }, left = k.uses; if (--k.uses <= 0) k.item = null; else k.itemT = 1.3;
+  const it = k.item; if (!it || k.roll > 0 || k.spin > 0 || k.comet > 0) return false; const say = n => k === me && SOUND.play(n), left = k.uses; if (--k.uses <= 0) k.item = null; else k.itemT = 1.3;
   if (it === 'nectar') boost(k, 1.5);
   if (it === 'trio') { k.boost = 0; boost(k, 1.15); }
-  if (it === 'moon') { k.shield = 9; say('shield', 'Shield up'); }
-  if (it === 'banana' || it === 'bunch') { dropBanana(k); say('drop', 'Banana dropped'); }
+  if (it === 'moon') { k.shield = 9; say('shield'); }
+  if (it === 'banana' || it === 'bunch') { dropBanana(k); say('drop'); }
   // the cat's flowers all chase the next kart ahead; only a rival's single one does
   if (it === 'flower' || it === 'flowers') { throwFlower(k, FLOWER_COLS[left - 1], k === me || it === 'flower' ? karts.filter(o => o !== k && !o.done && o.prog > k.prog).sort((a, b) => a.prog - b.prog)[0] : null); say('throw'); }
-  if (it === 'feather') { k.drift = 0; k.air = true; k.airT = .26; k.y += .1; k.vy = 9.5; k.flaps = TUNE.flaps; k.v = Math.max(k.v, SPEEDS[level].top * .8); boost(k, 1.8); spray(k.x, k.y + 1, k.z, '#ff5f66', 24, 5); say('jump'); }
-  if (it === 'bloom') { say('bloom', 'Everyone ahead slows'); for (const o of karts) if (o !== k && !o.done && o.prog > k.prog && !o.comet) { if (o.shield) { o.shield = 0; continue; } o.tangle = o === me ? 1.8 : 2.6; o.boost = 0; if (o === me) { call('Night bloom', 1); SOUND.play('bloom'); } } }
-  if (it === 'comet') { k.comet = 4.4; k.drift = 0; k.tangle = 0; say('comet', 'Moon comet'); }
+  if (it === 'feather') { k.drift = 0; k.hop = false; k.air = true; k.airT = .26; k.y += .1; k.vy = 9.5; k.flaps = TUNE.flaps; k.v = Math.max(k.v, SPEEDS[level].top * .8); boost(k, 1.8); spray(k.x, k.y + 1, k.z, '#ff5f66', 24, 5); say('jump'); }
+  if (it === 'bloom') { say('bloom'); for (const o of karts) if (o !== k && !o.done && o.prog > k.prog && !o.comet) { if (o.shield) { o.shield = 0; continue; } o.tangle = o === me ? 1.8 : 2.6; o.boost = 0; if (o === me) { call('Night bloom', 1); SOUND.play('bloom'); } } }
+  if (it === 'comet') { k.comet = 4.4; k.drift = 0; k.tangle = 0; say('comet'); }
   return true;
 }
 function giveItem(k) { const w = { ...ODDS[k.pos === 1 ? 0 : k.pos < 4 ? 1 : 2] }; if (k.pos < 5 || k.prog < TRACK.L * .3) delete w.comet; let r = Math.random() * Object.values(w).reduce((a, b) => a + b); for (const n in w) if ((r -= w[n]) <= 0) { k.item = n; break; } k.uses = ['trio', 'bunch', 'flowers'].includes(k.item) ? 3 : 1; k.roll = 1; k.itemT = 2 + Math.random() * 5; if (k === me) SOUND.play('box'); }
 
 /* ---------- driving ---------- */
 function drive(k, dt, c) { // a kart steered by hand
-  const top = SPEEDS[level].top, off = Math.abs(k.lat) > TRACK.half + 1.2 && !k.air;
+  const top = SPEEDS[level].top, off = Math.abs(k.lat) > TRACK.half + 1.2 && (!k.air || k.hop);
   let max = top * (k.boost > 0 ? TUNE.boost : off ? (k.drift ? .82 : TUNE.grass) : 1) * (k.tangle > 0 ? .62 : 1) * (!k.air && wet(k.x, k.z) ? .8 : 1), a = 0;
   if (k.spin > 0) { k.v *= Math.exp(-2.6 * dt); } else {
     if (c.gas) a = TUNE.accel * Math.max(-1.6, 1 - k.v / max) * (k.boost > 0 ? 3 : 1.25); else a = -7 * Math.sign(k.v) * Math.min(1, Math.abs(k.v));
@@ -131,10 +131,12 @@ function drive(k, dt, c) { // a kart steered by hand
   }
   k.steer = lerp(k.steer, c.steer, 1 - Math.exp(-11 * dt)); const grip = clamp(k.v / 9, -1, 1) * (1 - .22 * clamp(k.v / top - .5, 0, 1));
   const ahead = TRACK.at(k.prog + 7 + k.v * .3), err = clamp(angDiff(Math.atan2(ahead.x - k.x, ahead.z - k.z), k.yaw), -1, 1), press = c.drift && !k.driftWas; k.driftWas = c.drift;
+  // a tap hops, high enough to clear a banana. Not just before a ramp, where it would spoil the jump.
+  if (press && !k.air && !k.drift && k.spin <= 0 && k.v > 4 && !TRACK.ramps.some(r => TRACK.wrap(k.s - r.s + k.v * .55) < r.len + k.v * .55)) { k.hop = true; k.air = true; k.airT = 0; k.y += .03; k.vy = TUNE.hop + (k.climb || 0); SOUND.play('hop'); }
   // in the air the drift button beats the wings
-  if (press && k.air && !k.drift && k.airT > .2 && k.flaps > 0 && k.spin <= 0) { k.flaps--; k.vy = Math.max(k.vy, 0) * .4 + TUNE.flap; k.beat = .4; SOUND.play('flap'); for (const w of [-1, 1]) spray(k.x - Math.cos(k.vis) * w * 1.8, k.y + 1.8, k.z + Math.sin(k.vis) * w * 1.8, w > 0 ? '#ffd27a' : '#ff5f66', 9, 3, Math.sin(k.yaw) * k.v * .7, Math.cos(k.yaw) * k.v * .7, .8); }
+  if (press && k.air && !k.hop && !k.drift && k.airT > .2 && k.flaps > 0 && k.spin <= 0) { k.flaps--; k.vy = Math.max(k.vy, 0) * .4 + TUNE.flap; k.beat = .4; SOUND.play('flap'); for (const w of [-1, 1]) spray(k.x - Math.cos(k.vis) * w * 1.8, k.y + 1.8, k.z + Math.sin(k.vis) * w * 1.8, w > 0 ? '#ffd27a' : '#ff5f66', 9, 3, Math.sin(k.yaw) * k.v * .7, Math.cos(k.yaw) * k.v * .7, .8); }
   // drift: hold the button and lean either way. The slide follows the road, so you only trim it; let go for a boost.
-  if (c.drift && !k.drift && !k.air && k.v > top * .3 && Math.abs(c.steer) > .12 && k.spin <= 0) { k.drift = Math.sign(c.steer); k.charge = 0; k.tier = 0; k.vy = 1.9; k.air = true; k.airT = 0; k.y += .03; }
+  if (c.drift && !k.drift && (!k.air || k.hop) && k.v > top * .3 && Math.abs(c.steer) > .12 && k.spin <= 0) { k.drift = Math.sign(c.steer); k.charge = 0; k.tier = 0; }
   let turn = k.steer * TUNE.steer * grip;
   if (k.drift) {
     if (!c.drift || k.v < top * .22 || k.spin > 0) endDrift(k);
@@ -143,7 +145,7 @@ function drive(k, dt, c) { // a kart steered by hand
   const help = SPEEDS[level].assist + (touch.on ? .15 : 0);
   if (help && k.spin <= 0 && k.v > 5 && !k.drift) turn -= err * help * 1.9;
   if (k.settle > 0) { k.settle -= dt; turn -= err * 2.2; } // straighten up after a drift
-  if (k.air && !k.drift) turn *= .6; if (k.spin <= 0) k.yaw -= turn * dt;
+  if (k.air && !k.drift && !k.hop) turn *= .6; if (k.spin <= 0) k.yaw -= turn * dt;
   k.slip = lerp(k.slip, k.drift ? -k.drift * .42 : -k.steer * .1, 1 - Math.exp(-7 * dt)); k.vis = k.yaw + k.slip;
   k.x += Math.sin(k.yaw) * k.v * dt; k.z += Math.cos(k.yaw) * k.v * dt; locate(k);
   if (Math.abs(k.lat) > TRACK.wall) { // garden edge: slide along it
@@ -169,10 +171,10 @@ function fly(k, dt) { // height: ground, hops, the ramps and gliding on the cat'
   const gy = groundY(k.x, k.z, k.s);
   if (!k.air) { const fall = k.y - gy; if (fall > .4 && k.v > 8) { if (k.drift) endDrift(k); k.air = true; k.airT = 0; k.flaps = TUNE.flaps; k.vy = clamp(k.climb || 0, 0, 13); if (k === me && !k.done && k.vy > 4) { SOUND.play('jump'); if (!me.told && !touch.on) { me.told = 1; call('Space to flap', 1); } } } else { if (dt) k.climb = lerp(k.climb || 0, (gy - k.y) / dt, .35); k.y = gy; k.vy = 0; } }
   if (k.air) {
-    k.airT += dt; k.vy = k.drift ? k.vy - TUNE.gravity * dt : airV(k.vy, k.airT, dt, k === me); k.y += k.vy * dt;
-    if (k === me && k.airT > .35 && !k.drift && Math.random() < .7) for (const w of [-1, 1]) spray(k.x - Math.cos(k.vis) * w * 2.2, k.y + 2, k.z + Math.sin(k.vis) * w * 2.2, w > 0 ? '#ffd27a' : '#ff8f7a', 1, .5, 0, 0, .55); // gold off the wingtips
+    k.airT += dt; k.vy = k.drift || k.hop ? k.vy - TUNE.gravity * dt : airV(k.vy, k.airT, dt, k === me); k.y += k.vy * dt;
+    if (k === me && k.airT > .35 && !k.drift && !k.hop && Math.random() < .7) for (const w of [-1, 1]) spray(k.x - Math.cos(k.vis) * w * 2.2, k.y + 2, k.z + Math.sin(k.vis) * w * 2.2, w > 0 ? '#ffd27a' : '#ff8f7a', 1, .5, 0, 0, .55); // gold off the wingtips
     for (const q of world.rings) if (Math.abs(angS(k.s - q.s)) < 1.6 && Math.hypot(k.lat - q.lat, k.y + 1 - q.y) < 3.5) { if (k === me && k.ring !== q) { SOUND.play('ring'); spray(k.x, k.y + 1, k.z, '#ffcf6b', 14, 5, Math.sin(k.yaw) * k.v, Math.cos(k.yaw) * k.v); k.ring = q; } boost(k, 1); }
-    if (k.y <= gy) { k.y = gy; k.climb = 0; if (k.airT > .7) { boost(k, .7); spray(k.x, k.y + .2, k.z, '#ffd27a', 16, 4); } k.air = false; k.airT = 0; k.ring = null; }
+    if (k.y <= gy) { k.y = gy; k.climb = 0; if (k.airT > .7 && !k.hop) { boost(k, .7); spray(k.x, k.y + .2, k.z, '#ffd27a', 16, 4); } k.air = k.hop = false; k.airT = 0; k.ring = null; }
   }
   if (!k.air && wet(k.x, k.z) && Math.random() < .5) spray(k.x, k.y + .8, k.z, '#8fe0d6', 2, 4, 0, 0, .8);
 }
@@ -183,7 +185,7 @@ function place(k, dt) { // put the model where the physics says
   m.body.rotation.z = lerp(m.body.rotation.z, k.steer * .06 + k.drift * .1, 1 - Math.exp(-8 * dt)); m.an.rotation.z = lerp(m.an.rotation.z, k.steer * .16 + k.drift * .12, 1 - Math.exp(-8 * dt)); m.head.rotation.y = lerp(m.head.rotation.y, -k.steer * .45 + k.drift * -.2, 1 - Math.exp(-8 * dt)); m.hoop.rotation.y = -k.steer * .7;
   m.body.position.y = k.v > 2 && !k.air && !still ? Math.abs(Math.sin(clock * 21 + k.seed)) * .025 * (Math.abs(k.lat) > TRACK.half + 1.2 ? 4 : 1) : 0;
   m.wheels.forEach((w, i) => { w.spin.rotation.x += k.v * dt / .42; if (i < 2) w.w.rotation.y = -k.steer * .42; });
-  const aloft = k.air && !k.drift && k.airT > .15; k.beat = Math.max(0, (k.beat || 0) - dt);
+  const aloft = k.air && !k.drift && !k.hop && k.airT > .15; k.beat = Math.max(0, (k.beat || 0) - dt);
   if (m.wings.length) { // folded on the road, half open on a boost, spread wide in flight
     const open = aloft ? 1.5 : k.boost > 0 || k.comet > 0 ? .6 : mode === 'title' ? .55 + .2 * Math.sin(clock * 1.6) : 0, flap = k.beat > 0 ? Math.sin((.4 - k.beat) / .4 * TAU) * .75 : aloft ? Math.sin(clock * 5.5) * .16 : Math.sin(clock * 3) * .04;
     k.wing = lerp(k.wing || 0, open, 1 - Math.exp(-9 * (dt || .1))); const o = Math.min(1, k.wing); m.wings.forEach(w => { const x = Math.sign(w.scale.x), z = 1 + k.wing * .62; w.rotation.set(0, x * (1.0 - o * .85), x * (.35 - o * .85 + flap)); w.scale.set(x * z, z, 1); }); m.tail.rotation.set(aloft ? -.5 : 0, Math.sin(clock * 2.2) * .16 + k.steer * .4, Math.sin(clock * 1.7) * .05);
@@ -231,7 +233,7 @@ function camera(dt) {
   const tall = cam.aspect < 1, k = me;
   if (mode === 'title') { const a = k.yaw + .62 + Math.sin(clock * .22) * .22, d = tall ? 7.4 : 6.4, side = tall ? 0 : 1.75, x = k.x + Math.sin(a) * d, z = k.z + Math.cos(a) * d; cam.position.set(x, Math.max(k.y + 1.9, hill(x, z) + 1), z); cam.lookAt(k.x - Math.cos(a) * side, k.y + (tall ? .1 : 1.35), k.z + Math.sin(a) * side); cam.fov = tall ? 52 : 44; cam.updateProjectionMatrix(); return; }
   const orbit = k.done ? Math.min(2.7, (raceT - k.done) * .9) : 0, intro = phase === 'count' ? (1 - smooth(0, 2.4, count)) * 2.4 : 0;
-  camYaw += angDiff(k.yaw + k.slip * .35, camYaw) * (1 - Math.exp(-(k.air ? 4 : 7.5) * dt)); const a = camYaw + (still ? 0 : orbit + intro), d = (tall ? 8.4 : 7) + (k.boost > 0 && !still ? .7 : 0) + (k.fly = lerp(k.fly || 0, k.air && !k.drift && k.airT > .3 ? 1 : 0, 1 - Math.exp(-3 * dt))) * 1.1, x = k.x - Math.sin(a) * d, z = k.z - Math.cos(a) * d, y = Math.max(k.y + (tall ? 4.1 : 3.25) - k.fly * 1.3, hill(x, z) + 1.4);
+  camYaw += angDiff(k.yaw + k.slip * .35, camYaw) * (1 - Math.exp(-(k.air ? 4 : 7.5) * dt)); const a = camYaw + (still ? 0 : orbit + intro), d = (tall ? 8.4 : 7) + (k.boost > 0 && !still ? .7 : 0) + (k.fly = lerp(k.fly || 0, k.air && !k.drift && !k.hop && k.airT > .3 ? 1 : 0, 1 - Math.exp(-3 * dt))) * 1.1, x = k.x - Math.sin(a) * d, z = k.z - Math.cos(a) * d, y = Math.max(k.y + (tall ? 4.1 : 3.25) - k.fly * 1.3, hill(x, z) + 1.4);
   if (camPos.y < -900) camPos.set(x, y, z); const e = 1 - Math.exp(-9 * dt); camPos.x = x; camPos.z = z; camPos.y = lerp(camPos.y, y, e); cam.position.copy(camPos);
   const tight = orbit + intro > .3; cam.lookAt(k.x + Math.sin(a) * (tight ? 0 : 5), k.y + 1.35, k.z + Math.cos(a) * (tight ? 0 : 5)); const f = (tall ? 74 : 62) + (still ? 0 : (k.boost > 0 ? 11 : 0) + 5 * clamp(k.v / 34, 0, 1)); fov = lerp(fov, f, 1 - Math.exp(-5 * dt)); cam.fov = fov; cam.updateProjectionMatrix();
 }
@@ -246,15 +248,12 @@ function hud() {
   set('pos', me.pos, v => $('place').innerHTML = `<b>${v}</b><sup>${ord(v)}</sup>`); set('lap', clamp(Math.floor(me.prog / TRACK.L) + 1, 1, TRACK.laps), v => $('lap').textContent = `Lap ${v} of ${TRACK.laps}`); set('time', fmt(me.done || raceT), v => $('time').textContent = v);
   const names = Object.keys(ITEMS), on = me.item && me.roll <= 0, it = me.item ? (on ? me.item : names[Math.floor(clock * 14) % names.length]) : '';
   set('item', it + on + me.uses, () => { $('item').firstChild.innerHTML = it ? ITEMS[it].svg : ''; const n = $('item').lastChild; n.innerHTML = on ? `<b>${ITEMS[it].name}${me.uses > 1 ? ' x' + me.uses : ''}</b>${touch.on ? 'Tap' : 'E'} to ${ITEMS[it].how}` : ''; $('item').classList.toggle('ready', !!on); });
-  const fl = me.air && !me.drift && me.airT > .2; set('charge', me.drift ? 'd' + me.tier : fl ? 'f' + me.flaps : '', v => { $('charge').className = v ? v[0] + ' on' : ''; $('charge').dataset.n = v[1] || 0; $('drift').textContent = fl ? 'Flap' : 'Drift'; });
-  const pl = me.prog < 0 ? -1 : PLACES.findLastIndex(p => me.s >= p[0]); set('place', pl, v => v >= 0 && !me.done && place_(PLACES[v]));
+  const fl = me.air && !me.drift && !me.hop && me.airT > .2; set('charge', me.drift ? 'd' + me.tier : fl ? 'f' + me.flaps : '', v => { $('charge').className = v ? v[0] + ' on' : ''; $('charge').dataset.n = v[1] || 0; $('drift').textContent = fl ? 'Flap' : 'Drift'; });
   $('speedo').firstChild.style.transform = `scaleX(${clamp(me.v / (SPEEDS[level].top * TUNE.boost), 0, 1)})`;
   const c = $('map').getContext('2d'), mx = Math.max(...TRACK.x), nx = Math.min(...TRACK.x), mz = Math.max(...TRACK.z), nz = Math.min(...TRACK.z), sc = shown.sc ||= Math.min(270 / (mx - nx), 230 / (mz - nz)), X = x => 150 + (x - (mx + nx) / 2) * sc, Z = z => 130 + (z - (mz + nz) / 2) * sc; if (!mapBg) { mapBg = document.createElement('canvas'); mapBg.width = 300; mapBg.height = 260; const g = mapBg.getContext('2d'); g.lineJoin = 'round'; for (const [w, s] of [[17, '#10201d'], [10, '#f6ebda']]) { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); for (let i = 0; i <= TRACK.N; i += 6) g.lineTo(X(TRACK.x[i % TRACK.N]), Z(TRACK.z[i % TRACK.N])); g.closePath(); g.stroke(); } g.fillStyle = '#d6447c'; g.fillRect(X(TRACK.x[0]) - 3, Z(TRACK.z[0]) - 10, 6, 20); }
   c.clearRect(0, 0, 300, 260); c.drawImage(mapBg, 0, 0); for (const k of [...karts].reverse()) { c.beginPath(); c.arc(X(k.x), Z(k.z), k === me ? 12 : 8, 0, 7); c.fillStyle = k === me ? '#a5182a' : k.r.kart; c.fill(); c.lineWidth = 3; c.strokeStyle = k === me ? '#f2c46d' : '#10201d'; c.stroke(); }
 }
 const bestKey = () => 'ngr2-best-' + level;
-// name the place as the cat arrives, on every lap
-function place_(p) { const w = $('where'); w.innerHTML = ''; for (const [tag, v] of [['b', p[1]], ['span', p[2]]]) if (v) { const e = document.createElement(tag); e.textContent = v; w.append(e); } w.className = ''; void w.offsetWidth; w.className = 'on'; }
 function readBest() { try { return +localStorage.getItem(bestKey()) || 0; } catch { return 0; } }
 function showBest() { const b = readBest(); $('best').textContent = b ? `Your best at ${SPEEDS[level].name}: ${fmt(b)}` : ''; }
 function finish() { rank(); call(me.pos === 1 ? 'You won!' : 'Finished ' + me.pos + ord(me.pos), me.pos > 1); SOUND.play('win'); SOUND.music(false); }

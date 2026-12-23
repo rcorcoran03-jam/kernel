@@ -11,7 +11,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10201D">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,500..700,100;1,9..144,500..700,100&family=Pinyon+Script&display=swap">
-<link rel="stylesheet" href="game.css?v=20261223c">
+<link rel="stylesheet" href="game.css?v=20261223d">
 </head>
 <body data-mode="title">
 <canvas id="view" aria-label="Race view"></canvas>
@@ -29,10 +29,10 @@
   <p id="best"></p>
   <ul id="keys" class="keyonly">
     <li><kbd>↑</kbd><kbd>←</kbd><kbd>→</kbd> drive, or WASD</li>
-    <li><kbd>Space</kbd> hold and steer to drift, let go for a boost. In the air, tap to flap</li>
+    <li><kbd>Space</kbd> tap to hop. Hold and steer to drift, let go for a boost. Off a ramp, tap to flap</li>
     <li><kbd>E</kbd> use the item you get from a glowing cube</li>
   </ul>
-  <p id="keys2" class="touchonly">The kart drives itself. Slide your left thumb to steer. Hold Drift and lean, then let go for a boost. In the air, tap it to flap. Cubes give you items: tap the round button.</p>
+  <p id="keys2" class="touchonly">The kart drives itself. Steer with your left thumb. Tap Drift to hop. Hold it and lean, then let go to boost. Off a ramp, tap to flap. Cubes give items: tap the round button.</p>
 </section>
 
 <div id="hud" aria-hidden="true">
@@ -40,7 +40,6 @@
   <div id="laps"><span id="lap">Lap 1 of 3</span><span id="time">0:00.0</span></div>
   <canvas id="map" width="300" height="260"></canvas>
   <div id="call"></div>
-  <div id="where"></div>
   <div id="charge"><i></i><i></i><i></i></div>
   <div id="speedo"><i></i></div>
 </div>
@@ -54,12 +53,12 @@
 <p id="fail" hidden>This game needs 3D graphics (WebGL), which this browser has turned off. Try another browser or device.</p>
 
 <script src="../../three.min.js"></script>
-<script src="art.js?v=20261223c"></script>
-<script src="world.js?v=20261223c"></script>
-<script src="brand.js?v=20261223c"></script>
-<script src="karts.js?v=20261223c"></script>
-<script src="sound.js?v=20261223c"></script>
-<script src="game.js?v=20261223c"></script>
+<script src="art.js?v=20261223d"></script>
+<script src="world.js?v=20261223d"></script>
+<script src="brand.js?v=20261223d"></script>
+<script src="karts.js?v=20261223d"></script>
+<script src="sound.js?v=20261223d"></script>
+<script src="game.js?v=20261223d"></script>
 <script src="../embed.js?v=20261223b"></script>
 <script>LabGame({ home: () => mode === 'title', playing: () => mode === 'race', pause });</script>
 </body>
