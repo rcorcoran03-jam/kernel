@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--ever:#10201D;--teal:#1d3b38;--ox:#54171E;--gold:#E8B04E;--peach:#F0A07C;--cream:#F6EBDA;--disp:Fraunces,Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ever);overscroll-behavior:none}
-body{color:var(--cream);font:500 16px/1.45 "DM Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
+body{color:var(--cream);font:500 16px/1.45 "DM Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:700 16px/1 "DM Sans",system-ui,sans-serif;color:var(--cream);background:rgba(16,32,29,.72);border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
 button:hover{background:#28504b}
@@ -53,6 +53,9 @@ kbd{display:inline-block;font:700 13px/1 "DM Sans",sans-serif;padding:6px 8px;ma
 #item{position:fixed;left:50%;top:14px;margin-left:-41px;width:82px;height:82px;min-height:0;padding:0;border-radius:50%;background:rgba(16,32,29,.78);box-shadow:inset 0 0 0 4px var(--gold)}
 #item svg{width:60px;height:60px;margin:auto;display:block}
 #item span{position:absolute;left:-30px;right:-30px;top:88px;font-size:14px;text-shadow:0 1px 4px #000}
+#item span b{display:block;font-size:16px}
+#item span{line-height:1.25;left:-60px;right:-60px;pointer-events:none}#item span:not(:empty){color:var(--cream);text-shadow:0 1px 3px #000,0 0 8px #000}
+#item.used svg{animation:used .35s}@keyframes used{0%{transform:scale(1.5)}100%{transform:none}}
 #item.ready{box-shadow:inset 0 0 0 4px var(--cream),0 0 0 5px rgba(232,176,78,.55)}
 #tools{position:fixed;right:14px;top:14px;display:flex;gap:8px}
 #tools button{font-size:14px;padding:0 12px}
@@ -61,8 +64,8 @@ kbd{display:inline-block;font:700 13px/1 "DM Sans",sans-serif;padding:6px 8px;ma
 #drift{position:fixed;right:16px;bottom:20px;width:112px;height:112px;border-radius:50%;background:var(--gold);color:#2a0d10;font:600 22px/1 var(--disp);touch-action:none}
 #drift.held{background:var(--peach)}
 .touch #item{left:auto;right:128px;top:auto;bottom:34px;margin:0}
-.touch #item span{display:none}
-@media(max-aspect-ratio:1/1){.touch #item{right:31px;bottom:150px}}
+.touch #item span{top:auto;bottom:90px}
+@media(max-aspect-ratio:1/1){.touch #item{right:31px;bottom:150px}.touch #item span{left:-140px;right:-15px;text-align:right}}
 .touch #place{bottom:auto;top:66px}.touch #place b{font-size:60px}.touch #place sup{font-size:22px;vertical-align:28px}
 .touch #map{bottom:auto;top:66px;width:120px;height:104px}.touch #speedo{display:none}
 @media(min-aspect-ratio:1/1){.touch #item{right:136px;bottom:16px}.touch #stick{bottom:14px;height:92px}}
@@ -88,13 +91,7 @@ kbd{display:inline-block;font:700 13px/1 "DM Sans",sans-serif;padding:6px 8px;ma
 .touch #charge{bottom:172px}@media(min-aspect-ratio:1/1){.touch #charge{bottom:18px}}
 #keys li{max-width:390px}
 
-/* Place names, and the way back to the two sites */
-#where{position:absolute;left:20px;top:84px;display:grid;opacity:0;font-size:15px;line-height:1.3;padding:9px 15px;border-radius:12px;background:rgba(84,23,30,.88);text-shadow:none}
-#where b{font:600 21px/1.2 var(--disp);color:var(--gold)}
-.camp #where{background:#fff8ee;color:#4c3d76}.camp #where b{color:#5b4b8a}
-#where.on{animation:where 4.2s both}
-@keyframes where{0%{opacity:0;transform:translateX(-24px)}9%,86%{opacity:1;transform:none}100%{opacity:0}}
-.touch #where{top:150px}@media(min-aspect-ratio:1/1){.touch #where{top:138px}}
+/* In the camp, and the way back to the two sites */
 .camp #hud{color:#3d2f63;text-shadow:0 0 6px #fff3e2,0 0 2px #fff3e2}.camp #call{color:#fff8ee;text-shadow:0 2px 10px #4c3d76}.camp #place{color:#8a1b33}
 #visit{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:0}
 #visit a{color:var(--gold);font-weight:700;min-height:44px;display:inline-flex;align-items:center}

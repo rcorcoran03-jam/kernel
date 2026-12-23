@@ -1,28 +1,30 @@
 /* Race rules, driving, rivals, camera and screens. Tuning knobs are at the top. */
 const SPEEDS = [{ name: 'Stroll', top: 25, ai: .84, assist: .55, slide: .65 }, { name: 'Prowl', top: 31, ai: .93, assist: .12, slide: .5 }, { name: 'Pounce', top: 37, ai: .97, assist: 0, slide: .34 }];
-const TUNE = { accel: 17, steer: 1.55, driftSteer: 1.25, grass: .55, gravity: 19, glide: 11, sink: 7.5, flap: 6.2, flaps: 2, boost: 1.36, tiers: [.4, 1.05, 1.9], tierBoost: [.8, 1.35, 2.1] };
+const TUNE = { accel: 17, steer: 1.55, driftSteer: 1.25, grass: .55, gravity: 19, glide: 11, sink: 7.5, flap: 6.2, flaps: 2, hop: 4.6, boost: 1.36, tiers: [.4, 1.05, 1.9], tierBoost: [.8, 1.35, 2.1] };
 const TIER_COL = ['#f6ebda', '#ffd27a', '#ff9a6b', '#ff5fa2'];
 const drop = '<path d="M32 6c14 18 19 27 19 35a19 19 0 0 1-38 0c0-8 5-17 19-35z" fill="#e8b04e"/><path d="M22 40a10 10 0 0 0 10 11" stroke="#f6ebda" stroke-width="4" fill="none" stroke-linecap="round"/>';
-const pod = '<path d="M32 5c12 9 17 20 15 32-2 10-8 17-15 22-7-5-13-12-15-22C15 25 20 14 32 5z" fill="#8fb56f"/><path d="M32 12v40M32 26l9-6M32 26l-9-6M32 38l9-6M32 38l-9-6" stroke="#1d4540" stroke-width="3" stroke-linecap="round"/>';
+const nana = '<path d="M9 14c-1 27 16 42 40 38 6-1 8-7 3-9-15-3-24-13-26-30-1-7-16-7-17 1z" fill="#ff4fa0"/><path d="M17 17c1 15 9 25 21 28" stroke="#ffc2dd" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M11 11l2-8h8l3 7z" fill="#f6ebda"/>';
+const flower = c => [0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="32" cy="15" rx="10" ry="13" fill="${c}" transform="rotate(${a} 32 32)"/>`).join('') + '<circle cx="32" cy="32" r="9" fill="#ffe08a"/>';
 const mini = (s, x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${s}</g>`;
+// how: what a tap does, shown beside the button
 const ITEMS = {
-  nectar: { name: 'Nectar', svg: drop },
-  trio: { name: 'Nectar trio', svg: mini(drop, 0, 22, .55) + mini(drop, 29, 22, .55) + mini(drop, 15, 0, .55) },
-  paint: { name: 'Paint spill', svg: '<path d="M12 40c-6-10 6-14 9-13 1-14 15-14 17-3 9-6 19 3 12 11 10 6 2 18-8 14-4 9-16 9-18 1-6 2-11-3-12-10z" fill="#d6447c"/><circle cx="26" cy="35" r="4" fill="#f6ebda"/>' },
-  brush: { name: 'Paintbrush trail', svg: '<path d="M52 6L31 31l5 5L58 12z" fill="#e8b04e"/><path d="M31 31c-8-1-12 4-13 11-1 6-5 9-11 11 12 6 27 3 29-17z" fill="#d6447c"/><path d="M29 29l9 9" stroke="#f6ebda" stroke-width="5"/>' },
-  seed: { name: 'Seed pod', svg: pod },
-  scatter: { name: 'Seed scatter', svg: mini(pod, -3, 17, .6) + mini(pod, 29, 17, .6) + mini(pod, 13, 0, .6) },
-  moon: { name: 'Moon shield', svg: '<path d="M42 8a25 25 0 1 0 12 36A21 21 0 0 1 42 8z" fill="#f2c46d"/>' },
-  feather: { name: 'Feather flight', svg: '<path d="M10 56C10 30 26 9 56 7c0 26-12 42-37 40z" fill="#e0484f"/><path d="M8 58C18 40 30 27 45 18" stroke="#f6ebda" stroke-width="4" fill="none" stroke-linecap="round"/>' },
-  bloom: { name: 'Night bloom', svg: [0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="32" cy="16" rx="9" ry="13" fill="#9c7be0" transform="rotate(${a} 32 32)"/>`).join('') + '<circle cx="32" cy="32" r="8" fill="#e8b04e"/>' },
-  comet: { name: 'Moon comet', svg: '<path d="M4 58L30 22l14 14z" fill="#f0a07c"/><path d="M12 60L34 28l8 8z" fill="#f6ebda"/><circle cx="42" cy="22" r="16" fill="#f2c46d"/><circle cx="37" cy="17" r="4" fill="#fff4d6"/>' }
+  nectar: { name: 'Nectar', how: 'speed up', svg: drop },
+  trio: { name: 'Nectar trio', how: 'speed up', svg: mini(drop, 0, 22, .55) + mini(drop, 29, 22, .55) + mini(drop, 15, 0, .55) },
+  banana: { name: 'Pink banana', how: 'drop', svg: nana },
+  bunch: { name: 'Banana bunch', how: 'drop', svg: mini(nana, -3, 24, .6) + mini(nana, 28, 24, .6) + mini(nana, 13, -2, .6) },
+  flower: { name: 'Spinning flower', how: 'throw', svg: flower('#ff5fa2') },
+  flowers: { name: 'Spinning flowers', how: 'throw', svg: mini(flower('#ff5fa2'), -1, 28, .55) + mini(flower('#ffb03a'), 30, 28, .55) + mini(flower('#b48cff'), 14, 0, .55) },
+  moon: { name: 'Moon shield', how: 'block hits', svg: '<path d="M42 8a25 25 0 1 0 12 36A21 21 0 0 1 42 8z" fill="#f2c46d"/>' },
+  feather: { name: 'Feather flight', how: 'fly', svg: '<path d="M10 56C10 30 26 9 56 7c0 26-12 42-37 40z" fill="#e0484f"/><path d="M8 58C18 40 30 27 45 18" stroke="#f6ebda" stroke-width="4" fill="none" stroke-linecap="round"/>' },
+  bloom: { name: 'Night bloom', how: 'slow the leaders', svg: '<circle cx="32" cy="32" r="30" fill="#2b2350"/>' + mini(flower('#9c7be0'), 6, 6, .81) },
+  comet: { name: 'Moon comet', how: 'smash through', svg: '<path d="M4 58L30 22l14 14z" fill="#f0a07c"/><path d="M12 60L34 28l8 8z" fill="#f6ebda"/><circle cx="42" cy="22" r="16" fill="#f2c46d"/><circle cx="37" cy="17" r="4" fill="#fff4d6"/>' }
 };
 // Who gets what: leaders get defence, the back of the pack gets ways to catch up.
-const ODDS = [{ paint: 4, brush: 3, moon: 4, nectar: 1, feather: 1 }, { paint: 1, brush: 2, moon: 2, nectar: 2, trio: 1, seed: 3, scatter: 2, feather: 2 }, { nectar: 1, trio: 3, seed: 2, scatter: 2, feather: 3, bloom: 2, comet: 2 }];
+const ODDS = [{ banana: 4, bunch: 1, moon: 3, flower: 2, nectar: 1, feather: 1 }, { banana: 1, bunch: 1, moon: 2, nectar: 2, trio: 1, flower: 2, flowers: 3, feather: 2 }, { nectar: 1, trio: 3, flower: 1, flowers: 4, feather: 3, bloom: 2, comet: 2 }];
 const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), ord = n => ['st', 'nd', 'rd'][n - 1] || 'th';
 
-let renderer, scene, cam, world, karts = [], me, mode = 'title', phase = 'grid', clock = 0, raceT = 0, count = 0, level = 1, puddles = [], pods = [], camPos = new T.Vector3(), camLook = new T.Vector3(), camYaw = 0, fov = 60, shown = {}, doneT = 0;
+let renderer, scene, cam, world, karts = [], me, mode = 'title', phase = 'grid', clock = 0, raceT = 0, count = 0, level = 1, bananas = [], pods = [], camPos = new T.Vector3(), camLook = new T.Vector3(), camYaw = 0, fov = 60, shown = {}, doneT = 0;
 const input = { steer: 0, gas: 0, brake: 0, drift: false, item: false }, keys = {}, touch = { on: false, steer: 0, drift: false };
 
 /* ---------- paint: flying drops and trails on the road ---------- */
@@ -43,11 +45,11 @@ function mark(k, col) {
 
 /* ---------- race set-up ---------- */
 function reset() {
-  raceT = 0; count = 0; phase = mode === 'title' ? 'grid' : 'count'; doneT = 0; shown = {}; puddles.concat(pods).forEach(o => scene.remove(o.m)); puddles = []; pods = [];
+  raceT = 0; count = 0; phase = mode === 'title' ? 'grid' : 'count'; doneT = 0; shown = {}; bananas.concat(pods).forEach(o => scene.remove(o.m)); bananas = []; pods = [];
   trail.pos.fill(0); trail.m.geometry.attributes.position.needsUpdate = true; world.boxes.forEach(b => b.wait = 0);
   const grid = [1, 2, 3, 4, 5, 0]; // the cat starts last, so there is someone to catch
   grid.forEach((ri, g) => { const k = karts[ri], s = -8 - g * 4.6, lat = g % 2 ? 3.2 : -3.2, p = TRACK.at(s, lat);
-    Object.assign(k, { prog: s, s: TRACK.wrap(s), lat, x: p.x, z: p.z, yaw: p.yaw, vis: p.yaw, y: hill(p.x, p.z), vy: 0, air: false, airT: 0, v: 0, steer: 0, drift: 0, charge: 0, tier: 0, boost: 0, spin: 0, safe: 0, shield: 0, item: null, itemT: 0, roll: 0, done: 0, mark: null, near: TRACK.near(p.x, p.z).i, pitch: 0, tilt: 0, slip: 0, seed: ri * 1.7, bias: [0, 1, .75, .3, .05, .55][ri], uses: 0, flaps: 0, comet: 0, tangle: 0, brush: 0, dab: 0, float: 0, settle: 0, driftWas: false, wing: 0, maxLap: 0, wrong: 0, lapT: 0, bestLap: 1e9 }); place(k, 0); });
+    Object.assign(k, { prog: s, s: TRACK.wrap(s), lat, x: p.x, z: p.z, yaw: p.yaw, vis: p.yaw, y: hill(p.x, p.z), vy: 0, air: false, airT: 0, v: 0, steer: 0, drift: 0, charge: 0, tier: 0, boost: 0, spin: 0, safe: 0, shield: 0, item: null, itemT: 0, roll: 0, done: 0, mark: null, near: TRACK.near(p.x, p.z).i, pitch: 0, tilt: 0, slip: 0, seed: ri * 1.7, bias: [0, 1, .75, .3, .05, .55][ri], uses: 0, flaps: 0, comet: 0, tangle: 0, want: 0, hop: false, float: 0, settle: 0, driftWas: false, wing: 0, maxLap: 0, wrong: 0, lapT: 0, bestLap: 1e9 }); place(k, 0); });
   hangRings(); rank(); const p = karts[0]; camYaw = p.yaw; camPos.set(0, -999, 0);
 }
 // Fly a pretend kart off each ramp at this speed and hang the rings where it goes.
@@ -62,32 +64,66 @@ function rank() { [...karts].sort((a, b) => (a.done && b.done ? a.done - b.done 
 
 /* ---------- things that happen to a kart ---------- */
 function boost(k, t) { if (k.boost < .1 && k === me) SOUND.play('boost'); k.boost = Math.max(k.boost, t); }
-function hit(k, col) { if (k.spin > 0 || k.safe > 0 || k.comet > 0) return false; if (k.shield > 0) { k.shield = 0; k.safe = .8; if (k === me) SOUND.play('shield'); return false; } k.spin = 1.05; k.safe = 2.4; k.boost = 0; k.drift = 0; k.charge = 0; spray(k.x, k.y + 1, k.z, col, 26, 6); if (k === me) { SOUND.play('hit'); } return true; }
-const spillTex = c => canvasTex(128, 128, g => { g.fillStyle = c; const q = rng(4); g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = 44 + 11 * Math.sin(a * 5) + 6 * Math.sin(a * 3 + 1); g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.fill(); g.fillStyle = 'rgba(255,240,220,.8)'; g.beginPath(); g.ellipse(48, 46, 11, 6, -.6, 0, 7); g.fill(); });
-const spills = {}; let podGeo;
-function spill(k, back, lat, col, size) {
-  const s = k.prog - back, p = TRACK.at(s, lat), m = new T.Mesh(new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2), spills[col] ||= new T.MeshBasicMaterial({ map: spillTex(col), transparent: true, depthWrite: false })); m.position.set(p.x, groundY(p.x, p.z, s) + .16, p.z); m.rotation.y = Math.random() * 6; scene.add(m);
-  puddles.push({ m, x: p.x, z: p.z, s: TRACK.wrap(s), lat, from: k, t: 0, col, r: size * .52 }); if (puddles.length > 44) scene.remove(puddles.shift().m);
+// what: how to tell the player, if it is the cat that gets hit
+function hit(k, col, what) {
+  if (k.spin > 0 || k.safe > 0 || k.comet > 0) return false;
+  if (k.shield > 0 || orbiting(k)) { const f = !(k.shield > 0); if (f) spendFlower(k); else k.shield = 0; k.safe = .8; if (k === me) { SOUND.play('shield'); call(f ? 'Your flower blocked it' : 'Your shield blocked it', 1); } return false; }
+  k.spin = 1.05; k.safe = 2.4; k.boost = 0; k.drift = 0; k.charge = 0; spray(k.x, k.y + 1, k.z, col, 26, 6); if (k === me) { SOUND.play('hit'); if (what) call(what, 1); } return true;
 }
-function throwPod(k, dl, target) { podGeo ||= new T.SphereGeometry(.45, 10, 8).scale(1, 1, 1.5); const m = new T.Mesh(podGeo, mat('#a9d07f')); scene.add(m); pods.push({ m, prog: k.prog + 2.5, lat: k.lat, from: k, t: 0, target, aim: clamp(k.lat + dl, -7, 7) }); }
+/* pink bananas: they stand on the road and face the karts, with a ring underneath so they read from far away */
+const PINK = '#ff4fa0', FLOWER_COLS = ['#ff5fa2', '#ffb03a', '#b48cff']; let bananaKit; const flowerGeos = {};
+// join coloured shapes into one mesh: [geometry, colour, matrix]
+function merged(parts) {
+  const pos = [], nor = [], col = [], c = new T.Color();
+  for (const [geo, color, m] of parts) { const g = geo.index ? geo.toNonIndexed() : geo.clone(); if (m) g.applyMatrix4(m); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); c.set(color); for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return g;
+}
+function makeBanana() {
+  if (!bananaKit) {
+    // a crescent, thick in the middle and thin at both ends; fat is the extra width of the cream outline
+    const body = fat => { const N = 18, K = 9, R = 1.15, at = (i, j) => { const u = i / N, a = Math.PI * (1.12 + u * .8), r = .1 + .29 * Math.sin(Math.PI * clamp(u * .9 + .05, 0, 1)) ** .7 + fat, b = j / K * TAU, q = R + Math.cos(b) * r; return [Math.cos(a) * q, Math.sin(a) * q + 1.65, Math.sin(b) * r]; }, p = []; for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) p.push(...at(i, j), ...at(i + 1, j), ...at(i, j + 1), ...at(i + 1, j), ...at(i + 1, j + 1), ...at(i, j + 1)); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; };
+    const end = (a, l, r) => new T.Matrix4().compose(new T.Vector3(Math.cos(a) * 1.15, Math.sin(a) * 1.15 + 1.65, 0), new T.Quaternion().setFromEuler(new T.Euler(0, 0, a)), new T.Vector3(r, l, r));
+    const ring = canvasTex(128, 128, g => { g.fillStyle = 'rgba(60,8,36,.55)'; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill(); g.strokeStyle = PINK; g.lineWidth = 9; g.stroke(); });
+    bananaKit = { skin: merged([[body(0), PINK], [G.cyl, '#54171e', end(Math.PI * 1.1, .5, .13)], [G.ball, '#54171e', end(Math.PI * 1.93, .13, .13)]]), rim: body(.1), mat: new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: 0x7a1c48 }), rimMat: new T.MeshBasicMaterial({ color: 0xfff1e0, side: T.BackSide }), ringGeo: new T.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), ringMat: new T.MeshBasicMaterial({ map: ring, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) };
+  }
+  const b = bananaKit, m = new T.Group(), up = new T.Group(); up.add(new T.Mesh(b.skin, b.mat), new T.Mesh(b.rim, b.rimMat)); m.add(up, new T.Mesh(b.ringGeo, b.ringMat)); m.up_ = up; return m;
+}
+function dropBanana(k) {
+  const s = k.prog - 3.6, p = TRACK.at(s, k.lat), m = makeBanana(); m.position.set(p.x, groundY(p.x, p.z, s) + .16, p.z); m.rotation.y = p.yaw + Math.PI; m.scale.setScalar(.01); scene.add(m);
+  bananas.push({ m, x: p.x, z: p.z, s: TRACK.wrap(s), lat: k.lat, from: k, t: 0, r: 1.7 }); if (bananas.length > 12) scene.remove(bananas.shift().m);
+}
+/* spinning flowers: they circle the kart until thrown, knock over anyone they touch and stop one hit each */
+const flowerMat = () => mats.flower ||= new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x3a2030 });
+function flowerMesh(col) {
+  const M = (x, y, z, sx, sy, sz, r = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, 0, r)), new T.Vector3(sx, sy, sz));
+  flowerGeos[col] ||= merged([...[0, 1, 2, 3, 4, 5].map(i => { const a = i / 6 * TAU; return [G.ball, i % 2 ? col : new T.Color(col).lerp(new T.Color('#fff'), .28), M(Math.cos(a) * .46, Math.sin(a) * .46, 0, .36, .25, .13, a)]; }), [G.ball, '#fff0b8', M(0, 0, .06, .25, .25, .18)]]);
+  return new T.Mesh(flowerGeos[col], flowerMat());
+}
+const orbiting = k => (k.item === 'flowers' || k.item === 'flower') && k.roll <= 0 ? k.uses : 0;
+function spendFlower(k) { if (--k.uses <= 0) k.item = null; spray(k.x, k.y + 1.2, k.z, '#ff8fc0', 12, 4, Math.sin(k.yaw) * k.v * .7, Math.cos(k.yaw) * k.v * .7); }
+function placeFlowers(k) {
+  const n = orbiting(k); k.ringOf ||= FLOWER_COLS.map(c => { const m = flowerMesh(c); m.visible = false; scene.add(m); return m; });
+  k.ringOf.forEach((m, i) => { m.visible = i < n && k.model.root.visible; if (!m.visible) return; const a = clock * 3.6 + i / n * TAU; m.position.set(k.x + Math.cos(a) * 2.25, k.y + 1 + Math.sin(clock * 5 + i) * .08, k.z + Math.sin(a) * 2.25); m.rotation.set(-2.2, k.yaw, clock * 7, 'YXZ'); });
+}
+function throwFlower(k, col, target) { const m = flowerMesh(col); m.scale.setScalar(1.15); scene.add(m); pods.push({ m, col, prog: k.prog + 2.5, lat: k.lat, from: k, t: 0, target, aim: clamp(k.lat, -7, 7) }); }
 function useItem(k) {
-  const it = k.item; if (!it || k.roll > 0 || k.spin > 0 || k.comet > 0) return; const say = n => k === me && SOUND.play(n); if (--k.uses <= 0) k.item = null; else k.itemT = 1.3;
+  const it = k.item; if (!it || k.roll > 0 || k.spin > 0 || k.comet > 0) return false; const say = n => k === me && SOUND.play(n), left = k.uses; if (--k.uses <= 0) k.item = null; else k.itemT = 1.3;
   if (it === 'nectar') boost(k, 1.5);
   if (it === 'trio') { k.boost = 0; boost(k, 1.15); }
   if (it === 'moon') { k.shield = 9; say('shield'); }
-  if (it === 'paint') { spill(k, 3.4, k.lat, '#d6447c', 4); say('drop'); }
-  if (it === 'brush') { k.brush = 2.8; k.dab = 0; say('drop'); }
-  if (it === 'seed') { throwPod(k, 0, karts.filter(o => o !== k && !o.done && o.prog > k.prog).sort((a, b) => a.prog - b.prog)[0]); say('throw'); }
-  if (it === 'scatter') { for (const d of [-3.6, 0, 3.6]) throwPod(k, d, null); say('throw'); }
-  if (it === 'feather') { k.drift = 0; k.air = true; k.airT = .26; k.y += .1; k.vy = 9.5; k.flaps = TUNE.flaps; k.v = Math.max(k.v, SPEEDS[level].top * .8); boost(k, 1.8); spray(k.x, k.y + 1, k.z, '#ff5f66', 24, 5); say('jump'); }
+  if (it === 'banana' || it === 'bunch') { dropBanana(k); say('drop'); }
+  // the cat's flowers all chase the next kart ahead; only a rival's single one does
+  if (it === 'flower' || it === 'flowers') { throwFlower(k, FLOWER_COLS[left - 1], k === me || it === 'flower' ? karts.filter(o => o !== k && !o.done && o.prog > k.prog).sort((a, b) => a.prog - b.prog)[0] : null); say('throw'); }
+  if (it === 'feather') { k.drift = 0; k.hop = false; k.air = true; k.airT = .26; k.y += .1; k.vy = 9.5; k.flaps = TUNE.flaps; k.v = Math.max(k.v, SPEEDS[level].top * .8); boost(k, 1.8); spray(k.x, k.y + 1, k.z, '#ff5f66', 24, 5); say('jump'); }
   if (it === 'bloom') { say('bloom'); for (const o of karts) if (o !== k && !o.done && o.prog > k.prog && !o.comet) { if (o.shield) { o.shield = 0; continue; } o.tangle = o === me ? 1.8 : 2.6; o.boost = 0; if (o === me) { call('Night bloom', 1); SOUND.play('bloom'); } } }
   if (it === 'comet') { k.comet = 4.4; k.drift = 0; k.tangle = 0; say('comet'); }
+  return true;
 }
-function giveItem(k) { const w = { ...ODDS[k.pos === 1 ? 0 : k.pos < 4 ? 1 : 2] }; if (k.pos < 5 || k.prog < TRACK.L * .3) delete w.comet; let r = Math.random() * Object.values(w).reduce((a, b) => a + b); for (const n in w) if ((r -= w[n]) <= 0) { k.item = n; break; } k.uses = k.item === 'trio' ? 3 : 1; k.roll = 1; k.itemT = 2 + Math.random() * 5; if (k === me) SOUND.play('box'); }
+function giveItem(k) { const w = { ...ODDS[k.pos === 1 ? 0 : k.pos < 4 ? 1 : 2] }; if (k.pos < 5 || k.prog < TRACK.L * .3) delete w.comet; let r = Math.random() * Object.values(w).reduce((a, b) => a + b); for (const n in w) if ((r -= w[n]) <= 0) { k.item = n; break; } k.uses = ['trio', 'bunch', 'flowers'].includes(k.item) ? 3 : 1; k.roll = 1; k.itemT = 2 + Math.random() * 5; if (k === me) SOUND.play('box'); }
 
 /* ---------- driving ---------- */
 function drive(k, dt, c) { // a kart steered by hand
-  const top = SPEEDS[level].top, off = Math.abs(k.lat) > TRACK.half + 1.2 && !k.air;
+  const top = SPEEDS[level].top, off = Math.abs(k.lat) > TRACK.half + 1.2 && (!k.air || k.hop);
   let max = top * (k.boost > 0 ? TUNE.boost : off ? (k.drift ? .82 : TUNE.grass) : 1) * (k.tangle > 0 ? .62 : 1) * (!k.air && wet(k.x, k.z) ? .8 : 1), a = 0;
   if (k.spin > 0) { k.v *= Math.exp(-2.6 * dt); } else {
     if (c.gas) a = TUNE.accel * Math.max(-1.6, 1 - k.v / max) * (k.boost > 0 ? 3 : 1.25); else a = -7 * Math.sign(k.v) * Math.min(1, Math.abs(k.v));
@@ -95,10 +131,12 @@ function drive(k, dt, c) { // a kart steered by hand
   }
   k.steer = lerp(k.steer, c.steer, 1 - Math.exp(-11 * dt)); const grip = clamp(k.v / 9, -1, 1) * (1 - .22 * clamp(k.v / top - .5, 0, 1));
   const ahead = TRACK.at(k.prog + 7 + k.v * .3), err = clamp(angDiff(Math.atan2(ahead.x - k.x, ahead.z - k.z), k.yaw), -1, 1), press = c.drift && !k.driftWas; k.driftWas = c.drift;
+  // a tap hops, high enough to clear a banana. Not just before a ramp, where it would spoil the jump.
+  if (press && !k.air && !k.drift && k.spin <= 0 && k.v > 4 && !TRACK.ramps.some(r => TRACK.wrap(k.s - r.s + k.v * .55) < r.len + k.v * .55)) { k.hop = true; k.air = true; k.airT = 0; k.y += .03; k.vy = TUNE.hop + (k.climb || 0); SOUND.play('hop'); }
   // in the air the drift button beats the wings
-  if (press && k.air && !k.drift && k.airT > .2 && k.flaps > 0 && k.spin <= 0) { k.flaps--; k.vy = Math.max(k.vy, 0) * .4 + TUNE.flap; k.beat = .4; SOUND.play('flap'); for (const w of [-1, 1]) spray(k.x - Math.cos(k.vis) * w * 1.8, k.y + 1.8, k.z + Math.sin(k.vis) * w * 1.8, w > 0 ? '#ffd27a' : '#ff5f66', 9, 3, Math.sin(k.yaw) * k.v * .7, Math.cos(k.yaw) * k.v * .7, .8); }
+  if (press && k.air && !k.hop && !k.drift && k.airT > .2 && k.flaps > 0 && k.spin <= 0) { k.flaps--; k.vy = Math.max(k.vy, 0) * .4 + TUNE.flap; k.beat = .4; SOUND.play('flap'); for (const w of [-1, 1]) spray(k.x - Math.cos(k.vis) * w * 1.8, k.y + 1.8, k.z + Math.sin(k.vis) * w * 1.8, w > 0 ? '#ffd27a' : '#ff5f66', 9, 3, Math.sin(k.yaw) * k.v * .7, Math.cos(k.yaw) * k.v * .7, .8); }
   // drift: hold the button and lean either way. The slide follows the road, so you only trim it; let go for a boost.
-  if (c.drift && !k.drift && !k.air && k.v > top * .3 && Math.abs(c.steer) > .12 && k.spin <= 0) { k.drift = Math.sign(c.steer); k.charge = 0; k.tier = 0; k.vy = 1.9; k.air = true; k.airT = 0; k.y += .03; }
+  if (c.drift && !k.drift && (!k.air || k.hop) && k.v > top * .3 && Math.abs(c.steer) > .12 && k.spin <= 0) { k.drift = Math.sign(c.steer); k.charge = 0; k.tier = 0; }
   let turn = k.steer * TUNE.steer * grip;
   if (k.drift) {
     if (!c.drift || k.v < top * .22 || k.spin > 0) endDrift(k);
@@ -107,7 +145,7 @@ function drive(k, dt, c) { // a kart steered by hand
   const help = SPEEDS[level].assist + (touch.on ? .15 : 0);
   if (help && k.spin <= 0 && k.v > 5 && !k.drift) turn -= err * help * 1.9;
   if (k.settle > 0) { k.settle -= dt; turn -= err * 2.2; } // straighten up after a drift
-  if (k.air && !k.drift) turn *= .6; if (k.spin <= 0) k.yaw -= turn * dt;
+  if (k.air && !k.drift && !k.hop) turn *= .6; if (k.spin <= 0) k.yaw -= turn * dt;
   k.slip = lerp(k.slip, k.drift ? -k.drift * .42 : -k.steer * .1, 1 - Math.exp(-7 * dt)); k.vis = k.yaw + k.slip;
   k.x += Math.sin(k.yaw) * k.v * dt; k.z += Math.cos(k.yaw) * k.v * dt; locate(k);
   if (Math.abs(k.lat) > TRACK.wall) { // garden edge: slide along it
@@ -123,7 +161,7 @@ function auto(k, dt) { // a rival: follows the track, leans into corners, dodges
   if (k.spin > 0) k.v *= Math.exp(-2.6 * dt); else k.v += clamp(max - k.v, -20 * dt, TUNE.accel * 1.15 * Math.max(.15, 1 - k.v / (max + 2)) * (k.boost > 0 || k.comet > 0 ? 3 : 1) * dt);
   let want = clamp(-look * 170, -4.6, 4.6) + Math.sin(raceT * .37 + k.seed * 3) * 2.6; // inside line plus a wander
   if (!k.item && k.bias > .2) for (const b of TRACK.boxes) { const d = TRACK.wrap(b - k.s); if (d < 45) want = [-5.4, -1.8, 1.8, 5.4][Math.floor(k.seed * 7) % 4]; }
-  for (const p of puddles) { const d = TRACK.wrap(p.s - k.s); if (d < 22 && Math.abs(p.lat - k.lat) < 2.6 && k.seed % 1 > .2) want = p.lat + (k.lat > p.lat ? 4 : -4); }
+  for (const p of bananas) { const d = TRACK.wrap(p.s - k.s); if (d < 22 && Math.abs(p.lat - k.lat) < 2.6 && k.seed % 1 > .2) want = p.lat + (k.lat > p.lat ? 4 : -4); }
   for (const o of karts) if (o !== k) { const d = o.prog - k.prog; if (d > 0 && d < 9 && Math.abs(o.lat - k.lat) < 2.3 && o.v < k.v + 1) want = o.lat + (o.lat > 0 ? -3.6 : 3.6); }
   const dl = clamp((clamp(want, -6.6, 6.6) - k.lat) * 1.5, -6, 6) * Math.min(1, k.v / 12) * (k.spin > 0 ? 0 : 1); k.lat += dl * dt; k.prog += k.v * dt * (1 / (1 - clamp(-TRACK.at(k.prog).curv * k.lat, -.4, .4))); k.s = TRACK.wrap(k.prog);
   const p = TRACK.at(k.prog, k.lat); k.x = p.x; k.z = p.z; k.near = Math.round(k.s / TRACK.ds) % TRACK.N; k.steer = lerp(k.steer, clamp(-look * 26 + dl * .06, -1, 1), 1 - Math.exp(-6 * dt)); k.yaw = p.yaw - Math.atan2(dl, Math.max(6, k.v)) * .8; k.slip = lerp(k.slip, -k.steer * .3 * (Math.abs(look) > .018), 1 - Math.exp(-5 * dt)); k.vis = k.yaw + k.slip;
@@ -133,10 +171,10 @@ function fly(k, dt) { // height: ground, hops, the ramps and gliding on the cat'
   const gy = groundY(k.x, k.z, k.s);
   if (!k.air) { const fall = k.y - gy; if (fall > .4 && k.v > 8) { if (k.drift) endDrift(k); k.air = true; k.airT = 0; k.flaps = TUNE.flaps; k.vy = clamp(k.climb || 0, 0, 13); if (k === me && !k.done && k.vy > 4) { SOUND.play('jump'); if (!me.told && !touch.on) { me.told = 1; call('Space to flap', 1); } } } else { if (dt) k.climb = lerp(k.climb || 0, (gy - k.y) / dt, .35); k.y = gy; k.vy = 0; } }
   if (k.air) {
-    k.airT += dt; k.vy = k.drift ? k.vy - TUNE.gravity * dt : airV(k.vy, k.airT, dt, k === me); k.y += k.vy * dt;
-    if (k === me && k.airT > .35 && !k.drift && Math.random() < .7) for (const w of [-1, 1]) spray(k.x - Math.cos(k.vis) * w * 2.2, k.y + 2, k.z + Math.sin(k.vis) * w * 2.2, w > 0 ? '#ffd27a' : '#ff8f7a', 1, .5, 0, 0, .55); // gold off the wingtips
+    k.airT += dt; k.vy = k.drift || k.hop ? k.vy - TUNE.gravity * dt : airV(k.vy, k.airT, dt, k === me); k.y += k.vy * dt;
+    if (k === me && k.airT > .35 && !k.drift && !k.hop && Math.random() < .7) for (const w of [-1, 1]) spray(k.x - Math.cos(k.vis) * w * 2.2, k.y + 2, k.z + Math.sin(k.vis) * w * 2.2, w > 0 ? '#ffd27a' : '#ff8f7a', 1, .5, 0, 0, .55); // gold off the wingtips
     for (const q of world.rings) if (Math.abs(angS(k.s - q.s)) < 1.6 && Math.hypot(k.lat - q.lat, k.y + 1 - q.y) < 3.5) { if (k === me && k.ring !== q) { SOUND.play('ring'); spray(k.x, k.y + 1, k.z, '#ffcf6b', 14, 5, Math.sin(k.yaw) * k.v, Math.cos(k.yaw) * k.v); k.ring = q; } boost(k, 1); }
-    if (k.y <= gy) { k.y = gy; k.climb = 0; if (k.airT > .7) { boost(k, .7); spray(k.x, k.y + .2, k.z, '#ffd27a', 16, 4); } k.air = false; k.airT = 0; k.ring = null; }
+    if (k.y <= gy) { k.y = gy; k.climb = 0; if (k.airT > .7 && !k.hop) { boost(k, .7); spray(k.x, k.y + .2, k.z, '#ffd27a', 16, 4); } k.air = k.hop = false; k.airT = 0; k.ring = null; }
   }
   if (!k.air && wet(k.x, k.z) && Math.random() < .5) spray(k.x, k.y + .8, k.z, '#8fe0d6', 2, 4, 0, 0, .8);
 }
@@ -147,7 +185,7 @@ function place(k, dt) { // put the model where the physics says
   m.body.rotation.z = lerp(m.body.rotation.z, k.steer * .06 + k.drift * .1, 1 - Math.exp(-8 * dt)); m.an.rotation.z = lerp(m.an.rotation.z, k.steer * .16 + k.drift * .12, 1 - Math.exp(-8 * dt)); m.head.rotation.y = lerp(m.head.rotation.y, -k.steer * .45 + k.drift * -.2, 1 - Math.exp(-8 * dt)); m.hoop.rotation.y = -k.steer * .7;
   m.body.position.y = k.v > 2 && !k.air && !still ? Math.abs(Math.sin(clock * 21 + k.seed)) * .025 * (Math.abs(k.lat) > TRACK.half + 1.2 ? 4 : 1) : 0;
   m.wheels.forEach((w, i) => { w.spin.rotation.x += k.v * dt / .42; if (i < 2) w.w.rotation.y = -k.steer * .42; });
-  const aloft = k.air && !k.drift && k.airT > .15; k.beat = Math.max(0, (k.beat || 0) - dt);
+  const aloft = k.air && !k.drift && !k.hop && k.airT > .15; k.beat = Math.max(0, (k.beat || 0) - dt);
   if (m.wings.length) { // folded on the road, half open on a boost, spread wide in flight
     const open = aloft ? 1.5 : k.boost > 0 || k.comet > 0 ? .6 : mode === 'title' ? .55 + .2 * Math.sin(clock * 1.6) : 0, flap = k.beat > 0 ? Math.sin((.4 - k.beat) / .4 * TAU) * .75 : aloft ? Math.sin(clock * 5.5) * .16 : Math.sin(clock * 3) * .04;
     k.wing = lerp(k.wing || 0, open, 1 - Math.exp(-9 * (dt || .1))); const o = Math.min(1, k.wing); m.wings.forEach(w => { const x = Math.sign(w.scale.x), z = 1 + k.wing * .62; w.rotation.set(0, x * (1.0 - o * .85), x * (.35 - o * .85 + flap)); w.scale.set(x * z, z, 1); }); m.tail.rotation.set(aloft ? -.5 : 0, Math.sin(clock * 2.2) * .16 + k.steer * .4, Math.sin(clock * 1.7) * .05);
@@ -164,11 +202,11 @@ function step(dt) {
   if (phase === 'race') {
     raceT += dt;
     for (const k of karts) {
-      for (const q of ['boost', 'spin', 'safe', 'shield', 'tangle', 'brush', 'comet']) k[q] = Math.max(0, k[q] - dt);
+      for (const q of ['boost', 'spin', 'safe', 'shield', 'tangle', 'comet', 'want']) k[q] = Math.max(0, k[q] - dt);
       if (k.roll > 0) k.roll -= dt;
       k === me && !k.done && !k.comet ? drive(k, dt, input) : auto(k, dt); fly(k, dt);
       if (!k.air && rampAt(k.s)) boost(k, .5);
-      if (k.brush > 0 && !k.air && (k.dab -= dt) < 0) { k.dab = .2; spill(k, 3, k.lat, ['#e8b04e', '#3aa3a0', '#d6447c'][puddles.length % 3], 2.7); }
+      if (orbiting(k)) for (const o of karts) if (o !== k && orbiting(k) && !(o.safe > 0 || o.spin > 0 || o.comet > 0) && Math.hypot(o.x - k.x, o.z - k.z) < 3 && Math.abs(o.y - k.y) < 1.6) { if (hit(o, '#ff8fc0', 'Bumped by a spinning flower') && k === me) call('Got ' + o.r.name, 1); spendFlower(k); }
       if (k.tangle > 0 && Math.random() < .5) spray(k.x, k.y + 1.6, k.z, Math.random() < .5 ? '#9c7be0' : '#d6447c', 1, 3, Math.sin(k.yaw) * k.v * .8, Math.cos(k.yaw) * k.v * .8, .8);
       if (k.comet > 0) { spray(k.x - Math.sin(k.yaw) * 1.6, k.y + 1, k.z - Math.cos(k.yaw) * 1.6, Math.random() < .5 ? '#ffd27a' : '#fff1d8', 2, 3, 0, 0, 1); for (const o of karts) if (o !== k && Math.hypot(o.x - k.x, o.z - k.z) < 3 && Math.abs(o.y - k.y) < 3 && hit(o, '#ffd27a') && k === me) call('Got ' + o.r.name, 1); }
       if (!k.air) for (const [s, l] of TRACK.pads) { const d = TRACK.wrap(k.s - s); if (d < 7 && Math.abs(k.lat - l) < 2.7) boost(k, .85); }
@@ -180,12 +218,13 @@ function step(dt) {
     }
     // karts nudge each other
     for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) { const a = karts[i], b = karts[j]; if (a.comet || b.comet) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d < 2.3 && d > .01 && Math.abs(a.y - b.y) < 1.4) { const o = (2.3 - d) / 2; for (const [k, q] of [[a, -1], [b, 1]]) { if (k === me && !k.done) { k.x += dx / d * o * q; k.z += dz / d * o * q; locate(k); } else { const t = TRACK.at(k.s); k.lat = clamp(k.lat + (-dx * Math.cos(t.yaw) + dz * Math.sin(t.yaw)) / d * o * q * 1.4, -7.4, 7.4); } } const f = dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw) > 0 ? a : b; if (f.v > 6) f.v -= 5 * dt; if ((a === me || b === me) && clock - (me.bumpT || -9) > .4) { SOUND.play('bump'); me.bumpT = clock; } } }
-    for (const p of [...puddles]) { p.t += dt; for (const k of karts) if ((k !== p.from || p.t > 1.2) && !k.air && Math.hypot(k.x - p.x, k.z - p.z) < p.r) { hit(k, p.col); scene.remove(p.m); puddles = puddles.filter(q => q !== p); break; } }
-    for (const p of [...pods]) { p.t += dt; p.prog += SPEEDS[level].top * 1.75 * dt; if (p.target && p.target.prog - p.prog < 45) p.lat = lerp(p.lat, p.target.lat, 1 - Math.exp(-6 * dt)); else p.lat = lerp(p.lat, p.aim, 1 - Math.exp(-3 * dt)); const w = TRACK.at(p.prog, p.lat); p.m.position.set(w.x, groundY(w.x, w.z, p.prog) + .9 + Math.sin(p.t * 9) * .15, w.z); p.m.rotation.set(0, w.yaw, p.t * 12, 'YXZ'); let gone = p.t > 5; for (const k of karts) if (k !== p.from && Math.abs(k.prog - p.prog) < 2 && Math.abs(k.lat - p.lat) < 1.8 && k.y < p.m.position.y + 1.3) { if (hit(k, '#a9d07f') && p.from === me) call('Got ' + k.r.name, 1); gone = true; } if (gone) { scene.remove(p.m); pods = pods.filter(q => q !== p); } }
-    rank(); if (input.item) { useItem(me); } if (me.done && raceT - me.done > 2.6 && mode === 'race') results();
+    for (const p of [...bananas]) { p.t += dt; let gone = p.t > 45; const far = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); p.m.scale.setScalar(Math.min(1, p.t * 5 + .01) * (1 + .7 * smooth(25, 90, far))); p.m.up_.rotation.set(0, still ? 0 : Math.sin(p.t * 2.4) * .45, still ? 0 : Math.sin(p.t * 4) * .07); for (const k of karts) if ((k !== p.from || p.t > 1.2) && !k.air && Math.hypot(k.x - p.x, k.z - p.z) < p.r) { if (hit(k, PINK, 'Slipped on a banana') && p.from === me && k !== me) call(k.r.name + ' slipped', 1); gone = true; break; } if (gone) { scene.remove(p.m); bananas = bananas.filter(q => q !== p); } }
+    for (const p of [...pods]) { p.t += dt; p.prog += SPEEDS[level].top * 1.75 * dt; if (p.target && p.target.prog - p.prog < 45) p.lat = lerp(p.lat, p.target.lat, 1 - Math.exp(-6 * dt)); else p.lat = lerp(p.lat, p.aim, 1 - Math.exp(-3 * dt)); const w = TRACK.at(p.prog, p.lat); p.m.position.set(w.x, groundY(w.x, w.z, p.prog) + .9 + Math.sin(p.t * 9) * .15, w.z); p.m.rotation.set(-2.2, w.yaw, p.t * 14, 'YXZ'); let gone = p.t > 5; const peel = bananas.find(q => Math.hypot(q.x - w.x, q.z - w.z) < 1.8); if (peel) { spray(peel.x, p.m.position.y, peel.z, PINK, 16, 4); scene.remove(peel.m); bananas = bananas.filter(q => q !== peel); gone = true; } for (const k of karts) if (k !== p.from && Math.abs(k.prog - p.prog) < 2 && Math.abs(k.lat - p.lat) < 1.8 && k.y < p.m.position.y + 1.3) { if (hit(k, p.col, 'Hit by a flower') && p.from === me) call('Got ' + k.r.name, 1); gone = true; } if (gone) { scene.remove(p.m); pods = pods.filter(q => q !== p); } }
+    rank(); if (input.item) { if (me.item) me.want = 1.2; else if (!me.done && clock - (me.hintT || -9) > 3) { me.hintT = clock; call('Drive through a glowing cube', 1); } } if (me.want > 0 && useItem(me)) { me.want = 0; popItem(); } // a tap while the item is still spinning counts
+    if (me.done && raceT - me.done > 2.6 && mode === 'race') results();
     const back = Math.cos(angDiff(me.yaw, TRACK.at(me.s).yaw)); me.wrong = back < -.3 && me.v > 4 ? me.wrong + dt : 0; if (me.wrong > 1) { call('Turn around', 1); me.wrong = -1; }
   }
-  input.item = false; for (const k of karts) place(k, dt); stepPaint(dt); world.update(clock, dt, cam); me.camp = world.mood(me.s, clock, dt, cam); camera(dt);
+  input.item = false; for (const k of karts) { place(k, dt); placeFlowers(k); } stepPaint(dt); world.update(clock, dt, cam); me.camp = world.mood(me.s, clock, dt, cam); camera(dt);
   for (const k of karts) if (k !== me) k.model.root.visible = k.model.shadow.visible = mode === 'title' || Math.hypot(k.x - cam.position.x, k.z - cam.position.z) > (cam.aspect < 1 ? 5.4 : 4.2); // never block the view of the cat
 }
 const angS = d => { d = TRACK.wrap(d); return d > TRACK.L / 2 ? d - TRACK.L : d; };
@@ -194,7 +233,7 @@ function camera(dt) {
   const tall = cam.aspect < 1, k = me;
   if (mode === 'title') { const a = k.yaw + .62 + Math.sin(clock * .22) * .22, d = tall ? 7.4 : 6.4, side = tall ? 0 : 1.75, x = k.x + Math.sin(a) * d, z = k.z + Math.cos(a) * d; cam.position.set(x, Math.max(k.y + 1.9, hill(x, z) + 1), z); cam.lookAt(k.x - Math.cos(a) * side, k.y + (tall ? .1 : 1.35), k.z + Math.sin(a) * side); cam.fov = tall ? 52 : 44; cam.updateProjectionMatrix(); return; }
   const orbit = k.done ? Math.min(2.7, (raceT - k.done) * .9) : 0, intro = phase === 'count' ? (1 - smooth(0, 2.4, count)) * 2.4 : 0;
-  camYaw += angDiff(k.yaw + k.slip * .35, camYaw) * (1 - Math.exp(-(k.air ? 4 : 7.5) * dt)); const a = camYaw + (still ? 0 : orbit + intro), d = (tall ? 8.4 : 7) + (k.boost > 0 && !still ? .7 : 0) + (k.fly = lerp(k.fly || 0, k.air && !k.drift && k.airT > .3 ? 1 : 0, 1 - Math.exp(-3 * dt))) * 1.1, x = k.x - Math.sin(a) * d, z = k.z - Math.cos(a) * d, y = Math.max(k.y + (tall ? 4.1 : 3.25) - k.fly * 1.3, hill(x, z) + 1.4);
+  camYaw += angDiff(k.yaw + k.slip * .35, camYaw) * (1 - Math.exp(-(k.air ? 4 : 7.5) * dt)); const a = camYaw + (still ? 0 : orbit + intro), d = (tall ? 8.4 : 7) + (k.boost > 0 && !still ? .7 : 0) + (k.fly = lerp(k.fly || 0, k.air && !k.drift && !k.hop && k.airT > .3 ? 1 : 0, 1 - Math.exp(-3 * dt))) * 1.1, x = k.x - Math.sin(a) * d, z = k.z - Math.cos(a) * d, y = Math.max(k.y + (tall ? 4.1 : 3.25) - k.fly * 1.3, hill(x, z) + 1.4);
   if (camPos.y < -900) camPos.set(x, y, z); const e = 1 - Math.exp(-9 * dt); camPos.x = x; camPos.z = z; camPos.y = lerp(camPos.y, y, e); cam.position.copy(camPos);
   const tight = orbit + intro > .3; cam.lookAt(k.x + Math.sin(a) * (tight ? 0 : 5), k.y + 1.35, k.z + Math.cos(a) * (tight ? 0 : 5)); const f = (tall ? 74 : 62) + (still ? 0 : (k.boost > 0 ? 11 : 0) + 5 * clamp(k.v / 34, 0, 1)); fov = lerp(fov, f, 1 - Math.exp(-5 * dt)); cam.fov = fov; cam.updateProjectionMatrix();
 }
@@ -204,19 +243,17 @@ function setMode(m) { mode = document.body.dataset.mode = m; }
 function call(t, small) { const c = $('call'); c.textContent = t; c.className = ''; void c.offsetWidth; c.className = 'on' + (small ? ' small' : ''); }
 const set = (k, v, f) => { if (shown[k] !== v) { shown[k] = v; f(v); } };
 let mapBg;
+function popItem() { const c = $('item').classList; c.remove('used'); void $('item').offsetWidth; c.add('used'); }
 function hud() {
   set('pos', me.pos, v => $('place').innerHTML = `<b>${v}</b><sup>${ord(v)}</sup>`); set('lap', clamp(Math.floor(me.prog / TRACK.L) + 1, 1, TRACK.laps), v => $('lap').textContent = `Lap ${v} of ${TRACK.laps}`); set('time', fmt(me.done || raceT), v => $('time').textContent = v);
   const names = Object.keys(ITEMS), on = me.item && me.roll <= 0, it = me.item ? (on ? me.item : names[Math.floor(clock * 14) % names.length]) : '';
-  set('item', it + on + me.uses, () => { $('item').firstChild.innerHTML = it ? ITEMS[it].svg : ''; $('item').lastChild.textContent = on ? ITEMS[it].name + (me.uses > 1 ? ' x' + me.uses : '') : ''; $('item').className = on ? 'ready' : ''; });
-  const fl = me.air && !me.drift && me.airT > .2; set('charge', me.drift ? 'd' + me.tier : fl ? 'f' + me.flaps : '', v => { $('charge').className = v ? v[0] + ' on' : ''; $('charge').dataset.n = v[1] || 0; $('drift').textContent = fl ? 'Flap' : 'Drift'; });
-  const pl = me.prog < 0 ? -1 : PLACES.findLastIndex(p => me.s >= p[0]); set('place', pl, v => v >= 0 && !me.done && place_(PLACES[v]));
+  set('item', it + on + me.uses, () => { $('item').firstChild.innerHTML = it ? ITEMS[it].svg : ''; const n = $('item').lastChild; n.innerHTML = on ? `<b>${ITEMS[it].name}${me.uses > 1 ? ' x' + me.uses : ''}</b>${touch.on ? 'Tap' : 'E'} to ${ITEMS[it].how}` : ''; $('item').classList.toggle('ready', !!on); });
+  const fl = me.air && !me.drift && !me.hop && me.airT > .2; set('charge', me.drift ? 'd' + me.tier : fl ? 'f' + me.flaps : '', v => { $('charge').className = v ? v[0] + ' on' : ''; $('charge').dataset.n = v[1] || 0; $('drift').textContent = fl ? 'Flap' : 'Drift'; });
   $('speedo').firstChild.style.transform = `scaleX(${clamp(me.v / (SPEEDS[level].top * TUNE.boost), 0, 1)})`;
   const c = $('map').getContext('2d'), mx = Math.max(...TRACK.x), nx = Math.min(...TRACK.x), mz = Math.max(...TRACK.z), nz = Math.min(...TRACK.z), sc = shown.sc ||= Math.min(270 / (mx - nx), 230 / (mz - nz)), X = x => 150 + (x - (mx + nx) / 2) * sc, Z = z => 130 + (z - (mz + nz) / 2) * sc; if (!mapBg) { mapBg = document.createElement('canvas'); mapBg.width = 300; mapBg.height = 260; const g = mapBg.getContext('2d'); g.lineJoin = 'round'; for (const [w, s] of [[17, '#10201d'], [10, '#f6ebda']]) { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); for (let i = 0; i <= TRACK.N; i += 6) g.lineTo(X(TRACK.x[i % TRACK.N]), Z(TRACK.z[i % TRACK.N])); g.closePath(); g.stroke(); } g.fillStyle = '#d6447c'; g.fillRect(X(TRACK.x[0]) - 3, Z(TRACK.z[0]) - 10, 6, 20); }
   c.clearRect(0, 0, 300, 260); c.drawImage(mapBg, 0, 0); for (const k of [...karts].reverse()) { c.beginPath(); c.arc(X(k.x), Z(k.z), k === me ? 12 : 8, 0, 7); c.fillStyle = k === me ? '#a5182a' : k.r.kart; c.fill(); c.lineWidth = 3; c.strokeStyle = k === me ? '#f2c46d' : '#10201d'; c.stroke(); }
 }
 const bestKey = () => 'ngr2-best-' + level;
-// name the place as the cat arrives, on every lap
-function place_(p) { const w = $('where'); w.innerHTML = ''; for (const [tag, v] of [['b', p[1]], ['span', p[2]]]) if (v) { const e = document.createElement(tag); e.textContent = v; w.append(e); } w.className = ''; void w.offsetWidth; w.className = 'on'; }
 function readBest() { try { return +localStorage.getItem(bestKey()) || 0; } catch { return 0; } }
 function showBest() { const b = readBest(); $('best').textContent = b ? `Your best at ${SPEEDS[level].name}: ${fmt(b)}` : ''; }
 function finish() { rank(); call(me.pos === 1 ? 'You won!' : 'Finished ' + me.pos + ord(me.pos), me.pos > 1); SOUND.play('win'); SOUND.music(false); }

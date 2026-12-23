@@ -1,6 +1,6 @@
-/* The racers. The Feral cat uses the wing and leaf cut from the hero art; the rivals are simple folk-art animals. */
+/* The racers. Feral Alebrije, the winged cat, uses the wing and leaf cut from the hero art; the rivals are simple folk-art animals. */
 const RACERS = [
-  { id: 'cat', name: 'Feral cat', skin: '#8f1524', belly: '#f6ebda', kart: '#e8b04e', trim: '#1f6a66' },
+  { id: 'cat', name: 'Feral Alebrije', skin: '#8f1524', belly: '#f6ebda', kart: '#e8b04e', trim: '#1f6a66' },
   { id: 'hare', name: 'Hare', skin: '#efe0c8', belly: '#fff7ea', kart: '#7d4fa8', trim: '#f0a07c' },
   { id: 'owl', name: 'Owl', skin: '#7a5a3a', belly: '#f2d6a2', kart: '#1f8a86', trim: '#e8b04e' },
   { id: 'frog', name: 'Frog', skin: '#6fa65a', belly: '#e4edba', kart: '#d6447c', trim: '#f6ebda' },

@@ -105,8 +105,8 @@ function buildWorld(scene) {
   const road = canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#6f8f86'; g.fillRect(0, 0, w, h); const q = rng(5);
     for (let i = 0; i < 900; i++) { g.fillStyle = q() < .5 ? 'rgba(30,60,58,.10)' : 'rgba(246,235,218,.07)'; g.fillRect(q() * w, q() * h, 1 + q() * 2.5, 20 + q() * 130); }
-    // centre line of painted petals
-    for (let k = 0; k < 4; k++) { g.save(); g.translate(w / 2, (k + .5) * h / 4); g.fillStyle = k % 2 ? '#f0b98f' : '#f6e3b8'; g.beginPath(); g.moveTo(0, -36); g.bezierCurveTo(13, -8, 11, 26, 0, 36); g.bezierCurveTo(-11, 26, -13, -8, 0, -36); g.fill(); g.restore(); }
+    // a plain dashed centre line: nothing painted on the road should look like something to dodge
+    for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(246,227,184,.5)'; g.fillRect(w / 2 - 4, (k + .5) * h / 4 - 30, 8, 60); }
   }, true);
   strip(-W - 6.5, W + 6.5, .02, 1.6, 17, L({ map: mosaic(256, 256, 26, ['#3b7058', '#4c7d5c', '#2f6457', '#5e8a63', '#3f7a70'], '#1d4540', 9) }));
   strip(-W, W, .06, 1, 16, L({ map: road }));

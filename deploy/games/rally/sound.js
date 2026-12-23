@@ -22,7 +22,7 @@ const SOUND = (() => {
     beep: t => tone(hz(69), t, .25, 'triangle', .4), go: t => [74, 78, 81].forEach(n => tone(hz(n), t, .7, 'triangle', .28)),
     boost: t => { tone(180, t, .5, 'sawtooth', .16, out, 720); hiss(t, .5, 1200, .3); }, tier: t => tone(hz(81), t, .1, 'square', .07), box: t => [76, 81, 85, 88].forEach((n, i) => tone(hz(n), t + i * .055, .16, 'triangle', .22)),
     hit: t => { tone(320, t, .5, 'sawtooth', .22, out, 70); hiss(t, .3, 700, .4); }, bump: t => tone(110, t, .14, 'sine', .5, out, 50), drop: t => tone(500, t, .22, 'sine', .3, out, 130), throw: t => tone(300, t, .25, 'square', .1, out, 900), shield: t => [69, 76, 81].forEach((n, i) => tone(hz(n), t + i * .04, .5, 'sine', .22)), jump: t => tone(220, t, .35, 'sine', .25, out, 660),
-    flap: t => { hiss(t, .22, 600, .7); tone(260, t, .2, 'sine', .25, out, 520); }, ring: t => [83, 88, 95].forEach((n, i) => tone(hz(n), t + i * .05, .35, 'sine', .22)), bloom: t => [81, 77, 74, 69].forEach((n, i) => tone(hz(n), t + i * .07, .4, 'triangle', .22)), comet: t => [62, 69, 74, 81, 86, 93].forEach((n, i) => tone(hz(n), t + i * .05, .5, 'sawtooth', .09)),
+    hop: t => tone(300, t, .16, 'sine', .22, out, 520), flap: t => { hiss(t, .22, 600, .7); tone(260, t, .2, 'sine', .25, out, 520); }, ring: t => [83, 88, 95].forEach((n, i) => tone(hz(n), t + i * .05, .35, 'sine', .22)), bloom: t => [81, 77, 74, 69].forEach((n, i) => tone(hz(n), t + i * .07, .4, 'triangle', .22)), comet: t => [62, 69, 74, 81, 86, 93].forEach((n, i) => tone(hz(n), t + i * .05, .5, 'sawtooth', .09)),
     lap: t => [74, 79, 83].forEach((n, i) => tone(hz(n), t + i * .09, .3, 'triangle', .28)), win: t => [74, 78, 81, 86, 81, 86].forEach((n, i) => tone(hz(n), t + i * .13, .4, 'triangle', .3))
   };
   return {

@@ -6,15 +6,19 @@ const campK = s => { s = TRACK.wrap(s); return smooth(CAMP.from - 42, CAMP.from 
 const dawnK = s => { s = TRACK.wrap(s); return smooth(1272, 1345, s) * (1 - smooth(1690, 1755, s)); };
 const campAt = (x, z, n = TRACK.near(x, z)) => campK(n.s) * (1 - smooth(50, 80, n.d));
 // roadside pieces, as [metres round the track, metres from the middle, turn]; the garden leaves room in front of each
-const FRAMES = [[668, -22, .5], [1800, 22, -.5], [1850, -22, .5], [1910, 22, -.5]], EASELS = [[1462, 20, -.55], [1530, -20, .55], [1650, 20, -.55]];
+const FRAMES = [[668, -22, .5], [1800, 22, -.5], [1850, -22, .5], [1910, 22, -.5]], EASELS = [[1462, 20, -.55]];
+// camp photos: crops of pictures already on lunisaarts.com, chosen so no child's face is clear
+const PHOTOS = [[1530, -20, .5, 'circle'], [1598, -20, .5, 'parachute'], [1646, -20, .5, 'drawing']];
 const TENTS = [[1392, -25], [1408, 25], [1476, -26], [1500, 30], [1556, 27], [1612, -25], [1668, -27]];
-const CLEAR = [...FRAMES, ...EASELS].flatMap(([s, l]) => [[s, l, 8], [s - 9, l * .85, 7], [s - 18, l * .75, 5]]).concat(TENTS.map(([s, l]) => [s, l, 7])).map(([s, l, r]) => ({ ...TRACK.at(s, l), r }));
+// billboards that name each place: [metres round the track, metres from the middle, turn, title, line, camp paper?]
+const SIGNS = [[112, 21, -.45, 'The night garden', 'Three laps by moonlight'], [738, 21, -.45, 'The river', 'Spread your wings'], [1372, 21, -.45, 'Lunisa Arts camp', 'Rocky\u2019s art camp for kids', 1], [1762, 21, -.45, 'The gallery', 'Straight from the Feral home page']];
+const CLEAR = [...FRAMES, ...EASELS, ...PHOTOS, ...SIGNS].flatMap(([s, l]) => [[s, l, 8], [s - 9, l * .85, 7], [s - 18, l * .75, 5]]).concat([...SIGNS, ...PHOTOS].flatMap(([s, l]) => [[s - 28, l * .85, 7], [s - 40, l * .8, 6]])).concat(TENTS.map(([s, l]) => [s, l, 7])).map(([s, l, r]) => ({ ...TRACK.at(s, l), r }));
 const isClear = (x, z) => CLEAR.some(c => Math.hypot(c.x - x, c.z - z) < c.r) || Math.hypot(x - 330, z - 188) < 34;
-const PLACES = [[0, 'The night garden', ''], [440, 'Untamed curiosity', 'Intentional craft'], [830, 'The river', 'Spread your wings'], [1330, 'Lunisa Arts camp', 'Rocky\u2019s art camp for kids'], [1745, 'The gallery', 'Straight from the Feral home page']];
 
 const BRAND = {}, A = 'assets/';
 const FILES = { cat: ['hero-cat.webp'], painting: ['painting.webp'], sky: ['moonrise-sky.webp'], brush: [A + 'feral/scroll/brush.webp'], mountain: [A + 'lunisa/mountain-painting-800.webp'], feral: [A + 'brand/feral-word.svg', 1000, 440], mark: [A + 'brand/feral-cat.svg', 494, 700], lunisa: [A + 'lunisa/lunisa-word.svg', 1000, 330], moon: [A + 'lunisa/moon.svg', 300, 300] };
 for (const n of ['ginkgo-denim', 'ginkgo-gold', 'ginkgo-lilac', 'ginkgo-peach', 'flower-coral', 'flower-cream', 'flower-lilac', 'bud-sprig']) FILES[n] = [A + 'lunisa/deco/' + n + '.svg', 0, 384];
+for (const [, , , n] of PHOTOS) FILES['photo-' + n] = [A + 'lunisa/rally-camp-' + n + '.webp'];
 async function loadBrand() {
   const fonts = ['600 80px Fraunces', 'italic 500 80px Fraunces', '80px "Pinyon Script"'].map(f => document.fonts.load(f)); // the painted signs use the sites' own type
   await Promise.all([Promise.race([Promise.allSettled(fonts), new Promise(r => setTimeout(r, 2500))]), ...Object.entries(FILES).map(([k, [src, w, h]]) => new Promise(ok => {
@@ -64,6 +68,17 @@ function buildBrand(scene, world, strip) {
   const pt = texOf('painting'), frame = (s, lat, turn, w) => { const g = at(s, lat, turn), h = w * BRAND.painting.height / BRAND.painting.width; add(g, new T.BoxGeometry(w + .9, h + .9, .4), gold, [0, h / 2 + 2.4, -.25]); add(g, new T.PlaneGeometry(w, h), B({ map: pt }), [0, h / 2 + 2.4, 0]); for (const x of [-1, 1]) add(g, cyl, pole, [x * w * .36, 1.2, -.3], [.18, 2.6, .18]); };
   for (const f of FRAMES) frame(...f, 13);
 
+  // billboards, in Feral's oxblood and gold or the camp's torn paper
+  for (const [s, l, turn, title, sub, paper] of SIGNS) {
+    const g = at(s, l, turn), w = 14, h = 5.6, post = paper ? L({ color: 0xb9a6d9 }) : pole;
+    const tex = sheet(w, h, 1120, (c, W, H) => {
+      if (paper) torn(c, W, H, '#fff1dd', 21); else { c.fillStyle = '#54171e'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e8b04e'; c.lineWidth = 12; c.strokeRect(20, 20, W - 40, H - 40); }
+      c.textAlign = 'center'; c.textBaseline = 'middle'; const line = (t, y, px, font, color) => { do c.font = font.replace('$', px); while (c.measureText(t).width > W - 130 && (px -= 4) > 20); c.fillStyle = color; c.fillText(t, W / 2, y); };
+      line(title, H * .4, 150, '600 $px Fraunces, Georgia, serif', paper ? '#5b4b8a' : '#e8b04e'); line(sub, H * .71, 74, '700 $px "DM Sans", sans-serif', paper ? '#4c3d76' : '#f6ebda');
+    });
+    add(g, new T.PlaneGeometry(w, h), B({ map: tex, alphaTest: .5 }), [0, h / 2 + 2.6, 0]); for (const x of [-1, 1]) add(g, cyl, post, [x * w * .34, 1.6, -.2], [.2, 5, .2]);
+  }
+
   // the cat mark painted on the road
   const decal = canvasTex(256, 384, (g, w, h) => fit(g, tint('mark', '#e8b04e'), 10, 10, w - 20, h - 20)), dm = B({ map: decal, transparent: true, opacity: .85, depthWrite: false });
   for (const s of [24, 640, 1950]) strip(3.4, -3.4, .09, 1, 11, dm.clone(), s, s + 11);
@@ -71,7 +86,7 @@ function buildBrand(scene, world, strip) {
   /* ---- Lunisa Arts camp ---- */
   const lil = '#b9a6d9', dusk = '#5b4b8a', sun = '#f4c35a', cor = '#e2795a', den = '#6f8fc0', pea = '#f5b793';
   // the road and its edges turn to paper
-  const road = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f0ddc6'; g.fillRect(0, 0, w, h); const q = rng(8); for (let i = 0; i < 1500; i++) { g.fillStyle = q() < .5 ? 'rgba(255,255,255,.16)' : 'rgba(150,110,120,.08)'; g.fillRect(q() * w, q() * h, 1.5, 8 + q() * 40); } for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#b9a6d9' : '#e9a184'; g.beginPath(); g.ellipse(w / 2, (k + .5) * h / 4, 10, 32, 0, 0, 7); g.fill(); } }, true);
+  const road = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f0ddc6'; g.fillRect(0, 0, w, h); const q = rng(8); for (let i = 0; i < 1500; i++) { g.fillStyle = q() < .5 ? 'rgba(255,255,255,.16)' : 'rgba(150,110,120,.08)'; g.fillRect(q() * w, q() * h, 1.5, 8 + q() * 40); } for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(150,125,180,.5)'; g.fillRect(w / 2 - 4, (k + .5) * h / 4 - 30, 8, 60); } }, true);
   const gt = campGround(); strip(-W - 6.5, W + 6.5, .05, 1.6, 17, L({ map: gt }), CAMP.from, CAMP.to); strip(-W, W, .085, 1, 16, L({ map: road }), CAMP.from, CAMP.to);
   const curb = canvasTex(32, 256, g => [cor, sun, lil, den].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * 64, 32, 60); g.fillStyle = '#fff8ee'; g.fillRect(0, i * 64 + 60, 32, 4); }), true), cm = L({ map: curb }); strip(-W - 1.1, -W, .16, 1, 9, cm, CAMP.from, CAMP.to); strip(W, W + 1.1, .16, 1, 9, cm, CAMP.from, CAMP.to);
   const tear = canvasTex(1024, 96, (g, w) => { const q = rng(3); g.fillStyle = '#fffaf0'; g.beginPath(); for (let x = 0; x <= w; x += 12) g.lineTo(x, 8 + q() * 26); for (let x = w; x >= 0; x -= 12) g.lineTo(x, 88 - q() * 26); g.fill(); }); for (const s of [CAMP.from, CAMP.to]) strip(-W - 6.5, W + 6.5, .12, 1, 3, new T.MeshBasicMaterial({ map: tear, transparent: true, depthWrite: false }), s - 1.5, s + 1.5);
@@ -89,6 +104,11 @@ function buildBrand(scene, world, strip) {
   // Rocky's mantra, on torn paper
   const mantra = sheet(17, 3.4, 1360, (g, w, h) => { torn(g, w, h, '#5b4b8a', 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'italic 500 104px Fraunces, Georgia, serif'; g.fillStyle = '#ffffff'; const a = 'Art is air. ', b = 'Art is life.', wa = g.measureText(a).width, wb = g.measureText(b).width; g.textAlign = 'left'; g.fillText(a, (w - wa - wb) / 2, h / 2 + 4); g.fillStyle = '#f4c35a'; g.fillText(b, (w - wb + wa) / 2, h / 2 + 4); });
   span(1580, mantra, 17, 3.4, 8.2, L({ color: 0xb9a6d9 }));
+  // camp news across the road. Update these when registration or the season changes
+  const news = (title, sub, fill, ink, seed) => sheet(17, 4.6, 1360, (g, w, h) => { torn(g, w, h, fill, seed); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink; g.font = '600 140px Fraunces, Georgia, serif'; g.fillText(title, w / 2, h * .37); g.font = '700 88px "DM Sans", sans-serif'; g.fillText(sub, w / 2, h * .73); });
+  span(1500, news('School release days', 'Registration open', '#f4c35a', '#4c3d76', 17), 17, 4.6, 8.6, L({ color: 0xe2795a }));
+  span(1660, news('Summer 2027', 'Details at lunisaarts.com', '#fff1dd', '#5b4b8a', 9), 17, 4.6, 8.6, L({ color: 0x6f8fc0 }));
+  for (const [s, l, turn, n] of PHOTOS) { const im = BRAND['photo-' + n], g = at(s, l, turn), w = 11, h = w * .92 * im.height / im.width + w * .08; add(g, new T.PlaneGeometry(w, h), B({ map: sheet(w, h, 900, (c, W, H) => { torn(c, W, H, '#fff8ee', 30 + s); c.drawImage(im, W * .04, W * .04, W * .92, H - W * .08); }), alphaTest: .5 }), [0, h / 2 + 2.4, 0]); for (const x of [-1, 1]) add(g, cyl, L({ color: 0xb9a6d9 }), [x * w * .34, 1.5, -.2], [.18, 4.6, .18]); }
 
   // easels with the mountain painting, tents, paint jars, bunting and kites
   const mt = texOf('mountain'), wood = L({ color: 0xc99663 });
@@ -97,7 +117,7 @@ function buildBrand(scene, world, strip) {
   TENTS.forEach(([s, l], i) => { const g = at(s, l); g.scale.setScalar(1.35); add(g, tentG, ts[i % 4], [0, 3, 0]); add(g, ball, L({ color: 0xf4c35a }), [0, 6.4, 0], [.35, .35, .35]); });
   [[1445, -W - 9.5], [1510, W + 9.5], [1600, W + 9.5], [1690, -W - 9.5]].forEach(([s, l], j) => { const g = at(s, l); [cor, '#9a82cf', sun, den].forEach((c, i) => { const x = (i - 1.5) * 2.1, h = 1.7 + (i + j) % 2 * .5; add(g, cyl, L({ color: 0xfff8ee }), [x, h / 2, 0], [.85, h, .85]); add(g, cyl, L({ color: c }), [x, h / 2, 0], [.88, h * .62, .88]); add(g, cyl, L({ color: c }), [x, h + .04, 0], [.72, .1, .72]); }); });
   const tri = new T.Shape(); tri.moveTo(-.6, 0); tri.lineTo(.6, 0); tri.lineTo(0, -1.5); const tg = new T.ShapeGeometry(tri), fm = [cor, sun, lil, den, '#fff8ee'].map(c => B({ color: c }));
-  for (const s of [1490, 1535, 1635, 1680]) { const g = at(s); for (const x of [-1, 1]) add(g, cyl, wood, [x * (W + 5.4), 4.6, 0], [.14, 9.2, .14]); for (let i = 0; i < 17; i++) { const x = (i / 16 * 2 - 1) * (W + 5.2); add(g, tg, fm[i % 5], [x, 9 - 1.7 * (1 - (x / (W + 5.2)) ** 2), 0], [1, 1, 1], [0, 0, x / (W + 5.2) * .22]); } }
+  for (const s of [1540, 1620, 1700]) { const g = at(s); for (const x of [-1, 1]) add(g, cyl, wood, [x * (W + 5.4), 4.6, 0], [.14, 9.2, .14]); for (let i = 0; i < 17; i++) { const x = (i / 16 * 2 - 1) * (W + 5.2); add(g, tg, fm[i % 5], [x, 9 - 1.7 * (1 - (x / (W + 5.2)) ** 2), 0], [1, 1, 1], [0, 0, x / (W + 5.2) * .22]); } }
   world.kites = []; const ks = new T.Shape(); ks.moveTo(0, 2.4); ks.lineTo(1.6, .5); ks.lineTo(0, -2.4); ks.lineTo(-1.6, .5); const kg = new T.ShapeGeometry(ks);
   [[1400, 24, 17], [1440, -26, 21], [1500, 22, 19], [1560, -22, 17], [1630, 24, 22]].forEach(([s, l, y], i) => { const g = at(s, l); g.position.y += y; add(g, kg, fm[i % 4], [0, 0, 0], [1.3, 1.3, 1]); for (let k = 0; k < 4; k++) add(g, tg, fm[(i + k + 1) % 5], [Math.sin(k) * .5, -3.6 - k * 1.5, 0], [.7, .7, 1]); g.userData = { y: g.position.y, i, r: g.rotation.y }; world.kites.push(g); });
 
