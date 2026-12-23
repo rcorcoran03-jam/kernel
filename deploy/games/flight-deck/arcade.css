@@ -1,0 +1,85 @@
+/* The arcade: a full-screen flight game pulled down out of the Cockpit's HUD. Loaded by arcade.js
+   the first time the game is opened, so the desk itself never pays for it. */
+.arcade { position: fixed; inset: 0; z-index: 24; width: 100%; height: auto; --sill: 62px; --pad: 0px; max-width: none; max-height: none; margin: 0; padding: 0;
+  border: 0; overflow: hidden; background: #03101c; color: #eaf6ff; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; font: 650 .85rem/1.3 system-ui, sans-serif; }
+.arcade canvas { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--sill) + 14px); display: block; touch-action: none; cursor: none; }
+.arcade.resting canvas { cursor: default; }
+/* The bottom of the cockpit window. It rides down as the screen drops away, then stays, with the
+   lamps from the real Cockpit on it. It follows the desk's day and night. */
+.arcade-sill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--sill) + env(safe-area-inset-bottom));
+  padding: 17px 16px calc(5px + env(safe-area-inset-bottom)); display: flex; justify-content: center; align-items: center; gap: 10px;
+  --metal: #1a2530; --rim: #86f2ad; --lamp: #0e161e; --edge: #33424f; --text: #a9bccb; }
+html:not(.night) .arcade-sill { --metal: #f2f5f8; --rim: #7fb79a; --lamp: #ffffff; --edge: #cfd9e2; --text: #4d6476; }
+.arcade .arcade-sill > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--metal); stroke: var(--rim); stroke-width: 2; }
+.arcade-lamp { position: relative; display: flex; align-items: center; gap: 9px; min-width: 150px; height: 40px; padding: 0 14px;
+  border: 1px solid var(--edge); border-radius: 9px; background: var(--lamp); color: var(--text); text-decoration: none; white-space: nowrap; }
+.arcade-lamp::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--edge); }
+.arcade-lamp b { margin-left: auto; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.arcade-lamp .short { display: none; }
+.arcade-lamp:hover { border-color: var(--rim); }
+.arcade-lamp:focus-visible { outline: 3px solid #ffd35c; outline-offset: 2px; }
+.arcade-lamp.on { --glow: #1a9c5c; }
+.arcade-lamp.on[data-key="inbox"] { --glow: #e09a00; }
+.arcade-lamp.on[data-key="aog"] { --glow: #e0392d; }
+.arcade-lamp.on::before { background: var(--glow); box-shadow: 0 0 10px var(--glow); }
+.arcade-lamp.on b { color: #142c40; }
+.night .arcade-lamp.on b { color: #fff; }
+.arcade-lamp.alarm { animation: arcade-alarm .5s steps(2, jump-none) 12 alternate; }
+@keyframes arcade-alarm { to { background: var(--glow); color: #fff; border-color: #fff; } }
+.arcade .arcade-lamp.alarm b { color: inherit; }
+/* Phone: where the thumb goes. It only shows the place; the canvas under it takes the touch. */
+.arcade-pad { position: absolute; left: 14px; right: 14px; bottom: calc(var(--sill) + 6px + env(safe-area-inset-bottom)); height: calc(var(--pad) - 14px);
+  border: 1px solid rgba(255, 255, 255, .22); border-radius: 18px; background: rgba(4, 20, 36, .34); pointer-events: none; }
+.arcade-pad span { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: .78rem; color: rgba(255, 255, 255, .72); }
+.arcade-pad i { position: absolute; left: calc(50% - 27px); top: calc(50% - 27px); width: 54px; height: 54px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .1); }
+.arcade-pad.held i { border-color: #ffd35c; background: rgba(255, 211, 92, .25); }
+.arcade-pad.held span { visibility: hidden; }
+.arcade.resting .arcade-pad { display: none; }
+.arcade-news { position: absolute; left: 50%; top: 112px; transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 32px);
+  padding: 9px 18px; border-radius: 10px; background: #ffd35c; color: #10283c; font-size: 1rem; pointer-events: none; }
+.arcade-news:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .arcade-lamp.alarm { animation: none; background: var(--glow); color: #fff; } }
+.arcade-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; gap: 6px 22px;
+  padding: 12px 16px 0; pointer-events: none; text-shadow: 0 1px 8px rgba(0, 16, 36, .75); }
+.arcade-bar p { margin: 0; white-space: nowrap; }
+.arcade-bar span { display: block; font-size: .7rem; color: #cfe3ef; }
+.arcade-bar b { font-size: 1.45rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.arcade-keys { margin-left: auto; display: flex; gap: 8px; pointer-events: auto; }
+.arcade button { min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 12px;
+  background: rgba(6, 26, 46, .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }
+.arcade-keys button { display: grid; place-items: center; padding: 0; }
+.arcade svg { width: 20px; height: 20px; fill: currentColor; }
+.arcade svg .line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.arcade button:hover { background: #17415f; }
+.arcade button:focus-visible { outline: 3px solid #ffd35c; outline-offset: 2px; }
+.arcade-shield { display: flex; gap: 4px; margin-top: 8px; }
+.arcade-shield i { width: 20px; height: 9px; border-radius: 3px; background: #7dffb8; box-shadow: 0 0 10px rgba(93, 255, 170, .65); }
+.arcade-shield i.gone { background: rgba(0, 16, 36, .5); box-shadow: none; }
+.arcade-boss { position: absolute; top: 76px; left: 50%; width: min(420px, 70vw); transform: translateX(-50%);
+  text-align: center; pointer-events: none; text-shadow: 0 1px 8px rgba(0, 16, 36, .75); }
+.arcade-boss div { height: 8px; margin-top: 6px; border-radius: 4px; overflow: hidden; background: rgba(0, 16, 36, .55); }
+.arcade-boss i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ff4a3d, #ff9a5a); }
+.arcade-call { position: absolute; left: 0; right: 0; top: calc((100% - var(--pad)) * .33); margin: 0; padding: 0 16px; text-align: center; pointer-events: none;
+  font-size: clamp(1.7rem, 6vw, 3.4rem); line-height: 1.1; font-weight: 800; color: #fff; text-shadow: 0 3px 26px rgba(0, 16, 36, .7); }
+.arcade-call small { display: block; width: fit-content; margin: 12px auto 0; padding: 6px 14px; border-radius: 8px; background: rgba(4, 20, 33, .72); font-size: clamp(.85rem, 2.4vw, 1.05rem); line-height: 1.5; color: #fff; text-shadow: none; }
+.arcade-card { position: absolute; left: 50%; top: calc(50% - 24px); transform: translate(-50%, -50%); width: min(400px, calc(100vw - 32px));
+  padding: 28px 24px 24px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 20px; background: rgba(6, 24, 42, .82);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 24px 70px rgba(0, 10, 24, .5); text-align: center; }
+.arcade-card h2 { margin: 0 0 10px; font: inherit; font-size: 1.8rem; font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.arcade-card p { margin: 0 0 18px; line-height: 1.6; }
+.arcade-card div { display: grid; gap: 10px; }
+.arcade-card .go { background: #ffd35c; border-color: #ffd35c; color: #10283c; }
+@media (max-width: 34rem) {
+  .arcade-bar { gap: 6px 12px; padding-inline: 12px; }
+  .arcade-best { display: none; }
+  .arcade-bar b { font-size: 1rem; }
+  .arcade-shield i { width: 10px; height: 9px; }
+  .arcade-keys { gap: 5px; }
+  .arcade { --sill: 58px; }
+  .arcade-sill { padding-inline: 10px; gap: 6px; }
+  .arcade-lamp { flex: 1; min-width: 0; padding: 0 10px; gap: 7px; font-size: .78rem; }
+  .arcade-lamp .long { display: none; }
+  .arcade-lamp .short { display: inline; }
+}
