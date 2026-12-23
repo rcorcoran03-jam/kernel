@@ -1062,3 +1062,34 @@ var SAMPLE_BRIEF = {
   window.addEventListener("hashchange", function () { reveal(location.hash.slice(1), true); });
   if (location.hash) reveal(location.hash.slice(1), true);
 })();
+
+/* ---------- The labyrinth game: opens over the hero from the small icon; fetched on first use ---------- */
+(function () {
+  var box = document.getElementById("maze"), icon = document.querySelector(".mz-open"), hero = document.getElementById("intro");
+  if (!box || !icon || !hero) return;
+  var close = box.querySelector(".mz-x"), asked = false;
+  function load() {
+    if (asked) return;
+    asked = true;
+    var s = document.createElement("script");
+    s.src = "maze.js?v=20261223e";
+    s.onload = function () { window.KernelMaze.start(box); };
+    s.onerror = function () { asked = false; s.remove(); };
+    document.head.appendChild(s);
+  }
+  function set(open) {
+    if (open === !box.hidden) return;
+    box.hidden = !open; hero.inert = open;
+    icon.setAttribute("aria-expanded", String(open));
+    box.dispatchEvent(new Event("toggle"));
+    if (open) { load(); box.querySelector(".mz-go").focus({ preventScroll: true }); }
+    else icon.focus({ preventScroll: true });
+  }
+  icon.addEventListener("click", function () { set(true); });
+  close.addEventListener("click", function () { set(false); });
+  // Escape pauses a running game first (maze.js); pressed again, it closes
+  box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) set(false); });
+  function fromHash() { if (location.hash === "#maze") { set(true); box.scrollIntoView(); } }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
