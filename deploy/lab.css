@@ -1230,6 +1230,8 @@
 
 /* the branded game inside the client card (Lab.html #play, last part of lab.js) */
 .case-game{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px;align-items:start}
+#work .media-lunisa>figure,#work .media-lunisa>.m-row{width:100%}   /* keeps room for pictures that have not loaded yet, so the page does not grow under the reader */
+.case-game{scroll-margin-top:96px}
 .cg-shot{display:block;padding:0;border:0;background:none;cursor:pointer;border-radius:6px}
 .cg-shot img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 6px 18px rgba(35,48,42,0.16);transition:box-shadow 220ms ease}
 .cg-shot:hover img{box-shadow:0 0 0 2px var(--brass),0 6px 18px rgba(35,48,42,0.16)}
@@ -1240,5 +1242,5 @@
   .cg-shot{grid-row:1/3}
   .case-game h4{line-height:1.6;margin:2px 0 0 !important}
   .cg-play{grid-column:2;grid-row:2;justify-self:start;align-self:end;margin:0}
-  .case-game p{grid-column:1/3;margin-top:12px}
+  .case-game p{grid-column:1/3;margin:12px 0 6px}
 }

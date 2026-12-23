@@ -1236,3 +1236,21 @@ var SAMPLE_BRIEF = {
     setTimeout(function () { b.scrollIntoView({ behavior: "instant", block: "center" }); b.focus({ preventScroll: true }); }, 0);
   });
 })();
+
+/* ---------- Links to a spot on this page (Lab#play, Lab#work): go there once, then take the spot out of the
+   address, so a reload or a saved tab doesn't keep jumping back to it.
+   The game links (Lab#roll) stay, so a Home Screen icon can open a game ---------- */
+(function () {
+  var moved = false;
+  function clear() { var t = document.getElementById(location.hash.slice(1)); if (t && t.id !== "maze") history.replaceState(history.state, "", location.pathname + location.search); }
+  ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (n) { window.addEventListener(n, function () { moved = true; }, { once: true, passive: true }); });
+  if (location.hash) window.addEventListener("load", function () {
+    var fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+    fonts.then(function () {
+      var spot = document.getElementById(location.hash.slice(1));
+      if (spot && !moved && spot.getClientRects().length) spot.scrollIntoView({ behavior: "instant", block: "start" });   // again, now that the page has its final height
+      clear();
+    });
+  });
+  window.addEventListener("hashchange", function () { setTimeout(clear, 1200); });
+})();
