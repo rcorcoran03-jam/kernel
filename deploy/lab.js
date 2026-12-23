@@ -1244,13 +1244,20 @@ var SAMPLE_BRIEF = {
   var moved = false;
   function clear() { var t = document.getElementById(location.hash.slice(1)); if (t && t.id !== "maze") history.replaceState(history.state, "", location.pathname + location.search); }
   ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (n) { window.addEventListener(n, function () { moved = true; }, { once: true, passive: true }); });
-  if (location.hash) window.addEventListener("load", function () {
-    var fonts = document.fonts ? document.fonts.ready : Promise.resolve();
-    fonts.then(function () {
-      var spot = document.getElementById(location.hash.slice(1));
-      if (spot && !moved && spot.getClientRects().length) spot.scrollIntoView({ behavior: "instant", block: "start" });   // again, now that the page has its final height
-      clear();
+  // arriving, no long glide down the page: it would still be running when the pictures and fonts settle
+  var root = document.documentElement;
+  function land() {
+    var spot = document.getElementById(location.hash.slice(1));
+    if (spot && !moved && spot.getClientRects().length) spot.scrollIntoView({ behavior: "instant", block: "start" });
+  }
+  if (location.hash) {
+    root.style.scrollBehavior = "auto";
+    window.addEventListener("load", function () {
+      (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+        land();
+        setTimeout(function () { land(); clear(); root.style.scrollBehavior = ""; }, 250);   // once more, now that the page has its final height
+      });
     });
-  });
+  }
   window.addEventListener("hashchange", function () { setTimeout(clear, 1200); });
 })();
