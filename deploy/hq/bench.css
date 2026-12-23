@@ -419,7 +419,10 @@ button.nlab:hover { color: var(--brass); text-decoration: underline; }
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden; }
 .gear span { font-size: 15px; line-height: 1; margin-right: 3px; }
 .tag.test-tag, .proj-item.lead .tag.test-tag { background: #e2b04a26; color: #f0cf8e; border: 1px solid #e2b04a66; }
-.nd .t .tag, td .tag.test-tag, .proj-item.lead .tag.test-tag { margin-left: 9px; vertical-align: 2px; }
+.nd .nd-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.nd .nd-name .t { min-width: 0; }
+.nd .nd-name .tag { flex: none; }
+td .tag.test-tag { margin-left: 9px; vertical-align: 2px; }
 .test-note { margin: 2px 0 6px; text-align: center; font-size: 12.5px; color: var(--ink2); }
 .test-tick { display: flex; align-items: center; gap: 8px; padding: 12px 18px 0; font-size: 13px; color: var(--ink2); cursor: pointer; }
 .test-tick input { width: 16px; height: 16px; margin: 0; flex: none; }

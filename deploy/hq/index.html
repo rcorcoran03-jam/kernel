@@ -588,7 +588,7 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       var row = el("div", "nd-row");
       var r = el("button", "nd " + it.k); r.type = "button";
       r.appendChild(el("span", "dot"));
-      var m = el("span", "nm"); var nt = el("span", "tl"); nt.appendChild(el("span", "t", it.l.b || it.l.n || it.l.e)); if (it.l.x) nt.appendChild(testBadge()); m.appendChild(nt); m.appendChild(el("span", "s", it.s)); r.appendChild(m);
+      var m = el("span", "nm"); var nt = el("span", "nd-name"); nt.appendChild(el("span", "t", it.l.b || it.l.n || it.l.e)); if (it.l.x) nt.appendChild(testBadge()); m.appendChild(nt); m.appendChild(el("span", "s", it.s)); r.appendChild(m);
       r.appendChild(el("span", "w", it.w));
       r.addEventListener("click", function () { openLead(it.l.id); }); row.appendChild(r);
       var x = el("button", "nd-x", gone[it.l.id] === it.key ? "\u21BA" : "\u00D7"); x.type = "button";
