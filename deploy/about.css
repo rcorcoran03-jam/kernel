@@ -28,7 +28,10 @@
 /* portraits: the two files are cropped as a pair (same head size, eyes 40% down),
    so keep this ratio and re-crop both together */
 .ab-portrait{aspect-ratio:9/10}
-@media (max-width:780px){.ab-portrait{width:100%;max-width:440px}}
+/* photo beside the name, bio underneath */
+.ab-head{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:center}
+.ab-head h3{font-family:'Bitter',serif;font-weight:400;font-size:23px;line-height:1.3;color:#9B2C2C;max-width:270px;text-wrap:balance}
+@media (max-width:1020px){.ab-head{grid-template-columns:128px minmax(0,1fr);gap:20px}.ab-head h3{font-size:21px}}
 
 /* focus tags (replace the archived Kernel Cycle tags) */
 .ab-tag-label{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:0.18em;text-transform:uppercase;color:#a89684}
