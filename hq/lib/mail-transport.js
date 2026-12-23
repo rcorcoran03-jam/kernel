@@ -48,11 +48,12 @@ export function gmailReader({ token, fetcher = fetch } = {}) {
       return hit.id;
     },
 
-    // Only messagesAdded, and only within the label when one is given, so HQ
-    // never sees the rest of the mailbox.
+    // Mail that arrived, and mail somebody put the label on by hand later:
+    // that second one is how a message the filter missed gets into HQ. Only
+    // within the label when one is given, so HQ never sees the rest.
     async history({ startHistoryId, labelId, pageToken }) {
       const q = new URLSearchParams({ startHistoryId: String(startHistoryId), historyTypes: 'messageAdded' });
-      if (labelId) q.set('labelId', labelId);
+      if (labelId) { q.append('historyTypes', 'labelAdded'); q.set('labelId', labelId); }
       if (pageToken) q.set('pageToken', pageToken);
       return call(`/history?${q}`);
     },
@@ -72,6 +73,9 @@ export function gmailReader({ token, fetcher = fetch } = {}) {
       return call(`/messages/${encodeURIComponent(id)}?format=metadata`
         + headers.map((h) => `&metadataHeaders=${h}`).join(''));
     },
+
+    // Headers and body text, for the scan. Attachments stay behind as ids.
+    async full(id) { return call(`/messages/${encodeURIComponent(id)}?format=full`); },
   };
 }
 

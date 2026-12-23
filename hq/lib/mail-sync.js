@@ -12,6 +12,7 @@ import { encryptSecret, decryptSecret, secretsReady, SecretKeyMissing } from './
 import { authorizeUrl, exchangeCode, refreshAccessToken, SCOPES } from './google-oauth.js';
 import { gmailReader, gmailSender, normalize, MailNotConnected } from './mail-transport.js';
 import { isAutomated } from './mail-guards.js';
+import { readBody, scanMail, bestScan, senderMemory, triageGroup } from './mail-scan.js';
 import { recordEvent, addNote, newId, now } from './events.js';
 
 const STATE_MINUTES = 15;
@@ -201,10 +202,11 @@ export async function ingest(db, messages, { selfAddresses = [], mailboxId = nul
     if (already) { result.skipped++; continue; }
 
     await db.run(
-      `INSERT INTO messages (id, thread_id, rfc822_id, direction, from_email, to_emails, subject, snippet, person_id, sent_at, automated)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO messages (id, thread_id, rfc822_id, direction, from_email, to_emails, subject, snippet, person_id, sent_at, automated, scan_code, scan_reason)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [m.id, m.threadId, m.rfc822Id, outbound ? 'out' : 'in', m.from,
-       (m.to || []).join(', '), m.subject, m.snippet, person?.id ?? null, m.sentAt, automated]);
+       (m.to || []).join(', '), m.subject, m.snippet, person?.id ?? null, m.sentAt, automated,
+       outbound ? null : m.scan?.code ?? null, outbound ? null : m.scan?.reason ?? null]);
     result.messages++;
     if (automated) result.automated++;
 
@@ -254,22 +256,34 @@ export async function syncMailbox(db, env, { fetcher = fetch, limit = 50 } = {})
              skipped: 0, automated: 0, unassigned: 0 };
   }
 
-  // Collect ids first, across pages, then fetch the metadata for the ones HQ
-  // has never seen. Capped, so a long silence cannot turn into a huge sync.
+  // Collect ids first, across pages, then fetch the ones HQ has never seen.
+  // Capped, so a long silence cannot turn into a huge sync. When the cap is
+  // reached the cursor stays where it was, and the next sync picks up the rest:
+  // moving it on would skip them for good.
   const ids = [];
+  const looked = new Set();
   let cursor = box.cursor;
+  let more = false;
   let pageToken;
+  const want = async (id) => {
+    if (!id || looked.has(id)) return;
+    looked.add(id);
+    if (await db.get('SELECT id FROM messages WHERE id = ?', [id])) return;
+    if (ids.length < limit) ids.push(id); else more = true;
+  };
   try {
     do {
       const page = await reader.history({ startHistoryId: box.cursor, labelId: box.label_id, pageToken });
       for (const entry of page.history ?? []) {
-        for (const added of entry.messagesAdded ?? []) {
-          if (added.message?.id && !ids.includes(added.message.id)) ids.push(added.message.id);
+        for (const added of entry.messagesAdded ?? []) await want(added.message?.id);
+        for (const added of entry.labelsAdded ?? []) {
+          if (box.label_id && added.labelIds?.includes(box.label_id)) await want(added.message?.id);
         }
       }
       if (page.historyId) cursor = String(page.historyId);
       pageToken = page.nextPageToken;
-    } while (pageToken && ids.length < limit);
+    } while (pageToken && !more);
+    if (more) cursor = box.cursor;
   } catch (e) {
     if (e.code === 'cursor-expired') {
       // Gmail keeps roughly a week of history. Older than that cannot be
@@ -286,9 +300,19 @@ export async function syncMailbox(db, env, { fetcher = fetch, limit = 50 } = {})
   }
 
   const fresh = [];
-  for (const id of ids.slice(0, limit)) {
-    if (await db.get('SELECT id FROM messages WHERE id = ?', [id])) continue;
-    fresh.push(normalize(await reader.message(id)));
+  for (const id of ids) {
+    let full;
+    try { full = await reader.full(id); }
+    catch (e) {
+      // Deleted between arriving and being read. One missing message must not
+      // stop every message after it.
+      if (e.code === 'cursor-expired') continue;
+      throw e;
+    }
+    // The body is read here, scanned, and let go. Only the verdict is stored.
+    const m = normalize(full);
+    m.scan = scanMail({ subject: m.subject ?? '', headers: m.headers, ...readBody(full.payload) });
+    fresh.push(m);
   }
 
   const result = await ingest(db, fresh, {
@@ -296,7 +320,7 @@ export async function syncMailbox(db, env, { fetcher = fetch, limit = 50 } = {})
     mailboxId: box.id,
   });
   await touch(db, box.id, { cursor, last_sync_at: now(), status: 'connected', last_error: null });
-  return { cursor, ...result };
+  return { cursor, more, ...result };
 }
 
 // Called from the board's own GET, after the response, so the mailbox stays
@@ -363,7 +387,7 @@ export function senderName(env, email) {
 export async function unassignedThreads(db) {
   // Who it is from is the whole of triage: a subject line alone is not enough
   // to decide which lead a thread belongs to.
-  return db.all(`SELECT t.*,
+  const threads = await db.all(`SELECT t.*,
                    (SELECT count(*) FROM messages m WHERE m.thread_id = t.id) AS messages,
                    (SELECT m.from_email FROM messages m WHERE m.thread_id = t.id AND m.direction = 'in'
                      ORDER BY m.sent_at DESC LIMIT 1) AS from_email,
@@ -372,6 +396,27 @@ export async function unassignedThreads(db) {
                  FROM threads t
                  WHERE t.lead_id IS NULL AND t.dismissed_at IS NULL
                  ORDER BY t.last_message_at DESC`);
+  if (!threads.length) return threads;
+
+  const scans = await db.all(
+    `SELECT m.thread_id, m.scan_code, m.scan_reason FROM messages m JOIN threads t ON t.id = m.thread_id
+     WHERE t.lead_id IS NULL AND t.dismissed_at IS NULL AND m.direction = 'in' AND m.scan_code IS NOT NULL
+     ORDER BY m.sent_at`);
+  // What was done with each sender's other threads: filed under a lead, or
+  // judged not a lead. Counted each time, so it follows what was clicked.
+  const history = new Map((await db.all(
+    `SELECT lower(m.from_email) AS email,
+            count(DISTINCT CASE WHEN t.lead_id IS NOT NULL THEN t.id END) AS filed,
+            count(DISTINCT CASE WHEN t.lead_id IS NULL AND t.dismissed_at IS NOT NULL THEN t.id END) AS dismissed
+     FROM messages m JOIN threads t ON t.id = m.thread_id
+     WHERE m.direction = 'in' GROUP BY lower(m.from_email)`)).map((row) => [row.email, row]));
+
+  return threads.map((t) => {
+    const scan = bestScan(scans.filter((s) => s.thread_id === t.id));
+    const memory = senderMemory(history.get(String(t.from_email ?? '').toLowerCase()));
+    return { ...t, scan_code: scan?.scan_code ?? null, scan_reason: scan?.scan_reason ?? null,
+             memory, group: triageGroup(scan?.scan_code, memory) };
+  });
 }
 
 // Only the thread moves: its messages and events hang off it, so the lead's

@@ -1450,7 +1450,27 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
     h.appendChild(el("span", "muted cap", plural(threads.length, "thread") + " the sync could not match to a lead"));
     p.appendChild(h);
     var options = S.leads.slice().sort(function (a, b) { return (b.u || "").localeCompare(a.u || ""); });
-    threads.forEach(function (t) {
+    // Sorted by the scan (hq/lib/mail-scan.js). Nothing is hidden: the last
+    // group is folded, not dropped.
+    var groups = [["ask", "Looks like a request"], ["check", "Needs a look"], ["other", "Probably not"]];
+    var into = p;
+    groups.forEach(function (g) {
+      var mine = threads.filter(function (t) { return (t.group || "check") === g[0]; });
+      if (!mine.length) return;
+      var title = g[1] + " (" + mine.length + ")";
+      if (g[0] === "other") {
+        into = el("details", "tr-group"); into.appendChild(el("summary", null, title));
+        into.open = !!S.triageOther || mine.some(function (t) { return S.replying === t.id; });
+        into.addEventListener("toggle", function () { S.triageOther = this.open; });
+        p.appendChild(into);
+      } else {
+        into = el("section", "tr-group"); into.appendChild(el("h4", null, title)); p.appendChild(into);
+      }
+      mine.forEach(addRow);
+    });
+    return p;
+
+    function addRow(t) {
       var row = el("div", "tr-row");
       var left = el("div", "tr-l");
       left.appendChild(el("b", null, t.subject || "(no subject)"));
@@ -1458,6 +1478,9 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
                   t.messages > 1 ? plural(t.messages, "message") : null].filter(Boolean).join(" · ");
       left.appendChild(el("small", null, from));
       if (t.snippet) left.appendChild(el("small", "tr-snip", t.snippet));
+      var why = [t.scan_reason, t.memory === "known" ? "You have filed this sender before." : null,
+                 t.memory === "ignored" ? "You usually dismiss this sender." : null].filter(Boolean).join(" ");
+      if (why) left.appendChild(el("small", "tr-why", why));
       row.appendChild(left);
 
       var right = el("div", "tr-r");
@@ -1494,10 +1517,9 @@ dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
       right.appendChild(no);
 
       row.appendChild(right);
-      p.appendChild(row);
-      if (S.replying === t.id) p.appendChild(replyForm(t));
-    });
-    return p;
+      into.appendChild(row);
+      if (S.replying === t.id) into.appendChild(replyForm(t));
+    }
   }
 
   /* ---------- the instruments ---------- */

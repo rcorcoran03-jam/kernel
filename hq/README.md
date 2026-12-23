@@ -20,6 +20,7 @@ hq/lib/mail-transport.js         the Gmail seam (history, metadata, send)
 hq/lib/mail-outbox.js            draft, approve, deliver, with retries
 hq/lib/mail-compose.js           the RFC 5322 message, threaded
 hq/lib/mail-guards.js            is this a person or a machine
+hq/lib/mail-scan.js              what a message asks for, for sorting triage
 hq/lib/google-oauth.js           copied from Flight Deck
 hq/lib/secrets.js                copied from Flight Deck — encryption at rest
 hq/lib/patterns.js               the pattern registry
@@ -171,7 +172,7 @@ reason — an out-of-office is not somebody replying, and counting it as one
 would make a dead lead look alive. HQ's transport is its own: Flight Deck pulls
 `format=raw` and parses MIME because it also accepts mail from an Email Worker,
 while HQ only ever reads Gmail and can take the cheap path (`history.list` plus
-`format=metadata`). A quiet ten minutes costs one request.
+`format=full`, which leaves attachments behind as ids). A quiet ten minutes costs one request.
 
 ### Setting it up
 
@@ -262,6 +263,26 @@ draft hangs off the thread with no lead on it; the outbox falls back to the
 address when there is no business name. It is still a draft, and a person
 still approves it before anything is sent.
 
+### How triage is sorted
+
+The label decides which mail HQ can read. The scan (`hq/lib/mail-scan.js`)
+sorts what got through, from the subject, headers and body text. It mirrors
+Flight Deck's Incoming email, so it can be tried here before Dan's mailbox:
+
+* **Looks like a request**: a part number with a quantity, condition or P/N
+  label; words such as RFQ, quote, estimate or proposal; an attached list.
+* **Needs a look**: replies, mail with none of those signs, and mail from a
+  mailing system that still plainly asks for a quote.
+* **Probably not**: bounces, out-of-offices and newsletters. Folded, not hidden.
+
+A sender you have filed under a lead before moves up; one you have marked Not
+a lead twice moves down. The body is read in memory and never stored: only the
+verdict and a one-line reason are (`messages.scan_code`, `scan_reason`,
+migration 0015, which has to be applied before the code that writes it).
+
+Putting the label on a message by hand also brings it in on the next sync,
+which is the way to rescue one the filter missed.
+
 ## The outbox
 
 Replying to a lead from HQ, on their own thread. `gmail.send`, a composer that
@@ -293,7 +314,7 @@ Triage now has a screen: unmatched threads are listed with who they are from,
 and a lead picker files one. Setup has one too, so connecting the mailbox and
 registering a demo app no longer mean posting JSON by hand.
 
-Still to come: inbound parsing. HQ stores metadata only, because Gmail holds
+Still to come: turning a message into line items. HQ stores metadata only, because Gmail holds
 the client's mail and HQ holds the id. Flight Deck stores raw messages because
 parsing requests out of them is the business. Porting that here would mean
 keeping other people's email in a CRM that gets shown in demos, for no feature
