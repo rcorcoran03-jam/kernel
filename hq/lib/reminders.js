@@ -2,7 +2,7 @@
 // Both reuse notifyAll (browser push to every subscribed device) and claim an
 // event first, so a retried push or a second pinger never alerts twice.
 // No migration: everything is a row in the events log.
-import { notifyAll, pushConfigured } from './push.js';
+import { notifyAll, pushConfigured, recordAlert } from './push.js';
 import { pushoverConfigured, sendPushover } from './pushover.js';
 import { siteUrl } from './brief.js';
 import { newId, now } from './events.js';
@@ -12,11 +12,12 @@ const tzOf = (env) => env.HQ_TZ || 'America/Chicago';
 const anyConfigured = (env) => pushConfigured(env) || pushoverConfigured(env);
 
 // Browser push to every device and, when its secrets are set, Pushover.
-async function notifyEverywhere(db, env, msg, { fetcher = fetch, urlTitle = 'Open HQ' } = {}) {
+async function notifyEverywhere(db, env, key, msg, { fetcher = fetch, urlTitle = 'Open HQ' } = {}) {
   const [web, pushover] = await Promise.all([
     pushConfigured(env) ? notifyAll(db, env, msg, { fetcher }) : { configured: false, sent: 0, removed: 0, failed: 0 },
     pushoverConfigured(env) ? sendPushover(env, { ...msg, urlTitle }, { fetcher, base: siteUrl(env) }) : { configured: false, sent: false },
   ]);
+  await recordAlert(db, key, { ...web, pushover });
   return { ...web, configured: true, pushover };
 }
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -47,7 +48,7 @@ export async function receiveMorningBrief(db, env, brief = {}, { fetcher = fetch
   const fresh = await claim(db, 'brief.morning', 'tracker', `brief:${day}`, { day, text, headline });
   if (!fresh) return { day, stored: false, skipped: 'already have this day', sent: 0 };
   const sent = anyConfigured(env)
-    ? await notifyEverywhere(db, env, { title: 'Morning brief', body: headline, url: `/hq/?brief=${day}`, tag: 'brief' }, { fetcher, urlTitle: 'Read it in HQ' })
+    ? await notifyEverywhere(db, env, `brief-result:${day}`, { title: 'Morning brief', body: headline, url: `/hq/?brief=${day}`, tag: 'brief' }, { fetcher, urlTitle: 'Read it in HQ' })
     : { configured: false, sent: 0 };
   return { day, stored: true, sent: sent.sent || 0, push: sent };
 }
@@ -110,6 +111,6 @@ export async function alertFollowUps(db, env, { nowMs = Date.now(), fetcher = fe
   if (!n) return { configured: true, sent: 0, skipped: 'nothing due' };
   const msg = followUpMessage(due, today);
   if (!(await claim(db, 'alert.sent', 'push', `due:${today}`, { count: n }))) return { configured: true, sent: 0, skipped: 'already alerted today' };
-  const out = await notifyEverywhere(db, env, msg, { fetcher });
+  const out = await notifyEverywhere(db, env, `due-result:${today}`, msg, { fetcher });
   return { ...out, due: n };
 }

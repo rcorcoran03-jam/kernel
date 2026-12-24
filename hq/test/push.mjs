@@ -230,7 +230,13 @@ section('Pushover · the form, the answer, and riding along with a lead alert');
   const b = await receiveMorningBrief(db, po, { day: '2026-12-21', text: 'Gone cold: Parkway' }, { fetcher });
   eq([b.push.pushover.sent, calls.at(-1).form.get('url')], [true, 'https://kernel-collective.com/hq/?brief=2026-12-21'], 'the morning brief goes through Pushover too');
   const st = await pushStatus(db, po);
-  eq(st.lastLeadAlert.who, 'Lu Studio', 'the last lead alert is still reported');
+  eq([st.lastLeadAlert.who, st.lastLeadAlert.pushover], ['Lu Studio', 'sent'], 'the last lead alert is still reported, Pushover included');
+  eq(st.lastAlert.ok, true, 'the newest alert of any kind went out, so the lamp is on');
+  const down = async () => new Response(JSON.stringify({ status: 0, errors: ['user identifier is invalid'] }), { status: 400 });
+  await receiveMorningBrief(db, po, { day: '2026-12-22', text: 'Gone cold: nobody' }, { fetcher: down });
+  const bad2 = await pushStatus(db, po);
+  eq([bad2.lastAlert.ok, bad2.lastAlert.why, bad2.lastLeadAlert.who], [false, 'user identifier is invalid', 'Lu Studio'], 'a brief nothing would take turns the lamp, and leaves the lead alert as it was');
+  eq((await pushStatus(fresh().db, po)).lastAlert, null, 'nothing sent yet reads as nothing, not as a failure');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
